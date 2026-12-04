@@ -5,6 +5,11 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
  * EAS project @deriomoni/king-speech (created 2026-12-04).
  * EAS_PROJECT_ID env overrides it if ever needed.
  */
+// "123-abc.apps.googleusercontent.com" → "com.googleusercontent.apps.123-abc"
+const GOOGLE_IOS_URL_SCHEME = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
+  ? process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID.split(".").reverse().join(".")
+  : "";
+
 const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID ?? "334c307b-5269-41e7-bdf5-1c6e2247608f";
 
 const plugins: ExpoConfig["plugins"] = [
@@ -103,6 +108,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     infoPlist: {
       // Lets iOS pick the RU/EN InfoPlist.strings from `locales` (permission texts).
       CFBundleAllowMixedLocalizations: true,
+      // Google Sign-In returns to the app via the reversed iOS client ID. Setting
+      // CFBundleURLTypes replaces the ones `scheme` generates, so list them too.
+      ...(GOOGLE_IOS_URL_SCHEME
+        ? { CFBundleURLTypes: [{ CFBundleURLSchemes: ["kingspeech", "com.kingspeech.app", GOOGLE_IOS_URL_SCHEME] }] }
+        : {}),
     },
     // Required-reason APIs used by React Native / Expo core. VisionCamera and
     // Google ML Kit pods ship their own PrivacyInfo.xcprivacy, which Xcode
