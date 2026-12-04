@@ -2,10 +2,10 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
 
 /**
  * EAS / TestFlight config.
- * After `npx eas init`, projectId is written here automatically.
- * Until then, updates are disabled (local Expo Go still works).
+ * EAS project @deriomoni/king-speech (created 2026-12-04).
+ * EAS_PROJECT_ID env overrides it if ever needed.
  */
-const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID ?? "";
+const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID ?? "334c307b-5269-41e7-bdf5-1c6e2247608f";
 
 const plugins: ExpoConfig["plugins"] = [
   [
@@ -78,11 +78,11 @@ const plugins: ExpoConfig["plugins"] = [
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: "King Speech",
-  slug: "oratopath",
+  slug: "king-speech",
   version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
-  scheme: "oratopath",
+  scheme: "kingspeech",
   userInterfaceStyle: "automatic",
   newArchEnabled: true,
   splash: {
@@ -94,7 +94,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     supportsTablet: true,
     // Portrait-only on iPad needs full-screen (no Split View) for App Store review.
     requireFullScreen: true,
-    bundleIdentifier: "com.oratopath",
+    bundleIdentifier: "com.kingspeech.app",
     usesAppleSignIn: true,
     buildNumber: "1",
     infoPlist: {
@@ -122,7 +122,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     kk: "./locales/kk.json",
   },
   android: {
-    package: "com.oratopath",
+    package: "com.kingspeech.app",
     permissions: ["android.permission.CAMERA", "android.permission.RECORD_AUDIO"],
     adaptiveIcon: {
       backgroundColor: "#FFD857",
