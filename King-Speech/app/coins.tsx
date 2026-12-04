@@ -1,8 +1,8 @@
 // «Монеты» — Figma "Screen / 10 · Купить монеты" (450:2332 dark, Light mode instance).
 // Plate with tappable Oscar (5 taps → one-time +10 bonus) and the framed balance,
 // then the weekly daily-bonus calendar, «Пополнить» packs and «Бесплатные монеты» on the backing.
-// Payments are NOT implemented: every purchase button is a TODO(payments) no-op
-// and the prices are the Figma placeholders.
+// Payments are NOT implemented: packs and «Бесплатные монеты» are hidden behind
+// PAYMENTS_ENABLED (lib/payments.ts) until IAP / rewarded video are wired.
 import React, { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { View, Text, StyleSheet, ScrollView, Pressable, Platform, Image, useWindowDimensions } from "react-native";
@@ -19,6 +19,7 @@ import DailyRewards from "@/components/DailyRewards";
 import { useGame } from "@/context/GameContext";
 import { useLang, pickLang, type Lang } from "@/context/LangContext";
 import { useTheme } from "@/context/ThemeContext";
+import { PAYMENTS_ENABLED } from "@/lib/payments";
 
 const OSCAR_BAGS = require("@/assets/figma/levels/oscar-bags.png");
 const GOLD = "#FFD857";
@@ -192,6 +193,7 @@ export default function CoinsScreen() {
             <DailyRewards width={contentW} onClaim={addCoins} />
           </Animated.View>
 
+          {PAYMENTS_ENABLED && (<>
           <Text style={[s.section, { color: c.text, marginTop: rs(28) }]}>{pickLang(lang, { ru: "Пополнить", en: "Top up", kk: "Толтыру" })}</Text>
           <View style={s.packs}>
             {PACKS.map((p, i) => {
@@ -253,6 +255,7 @@ export default function CoinsScreen() {
             </View>
           </Pressable>
           </Animated.View>
+          </>)}
 
         </View>
       </ScrollView>
