@@ -39,7 +39,7 @@ export default function AccountScreen() {
   const isDark = themeMode === "dark";
   const { lang } = useLang();
   const insets = useSafeAreaInsets();
-  const { user, signOut, saveProfile, setPhotoURL } = useAuth();
+  const { user, signOut, saveProfile, setPhotoURL, deleteAccount } = useAuth();
   const { resetProgress } = useGame();
 
   const [dialog, setDialog] = useState<DialogState>(null);
@@ -152,11 +152,34 @@ export default function AccountScreen() {
           variant: "danger",
           onPress: async () => {
             closeDialog();
-            // TODO(design): call a real account-deletion API (Firebase user + data
-            // wipe) once one exists. For now: wipe local progress and sign out.
-            resetProgress();
-            await signOut();
-            router.replace("/(auth)/welcome");
+            const r = await deleteAccount();
+            if (r === "ok") {
+              resetProgress();
+              router.replace("/(auth)/welcome");
+              return;
+            }
+            if (r === "cancelled") return;
+            const ok = { label: pickLang(lang, { ru: "Понятно", en: "Got it", kk: "Түсінікті" }), variant: "primary" as const, onPress: closeDialog };
+            if (r === "relogin")
+              setDialog({
+                title: pickLang(lang, { ru: "Нужно войти заново", en: "Please sign in again", kk: "Қайта кіру керек" }),
+                message: pickLang(lang, {
+                  ru: "Для безопасности удалить аккаунт можно только сразу после входа. Выйдите, войдите снова и повторите удаление.",
+                  en: "For your security, an account can only be deleted right after signing in. Sign out, sign back in and try again.",
+                  kk: "Қауіпсіздік үшін аккаунтты тек кіргеннен кейін бірден жоюға болады. Шығып, қайта кіріп, жоюды қайталаңыз.",
+                }),
+                buttons: [ok],
+              });
+            else
+              setDialog({
+                title: pickLang(lang, { ru: "Не получилось", en: "Something went wrong", kk: "Сәтсіз аяқталды" }),
+                message: pickLang(lang, {
+                  ru: "Аккаунт не удалён. Проверьте интернет и попробуйте ещё раз.",
+                  en: "The account wasn't deleted. Check your connection and try again.",
+                  kk: "Аккаунт жойылмады. Интернетті тексеріп, қайталап көріңіз.",
+                }),
+                buttons: [ok],
+              });
           },
         },
       ],

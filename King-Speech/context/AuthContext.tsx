@@ -22,14 +22,19 @@ import {
   sendPasswordResetEmail,
   GoogleAuthProvider,
   OAuthProvider,
+  reauthenticateWithCredential,
+  revokeAccessToken,
+  deleteUser,
   type User as FirebaseUser,
 } from "firebase/auth";
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { deleteDoc, doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { deleteObject, ref as storageRef } from "firebase/storage";
 import { runGameReset } from "@/lib/gameResetRegistry";
 import { useLang, pickLang } from "@/context/LangContext";
 import {
   auth as fbAuth,
   db as fbDb,
+  storage as fbStorage,
   firebaseConfigured,
   googleClientIds,
 } from "@/lib/firebase";
@@ -82,6 +87,13 @@ interface AuthContextValue {
   setPhotoURL: (url: string) => Promise<void>;
   completeOnboarding: () => Promise<void>;
   signOut: () => Promise<void>;
+  /**
+   * Permanently delete the account (App Store 5.1.1(v)): cloud data (profile,
+   * game state, avatar), the Firebase user, Apple token revocation, local wipe.
+   * «relogin» — Firebase wants a fresh sign-in first (Google / email sessions
+   * older than ~5 min); «cancelled» — the user closed the Apple sheet.
+   */
+  deleteAccount: () => Promise<"ok" | "relogin" | "cancelled" | "error">;
   authError: string | null;
 }
 
@@ -104,8 +116,29 @@ const AuthContext = createContext<AuthContextValue>({
   setPhotoURL: async () => {},
   completeOnboarding: async () => {},
   signOut: async () => {},
+  deleteAccount: async () => "error",
   authError: null,
 });
+
+/** Apple sheet → Firebase credential (+ the one-time authorization code for revocation). */
+async function appleCredential() {
+  const randomBytes = await Crypto.getRandomBytesAsync(32);
+  const rawNonce = Array.from(randomBytes)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  const hashedNonce = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, rawNonce);
+  const result = await AppleAuthentication.signInAsync({
+    requestedScopes: [
+      AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+      AppleAuthentication.AppleAuthenticationScope.EMAIL,
+    ],
+    nonce: hashedNonce,
+  });
+  const credential = result.identityToken
+    ? new OAuthProvider("apple.com").credential({ idToken: result.identityToken, rawNonce })
+    : null;
+  return { result, credential, authorizationCode: result.authorizationCode };
+}
 
 function genId(): string {
   return Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
@@ -403,31 +436,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAuthError(tx({ ru: "Apple Sign-In недоступен на этом устройстве.", en: "Apple Sign-In isn't available on this device.", kk: "Бұл құрылғыда Apple Sign-In қолжетімсіз." }));
         return;
       }
-      // Cryptographically-secure nonce (Apple requires unguessable values)
-      const randomBytes = await Crypto.getRandomBytesAsync(32);
-      const rawNonce = Array.from(randomBytes)
-        .map((b) => b.toString(16).padStart(2, "0"))
-        .join("");
-      const hashedNonce = await Crypto.digestStringAsync(
-        Crypto.CryptoDigestAlgorithm.SHA256,
-        rawNonce,
-      );
-      const result = await AppleAuthentication.signInAsync({
-        requestedScopes: [
-          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-          AppleAuthentication.AppleAuthenticationScope.EMAIL,
-        ],
-        nonce: hashedNonce,
-      });
-      if (!result.identityToken) {
+      const { result, credential } = await appleCredential();
+      if (!credential) {
         setAuthError(tx({ ru: "Apple не вернул identity token.", en: "Apple didn't return an identity token.", kk: "Apple identity token қайтармады." }));
         return;
       }
-      const provider = new OAuthProvider("apple.com");
-      const credential = provider.credential({
-        idToken: result.identityToken,
-        rawNonce,
-      });
       const userCred = await signInWithCredential(fbAuth, credential);
 
       // Apple sends name only on the first sign-in — capture it.
@@ -687,6 +700,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await persistCache(null);
   }, []);
 
+  const deleteAccount = useCallback(async (): Promise<"ok" | "relogin" | "cancelled" | "error"> => {
+    const fbUser = firebaseConfigured && fbAuth ? fbAuth.currentUser : null;
+    if (fbUser && fbAuth) {
+      const isApple = fbUser.providerData.some((p) => p.providerId === "apple.com");
+      try {
+        // Apple: always re-confirm — it refreshes the session for deleteUser and
+        // gives the authorization code Apple requires us to revoke.
+        if (isApple && Platform.OS === "ios") {
+          const { credential, authorizationCode } = await appleCredential();
+          if (!credential) return "error";
+          await reauthenticateWithCredential(fbUser, credential);
+          if (authorizationCode) {
+            try {
+              await revokeAccessToken(fbAuth, authorizationCode);
+            } catch (e) {
+              console.warn("[auth] apple token revoke failed:", e);
+            }
+          }
+        }
+        // Cloud data first (security rules need the signed-in owner).
+        const uid = fbUser.uid;
+        const wipe = async (what: string, fn: () => Promise<void>) => {
+          try {
+            await fn();
+          } catch (e: any) {
+            if (e?.code !== "storage/object-not-found") console.warn(`[auth] delete ${what} failed:`, e);
+          }
+        };
+        if (fbDb) {
+          await wipe("game state", () => deleteDoc(doc(fbDb!, "users", uid, "game", "state")));
+          await wipe("profile", () => deleteDoc(doc(fbDb!, "users", uid)));
+        }
+        if (fbStorage) await wipe("avatar", () => deleteObject(storageRef(fbStorage!, `avatars/${uid}.jpg`)));
+        await deleteUser(fbUser);
+      } catch (e: any) {
+        if (e?.code === "ERR_REQUEST_CANCELED") return "cancelled";
+        if (e?.code === "auth/requires-recent-login") return "relogin";
+        console.warn("[auth] deleteAccount failed:", e);
+        return "error";
+      }
+    }
+    // Local wipe — same as sign-out (deleteUser already signed Firebase out).
+    try {
+      await runGameReset();
+    } catch (e) {
+      console.warn("[auth] game reset on delete failed:", e);
+    }
+    setUser(null);
+    await persistCache(null);
+    return "ok";
+  }, []);
+
   return (
     <AuthContext.Provider
       value={{
@@ -708,6 +773,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setPhotoURL,
         completeOnboarding,
         signOut,
+        deleteAccount,
         authError,
       }}
     >
