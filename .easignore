@@ -1,0 +1,45 @@
+# EAS Build reads .easignore from the git root (not King-Speech/), and it
+# REPLACES .gitignore for the upload. Keep the build archive to what the app
+# needs: design sources, drafts and docs stay out.
+
+# --- from .gitignore ---
+node_modules/
+.expo/
+dist/
+web-build/
+ios/
+android/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+.env
+.env*.local
+.local/
+.DS_Store
+
+# --- repo-level material (not part of the app) ---
+/attached_assets/
+/Audio drafts/
+/CONTENT/
+/Technical Specification/
+/.agents/
+/.replit
+/.replit_integration_files/
+/scripts/
+/*.riv
+*.zip
+*.psd
+*.PSD
+
+# --- app folder (was King-Speech/.easignore) ---
+/King-Speech/attached_assets/
+/King-Speech/.agents/
+/King-Speech/.cursor/
+/King-Speech/server_dist/
+/King-Speech/docs/
+/King-Speech/design/
+*.md
+!README.md
