@@ -107,10 +107,6 @@ function RootLayoutNav() {
         options={{ headerShown: false, presentation: FULL_MODAL, ...SOFT_FADE }}
       />
       <Stack.Screen
-        name="portal-interview"
-        options={{ headerShown: false, presentation: FULL_MODAL, ...SOFT_FADE }}
-      />
-      <Stack.Screen
         name="rank-up"
         options={{ headerShown: false, presentation: FULL_MODAL, gestureEnabled: false, ...SOFT_FADE }}
       />
