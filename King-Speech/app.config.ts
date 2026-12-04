@@ -96,9 +96,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     requireFullScreen: true,
     bundleIdentifier: "com.kingspeech.app",
     usesAppleSignIn: true,
-    buildNumber: "1",
+    // buildNumber is managed by EAS (eas.json: appVersionSource "remote" +
+    // autoIncrement) — every store build gets the next unique number.
+    // Only HTTPS + hashing (expo-crypto SHA-256 nonce): exempt from export rules.
+    config: { usesNonExemptEncryption: false },
     infoPlist: {
-      ITSAppUsesNonExemptEncryption: false,
       // Lets iOS pick the RU/EN InfoPlist.strings from `locales` (permission texts).
       CFBundleAllowMixedLocalizations: true,
     },
