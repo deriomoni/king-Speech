@@ -1,6 +1,6 @@
 /**
- * Store purchases (coin packs, rewarded video) are not wired yet.
- * Keep this false for App Store builds: visible prices with no-op buttons get
- * rejected in review (guidelines 2.1 / 3.1.1). Flip to true once IAP works.
+ * Rewarded video («Бесплатные монеты» on the coins screen) has no ad SDK yet.
+ * Keep false for App Store builds: a button that does nothing gets rejected in
+ * review (guideline 2.1). Store purchases themselves live in lib/purchases.ts.
  */
-export const PAYMENTS_ENABLED = false;
+export const ADS_ENABLED = false;
