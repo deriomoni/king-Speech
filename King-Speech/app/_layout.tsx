@@ -38,6 +38,7 @@ import Animated, {
 import { BrandSplash } from "@/components/BrandSplash";
 import { playUi, preloadUiSounds } from "@/lib/uiSound";
 import { markSplashDone } from "@/lib/splashState";
+import { initPurchases } from "@/lib/purchases";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { queryClient } from "@/lib/query-client";
 import { GameProvider, useGame } from "@/context/GameContext";
@@ -120,10 +121,6 @@ function RootLayoutNav() {
         options={{ headerShown: false, presentation: FULL_MODAL, ...SOFT_FADE }}
       />
       <Stack.Screen
-        name="portal-interview"
-        options={{ headerShown: false, presentation: FULL_MODAL, ...SOFT_FADE }}
-      />
-      <Stack.Screen
         name="rank-up"
         options={{ headerShown: false, presentation: FULL_MODAL, gestureEnabled: false, ...SOFT_FADE }}
       />
@@ -162,6 +159,11 @@ function ReadinessGate({
 }) {
   const game = useGame();
   const langCtx = useLang();
+  // Store purchases: start once the local wallet is loaded, so purchased coins
+  // are never credited before (and then overwritten by) the stored balance.
+  useEffect(() => {
+    if (game.isLoaded) initPurchases(game.addCoins);
+  }, [game.isLoaded, game.addCoins]);
   const themeCtx = useTheme();
   const devTools = useDevTools();
   const auth = useAuth();

@@ -1,8 +1,9 @@
 // «Монеты» — Figma "Screen / 10 · Купить монеты" (450:2332 dark, Light mode instance).
 // Plate with tappable Oscar (5 taps → one-time +10 bonus) and the framed balance,
 // then the weekly daily-bonus calendar, «Пополнить» packs and «Бесплатные монеты» on the backing.
-// Payments are NOT implemented: every purchase button is a TODO(payments) no-op
-// and the prices are the Figma placeholders.
+// Coin packs are App Store consumables (lib/purchases.ts, RevenueCat): store
+// prices, coins credited once per transaction. «Бесплатные монеты» (rewarded
+// video) has no ad SDK yet and stays hidden behind ADS_ENABLED.
 import React, { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { View, Text, StyleSheet, ScrollView, Pressable, Platform, Image, useWindowDimensions } from "react-native";
@@ -19,6 +20,10 @@ import DailyRewards from "@/components/DailyRewards";
 import { useGame } from "@/context/GameContext";
 import { useLang, pickLang, type Lang } from "@/context/LangContext";
 import { useTheme } from "@/context/ThemeContext";
+import { ADS_ENABLED } from "@/lib/payments";
+import type { PurchasesStoreProduct } from "react-native-purchases";
+import { COIN_PRODUCTS, buy as storeBuy, loadProducts } from "@/lib/purchases";
+import { appAlert } from "@/lib/appAlert";
 
 const OSCAR_BAGS = require("@/assets/figma/levels/oscar-bags.png");
 const GOLD = "#FFD857";
@@ -56,14 +61,13 @@ function CoinPile({ count }: { count: 1 | 2 | 3 }) {
   );
 }
 
-type Pack = { coins: number; price: string; pile: 1 | 2 | 3; badge?: { ru: string; en: string; kk: string; kind: "popular" | "plain" } };
+type Pack = { id: string; coins: number; pile: 1 | 2 | 3; badge?: { ru: string; en: string; kk: string; kind: "popular" | "plain" } };
 
-// TODO(payments): placeholder prices exactly as in Figma; replace with store products.
 const PACKS: Pack[] = [
-  { coins: 100, price: "0,99 $", pile: 1 },
-  { coins: 300, price: "2,49 $", pile: 2, badge: { ru: "Популярно", en: "Popular", kk: "Танымал", kind: "popular" } },
-  { coins: 700, price: "4,99 $", pile: 3, badge: { ru: "+15%", en: "+15%", kk: "+15%", kind: "plain" } },
-  { coins: 1500, price: "8,99 $", pile: 3, badge: { ru: "Выгодно", en: "Best value", kk: "Тиімді", kind: "plain" } },
+  { id: "com.kingspeech.app.coins100", coins: 100, pile: 1 },
+  { id: "com.kingspeech.app.coins300", coins: 300, pile: 2, badge: { ru: "Популярно", en: "Popular", kk: "Танымал", kind: "popular" } },
+  { id: "com.kingspeech.app.coins700", coins: 700, pile: 3, badge: { ru: "+15%", en: "+15%", kk: "+15%", kind: "plain" } },
+  { id: "com.kingspeech.app.coins1500", coins: 1500, pile: 3, badge: { ru: "Выгодно", en: "Best value", kk: "Тиімді", kind: "plain" } },
 ];
 
 function coinsWord(n: number, lang: Lang) {
@@ -115,6 +119,17 @@ export default function CoinsScreen() {
 
   const { width: winW } = useWindowDimensions();
 
+  // Store products (localized prices); empty until loaded / when the store is unavailable.
+  const [products, setProducts] = useState<Record<string, PurchasesStoreProduct>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadProducts(Object.keys(COIN_PRODUCTS), "coins").then((p) => alive && setProducts(p));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const topPad = Platform.OS === "web" ? 54 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
   const contentW = Math.min(winW, rs(480)) - rs(48);
@@ -126,9 +141,45 @@ export default function CoinsScreen() {
     else router.replace("/(tabs)/profile");
   };
 
-  const buy = (_pack: Pack) => {
+  const buy = async (pack: Pack) => {
+    if (busy) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    // TODO(payments): start the in-app purchase for this pack.
+    setBusy(pack.id);
+    const r = await storeBuy(products[pack.id]);
+    setBusy(null);
+    // Success: coins arrive through the purchases listener (balance animates up).
+    if (r.ok) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      return;
+    }
+    if (r.reason === "cancelled") return;
+    if (r.reason === "unavailable")
+      appAlert(
+        pickLang(lang, { ru: "Магазин недоступен", en: "Store unavailable", kk: "Дүкен қолжетімсіз" }),
+        pickLang(lang, {
+          ru: "Не удалось связаться с App Store. Проверьте интернет и попробуйте ещё раз.",
+          en: "Couldn't reach the App Store. Check your connection and try again.",
+          kk: "App Store-ға қосылу мүмкін болмады. Интернетті тексеріп, қайталап көріңіз.",
+        }),
+      );
+    else if (r.reason === "pending")
+      appAlert(
+        pickLang(lang, { ru: "Ожидает подтверждения", en: "Awaiting approval", kk: "Растауды күтуде" }),
+        pickLang(lang, {
+          ru: "Монеты придут, как только покупку подтвердят.",
+          en: "Coins will arrive once the purchase is approved.",
+          kk: "Сатып алу расталған соң монеталар түседі.",
+        }),
+      );
+    else
+      appAlert(
+        pickLang(lang, { ru: "Не получилось", en: "Something went wrong", kk: "Сәтсіз аяқталды" }),
+        pickLang(lang, {
+          ru: "Оплата не прошла, деньги не списаны. Попробуйте ещё раз.",
+          en: "The payment didn't go through and you weren't charged. Please try again.",
+          kk: "Төлем өтпеді, ақша алынбады. Қайталап көріңіз.",
+        }),
+      );
   };
 
   const watchAd = () => {
@@ -206,7 +257,7 @@ export default function CoinsScreen() {
                         width: packW,
                         borderColor: popular ? GOLD : c.tileStroke,
                         borderWidth: popular ? 2 : 1,
-                        opacity: pressed ? 0.9 : 1,
+                        opacity: busy === p.id ? 0.6 : pressed ? 0.9 : 1,
                       },
                     ]}
                   >
@@ -224,7 +275,7 @@ export default function CoinsScreen() {
                     <Text style={[s.packCoins, { color: c.text }]}>{p.coins}</Text>
                     <Text style={[s.packUnit, { color: c.textMuted }]}>{coinsWord(p.coins, lang)}</Text>
                     <View style={[s.price, { backgroundColor: mode === "dark" ? "#F0EEE9" : "#FFFFFF" }]}>
-                      <Text style={s.priceText}>{p.price}</Text>
+                      <Text style={s.priceText}>{products[p.id]?.priceString ?? "…"}</Text>
                     </View>
                   </Pressable>
                 </Animated.View>
@@ -233,6 +284,7 @@ export default function CoinsScreen() {
           </View>
 
           {/* «Бесплатные монеты» — same staggered entrance as the packs */}
+          {ADS_ENABLED && (
           <Animated.View entering={FadeInDown.delay(120 + PACKS.length * 50).duration(380)}>
           <Pressable
             onPress={watchAd}
@@ -253,6 +305,7 @@ export default function CoinsScreen() {
             </View>
           </Pressable>
           </Animated.View>
+          )}
 
         </View>
       </ScrollView>

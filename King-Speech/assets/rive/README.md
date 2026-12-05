@@ -8,7 +8,7 @@ Usage from any screen:
 import RiveAnim from "@/components/RiveAnim";
 
 <RiveAnim
-  source={require("@/assets/rive/jenny.riv")}
+  source={require("@/assets/rive/oscar.riv")}
   style={{ width: 320, height: 380 }}
   // Optional: pick a specific artboard / state machine inside the .riv
   artboard="Main"

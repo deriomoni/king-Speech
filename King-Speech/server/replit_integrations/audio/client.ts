@@ -431,35 +431,3 @@ export async function speechToTextStream(
     }
   })();
 }
-
-/**
- * Jenny's voice. Natural, human-sounding text-to-speech via OpenAI
- * `gpt-4o-mini-tts`. Pure pay-per-use (no idle cost), and the `instructions`
- * field lets us steer tone so she sounds warm and conversational, not robotic.
- *
- * Swap target later: ElevenLabs for maximum naturalness — keep this signature.
- */
-export type JennyVoice =
-  | "alloy" | "echo" | "fable" | "onyx" | "nova" | "shimmer" | "coral" | "sage";
-
-export async function synthesizeSpeech(
-  text: string,
-  opts: {
-    voice?: JennyVoice;
-    instructions?: string;
-    format?: "mp3" | "wav" | "opus";
-  } = {},
-): Promise<{ buffer: Buffer; format: "mp3" | "wav" | "opus" }> {
-  const format = opts.format ?? "mp3";
-  const response = await openai.audio.speech.create({
-    model: "gpt-4o-mini-tts",
-    voice: opts.voice ?? "nova",
-    input: text,
-    instructions:
-      opts.instructions ??
-      "You are Jenny, a warm, friendly human interviewer. Speak naturally and conversationally with gentle, expressive intonation, light warmth and a smile in your voice. Vary your pace, breathe, and never sound flat or robotic.",
-    response_format: format,
-  } as any);
-  const arrayBuffer = await response.arrayBuffer();
-  return { buffer: Buffer.from(arrayBuffer), format };
-}

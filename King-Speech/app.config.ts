@@ -2,10 +2,15 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
 
 /**
  * EAS / TestFlight config.
- * After `npx eas init`, projectId is written here automatically.
- * Until then, updates are disabled (local Expo Go still works).
+ * EAS project @deriomoni/king-speech (created 2026-12-04).
+ * EAS_PROJECT_ID env overrides it if ever needed.
  */
-const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID ?? "";
+// "123-abc.apps.googleusercontent.com" → "com.googleusercontent.apps.123-abc"
+const GOOGLE_IOS_URL_SCHEME = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
+  ? process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID.split(".").reverse().join(".")
+  : "";
+
+const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID ?? "334c307b-5269-41e7-bdf5-1c6e2247608f";
 
 const plugins: ExpoConfig["plugins"] = [
   [
@@ -78,11 +83,11 @@ const plugins: ExpoConfig["plugins"] = [
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: "King Speech",
-  slug: "oratopath",
+  slug: "king-speech",
   version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
-  scheme: "oratopath",
+  scheme: "kingspeech",
   userInterfaceStyle: "automatic",
   newArchEnabled: true,
   splash: {
@@ -94,13 +99,20 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     supportsTablet: true,
     // Portrait-only on iPad needs full-screen (no Split View) for App Store review.
     requireFullScreen: true,
-    bundleIdentifier: "com.oratopath",
+    bundleIdentifier: "com.kingspeech.app",
     usesAppleSignIn: true,
-    buildNumber: "1",
+    // buildNumber is managed by EAS (eas.json: appVersionSource "remote" +
+    // autoIncrement) — every store build gets the next unique number.
+    // Only HTTPS + hashing (expo-crypto SHA-256 nonce): exempt from export rules.
+    config: { usesNonExemptEncryption: false },
     infoPlist: {
-      ITSAppUsesNonExemptEncryption: false,
       // Lets iOS pick the RU/EN InfoPlist.strings from `locales` (permission texts).
       CFBundleAllowMixedLocalizations: true,
+      // Google Sign-In returns to the app via the reversed iOS client ID. Setting
+      // CFBundleURLTypes replaces the ones `scheme` generates, so list them too.
+      ...(GOOGLE_IOS_URL_SCHEME
+        ? { CFBundleURLTypes: [{ CFBundleURLSchemes: ["kingspeech", "com.kingspeech.app", GOOGLE_IOS_URL_SCHEME] }] }
+        : {}),
     },
     // Required-reason APIs used by React Native / Expo core. VisionCamera and
     // Google ML Kit pods ship their own PrivacyInfo.xcprivacy, which Xcode
@@ -122,7 +134,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     kk: "./locales/kk.json",
   },
   android: {
-    package: "com.oratopath",
+    package: "com.kingspeech.app",
     permissions: ["android.permission.CAMERA", "android.permission.RECORD_AUDIO"],
     adaptiveIcon: {
       backgroundColor: "#FFD857",

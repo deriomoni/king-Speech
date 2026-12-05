@@ -75,9 +75,11 @@ export function FreePlanRow({ title, badge, price, per }: { title: string; badge
       <View style={st.free}>
         <View style={st.freeTop}>
           <Text style={st.freeTitle}>{title}</Text>
-          <View style={st.freeBadge}>
-            <Text style={st.freeBadgeText}>{badge}</Text>
-          </View>
+          {badge ? (
+            <View style={st.freeBadge}>
+              <Text style={st.freeBadgeText}>{badge}</Text>
+            </View>
+          ) : null}
         </View>
         <View style={st.freePriceRow}>
           <Text style={st.freePrice}>{price}</Text>

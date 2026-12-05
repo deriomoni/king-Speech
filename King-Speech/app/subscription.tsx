@@ -1,6 +1,6 @@
 // «Подписка · планы» — Figma 132:167 (section 130:2 «07 · Профиль: меню «+» и подписка»).
-// No payment integration yet: every purchase action opens a «Скоро» dialog.
-import React, { useState } from "react";
+// Purchases go through lib/purchases.ts (RevenueCat); prices come from the store.
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -8,8 +8,12 @@ import {
   ScrollView,
   Pressable,
   Platform,
-  TextInput,
+  Linking,
 } from "react-native";
+import type { PurchasesStoreProduct } from "react-native-purchases";
+import { SUB_PRODUCTS, buy, loadProducts, redeemCode, restore, type BuyResult } from "@/lib/purchases";
+import { usePlan, type Plan } from "@/lib/subscription";
+import { MANAGE_SUBSCRIPTIONS_URL, PRIVACY_URL, TERMS_URL } from "@/lib/legal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -141,6 +145,44 @@ const STR = {
     en: "Promo codes will start working together with subscriptions.",
     kk: "Промокодтар жазылыммен бірге іске қосылады.",
   },
+  storeOffTitle: { ru: "Магазин недоступен", en: "Store unavailable", kk: "Дүкен қолжетімсіз" },
+  storeOff: {
+    ru: "Не удалось связаться с App Store. Проверьте интернет и попробуйте ещё раз.",
+    en: "Couldn't reach the App Store. Check your connection and try again.",
+    kk: "App Store-ға қосылу мүмкін болмады. Интернетті тексеріп, қайталап көріңіз.",
+  },
+  pendingTitle: { ru: "Ожидает подтверждения", en: "Awaiting approval", kk: "Растауды күтуде" },
+  pending: {
+    ru: "Покупка оформится, как только её подтвердят.",
+    en: "The purchase will complete once it's approved.",
+    kk: "Сатып алу расталған соң рәсімделеді.",
+  },
+  failTitle: { ru: "Не получилось", en: "Something went wrong", kk: "Сәтсіз аяқталды" },
+  fail: {
+    ru: "Оплата не прошла, деньги не списаны. Попробуйте ещё раз.",
+    en: "The payment didn't go through and you weren't charged. Please try again.",
+    kk: "Төлем өтпеді, ақша алынбады. Қайталап көріңіз.",
+  },
+  welcomeTitle: { ru: "Добро пожаловать!", en: "Welcome!", kk: "Қош келдіңіз!" },
+  welcome: {
+    ru: "Подписка активна — все возможности уже открыты.",
+    en: "Your subscription is active — everything is unlocked.",
+    kk: "Жазылым белсенді — барлық мүмкіндік ашық.",
+  },
+  restoredTitle: { ru: "Покупки восстановлены", en: "Purchases restored", kk: "Сатып алулар қалпына келтірілді" },
+  restoredNone: {
+    ru: "Активных подписок на этом Apple ID не найдено.",
+    en: "No active subscriptions found for this Apple ID.",
+    kk: "Бұл Apple ID-де белсенді жазылым табылмады.",
+  },
+  restoredSome: {
+    ru: "Подписка снова активна.",
+    en: "Your subscription is active again.",
+    kk: "Жазылым қайта белсенді.",
+  },
+  manage: { ru: "Управлять", en: "Manage", kk: "Басқару" },
+  terms: { ru: "Условия использования", en: "Terms of Use", kk: "Пайдалану шарттары" },
+  privacy: { ru: "Политика конфиденциальности", en: "Privacy Policy", kk: "Құпиялылық саясаты" },
   soonSupport: {
     ru: "Чат с поддержкой появится в одном из ближайших обновлений.",
     en: "Support chat is coming in one of the next updates.",
@@ -165,9 +207,9 @@ const STR = {
   month: { ru: "МЕСЯЦ", en: "MONTH", kk: "АЙ" },
   year: { ru: "ГОД", en: "YEAR", kk: "ЖЫЛ" },
   royalPerMonth: {
-    ru: "≈ $3.33 в месяц при оплате за год",
-    en: "≈ $3.33 a month, billed yearly",
-    kk: "Жылдық төлемде айына ≈ $3.33",
+    ru: "≈ {p} в месяц при оплате за год",
+    en: "≈ {p} a month, billed yearly",
+    kk: "Жылдық төлемде айына ≈ {p}",
   },
   royalItems: {
     ru: [
@@ -197,9 +239,9 @@ const STR = {
     kk: "Бәрі шексіз + жеке ЖИ-коуч",
   },
   emperorPerMonth: {
-    ru: "≈ $6.67 в месяц при оплате за год",
-    en: "≈ $6.67 a month, billed yearly",
-    kk: "Жылдық төлемде айына ≈ $6.67",
+    ru: "≈ {p} в месяц при оплате за год",
+    en: "≈ {p} a month, billed yearly",
+    kk: "Жылдық төлемде айына ≈ {p}",
   },
   emperorItems: {
     ru: [
@@ -271,8 +313,73 @@ export default function SubscriptionScreen() {
   const [royalPeriod, setRoyalPeriod] = useState<Period>("year");
   const [emperorPeriod, setEmperorPeriod] = useState<Period>("month");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [promo, setPromo] = useState("");
   const [soon, setSoon] = useState<null | { title: string; message: string }>(null);
+  const plan = usePlan();
+  const [products, setProducts] = useState<Record<string, PurchasesStoreProduct>>({});
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    const ids = [...Object.values(SUB_PRODUCTS.royal), ...Object.values(SUB_PRODUCTS.emperor)];
+    loadProducts(ids, "subs").then((p) => alive && setProducts(p));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const priceOf = (id: string) => products[id]?.priceString ?? "…";
+  const perMonthOf = (tpl: L10n, yearId: string) => {
+    const p = products[yearId]?.pricePerMonthString;
+    return p ? tr(tpl).replace("{p}", p) : " ";
+  };
+  const saveOf = (monthId: string, yearId: string) => {
+    const m = products[monthId]?.price;
+    const y = products[yearId]?.price;
+    if (!m || !y) return "−33%";
+    return `−${Math.max(0, Math.round((1 - y / (12 * m)) * 100))}%`;
+  };
+
+  const report = (r: BuyResult, success: { title: string; message: string } | null) => {
+    if (r.ok) {
+      if (success) setSoon(success);
+      return;
+    }
+    if (r.reason === "cancelled") return;
+    if (r.reason === "unavailable") setSoon({ title: tr(STR.storeOffTitle), message: tr(STR.storeOff) });
+    else if (r.reason === "pending") setSoon({ title: tr(STR.pendingTitle), message: tr(STR.pending) });
+    else setSoon({ title: tr(STR.failTitle), message: tr(STR.fail) });
+  };
+
+  const subscribe = async (tier: Exclude<Plan, "free">, period: Period) => {
+    if (busy) return;
+    if (plan === tier || (tier === "royal" && plan === "emperor")) {
+      Linking.openURL(MANAGE_SUBSCRIPTIONS_URL).catch(() => {});
+      return;
+    }
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setBusy(true);
+    const r = await buy(products[SUB_PRODUCTS[tier][period]]);
+    setBusy(false);
+    report(r, { title: tr(STR.welcomeTitle), message: tr(STR.welcome) });
+  };
+
+  const onRestore = async () => {
+    if (busy) return;
+    setBusy(true);
+    const r = await restore();
+    setBusy(false);
+    report(r, {
+      title: tr(STR.restoredTitle),
+      message: r.ok && r.plan !== "free" ? tr(STR.restoredSome) : tr(STR.restoredNone),
+    });
+  };
+
+  const onPromo = async () => {
+    if (!(await redeemCode())) showSoon(tr(STR.storeOffTitle), tr(STR.storeOff));
+  };
+
+  const ctaFor = (tier: Exclude<Plan, "free">) =>
+    plan === tier || (tier === "royal" && plan === "emperor") ? `${tr(STR.currentPlan)} · ${tr(STR.manage)}` : tr(STR.buy);
 
   const showSoon = (title = tr(STR.soonTitle), message = tr(STR.soonPay)) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -285,7 +392,7 @@ export default function SubscriptionScreen() {
   };
 
   const freeCard = (
-    <FreePlanRow title={tr(STR.free)} badge={tr(STR.current)} price="$0" per={tr(STR.perMonth)} />
+    <FreePlanRow title={tr(STR.free)} badge={plan === "free" || plan === null ? tr(STR.current) : ""} price="$0" per={tr(STR.perMonth)} />
   );
 
   // Royal: violet → fuchsia glass
@@ -298,18 +405,18 @@ export default function SubscriptionScreen() {
       accent="#F7B6F0"
       monthLabel={tr(STR.month)}
       yearLabel={tr(STR.year)}
-      monthPrice="$4.99"
-      yearPrice="$39.99"
-      save="−33%"
+      monthPrice={priceOf(SUB_PRODUCTS.royal.month)}
+      yearPrice={priceOf(SUB_PRODUCTS.royal.year)}
+      save={saveOf(SUB_PRODUCTS.royal.month, SUB_PRODUCTS.royal.year)}
       period={royalPeriod}
       onPeriod={setRoyalPeriod}
-      perMonth={tr(STR.royalPerMonth)}
+      perMonth={perMonthOf(STR.royalPerMonth, SUB_PRODUCTS.royal.year)}
       items={tr(STR.royalItems)}
-      cta={tr(STR.buy)}
+      cta={ctaFor("royal")}
       ctaColors={["#FFFFFF", "#FBE9FF"]}
       ctaText="#3B0E5C"
       glow="#F7B6F0"
-      onCta={() => showSoon()}
+      onCta={() => subscribe("royal", royalPeriod)}
     />
   );
 
@@ -323,18 +430,18 @@ export default function SubscriptionScreen() {
       accent={APRICOT}
       monthLabel={tr(STR.month)}
       yearLabel={tr(STR.year)}
-      monthPrice="$9.99"
-      yearPrice="$79.99"
-      save="−33%"
+      monthPrice={priceOf(SUB_PRODUCTS.emperor.month)}
+      yearPrice={priceOf(SUB_PRODUCTS.emperor.year)}
+      save={saveOf(SUB_PRODUCTS.emperor.month, SUB_PRODUCTS.emperor.year)}
       period={emperorPeriod}
       onPeriod={setEmperorPeriod}
-      perMonth={tr(STR.emperorPerMonth)}
+      perMonth={perMonthOf(STR.emperorPerMonth, SUB_PRODUCTS.emperor.year)}
       items={tr(STR.emperorItems)}
-      cta={tr(STR.buy)}
+      cta={ctaFor("emperor")}
       ctaColors={["#FFE9D6", APRICOT]}
       ctaText="#3A1206"
       glow="#FFB98A"
-      onCta={() => showSoon()}
+      onCta={() => subscribe("emperor", emperorPeriod)}
     />
   );
 
@@ -350,12 +457,7 @@ export default function SubscriptionScreen() {
           <Pressable onPress={close} hitSlop={8} accessibilityLabel={tr(STR.close)} style={styles.closeBtn}>
             <SvgXml xml={isDark ? CLOSE_SVG : CLOSE_SVG.replace("#F0EEE9", "#262628")} width={rs(40)} height={rs(40)} />
           </Pressable>
-          <Pressable
-            hitSlop={8}
-            onPress={() => {
-              // TODO(design): restore purchases once IAP is integrated.
-            }}
-          >
+          <Pressable hitSlop={8} onPress={onRestore} disabled={busy}>
             <Text style={[styles.restore, { color: ink(0.6) }]}>{tr(STR.restore)}</Text>
           </Pressable>
         </View>
@@ -386,17 +488,12 @@ export default function SubscriptionScreen() {
         {/* Promo code */}
         <Text style={[styles.sectionTitle, { color: theme.text, marginTop: rs(26) }]}>{tr(STR.promoTitle)}</Text>
         <View style={[styles.promo, { backgroundColor: ink(0.05), borderColor: ink(0.12) }]}>
-          <TextInput
-            value={promo}
-            onChangeText={setPromo}
-            placeholder={tr(STR.promoPlaceholder)}
-            placeholderTextColor={ink(0.4)}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            style={[styles.promoInput, { color: theme.text }]}
-          />
+          {/* Codes are Apple offer codes: entered in Apple's own redemption sheet. */}
+          <Pressable onPress={onPromo} style={{ flex: 1, justifyContent: "center" }}>
+            <Text style={[styles.promoInput, { color: ink(0.4) }]}>{tr(STR.promoPlaceholder)}</Text>
+          </Pressable>
           <Pressable
-            onPress={() => showSoon(tr(STR.soonTitle), tr(STR.soonPromo))}
+            onPress={onPromo}
             style={({ pressed }) => [styles.applyBtn, { backgroundColor: "#0A0910", opacity: pressed ? 0.85 : 1 }]}
           >
             <Text style={[styles.applyText, { color: "#F0EEE9" }]}>{tr(STR.apply)}</Text>
@@ -444,7 +541,18 @@ export default function SubscriptionScreen() {
 
         <Text style={[styles.legal, { color: ink(0.4) }]}>
           {tr(STR.legal)}
-          {"\n"}{tr(STR.legalLinks)}
+          {"\n"}
+          <Text style={{ textDecorationLine: "underline" }} onPress={() => Linking.openURL(TERMS_URL).catch(() => {})}>
+            {tr(STR.terms)}
+          </Text>
+          {PRIVACY_URL ? (
+            <>
+              {" · "}
+              <Text style={{ textDecorationLine: "underline" }} onPress={() => Linking.openURL(PRIVACY_URL).catch(() => {})}>
+                {tr(STR.privacy)}
+              </Text>
+            </>
+          ) : null}
         </Text>
       </ScrollView>
 

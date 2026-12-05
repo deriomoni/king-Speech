@@ -4,8 +4,8 @@ import Anthropic from "@anthropic-ai/sdk";
  * Claude text-generation adapter for King Speech.
  *
  * Replaces the OpenAI `gpt-4o` chat-completions calls in routes.ts. All the
- * server's text tasks — Jenny's greeting/questions, answer scoring, the final
- * interview summary, and speech analysis — go through `chatComplete()`.
+ * server's text tasks — interview-answer scoring, Show Time feedback and
+ * speech analysis — go through `chatComplete()`.
  *
  * Speech-to-text is NOT handled here: Claude has no transcription API, so
  * `/api/transcribe` uses a separate STT service.

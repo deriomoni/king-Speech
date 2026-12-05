@@ -1,7 +1,7 @@
-// The player's subscription plan. Billing isn't wired yet (app/subscription.tsx
-// shows «Скоро»), so the plan lives in local storage: «free» until a store
-// purchase sets «royal» / «emperor». Features gated on the Royal plan (e.g.
-// publishing a My Studio speech) check `hasRoyal`.
+// The player's subscription plan, cached in local storage. lib/purchases.ts
+// writes it from the RevenueCat entitlements on launch / purchase / restore.
+// Features gated on the Royal plan (e.g. publishing a My Studio speech) check
+// `hasRoyal`.
 import { useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -17,21 +17,32 @@ export async function getPlan(): Promise<Plan> {
   }
 }
 
+const listeners = new Set<(p: Plan) => void>();
+
 export async function setPlan(plan: Plan): Promise<void> {
   try {
     await AsyncStorage.setItem(PLAN_KEY, plan);
   } catch {}
+  listeners.forEach((l) => l(plan));
 }
 
-/** Royal or higher (Emperor includes everything Royal has). */
-export function useRoyalAccess(): { hasRoyal: boolean; loaded: boolean } {
+/** Current plan, live-updated when a purchase / restore changes it (null while loading). */
+export function usePlan(): Plan | null {
   const [plan, setP] = useState<Plan | null>(null);
   useEffect(() => {
     let alive = true;
     getPlan().then((p) => alive && setP(p));
+    listeners.add(setP);
     return () => {
       alive = false;
+      listeners.delete(setP);
     };
   }, []);
+  return plan;
+}
+
+/** Royal or higher (Emperor includes everything Royal has). */
+export function useRoyalAccess(): { hasRoyal: boolean; loaded: boolean } {
+  const plan = usePlan();
   return { hasRoyal: plan === "royal" || plan === "emperor", loaded: plan !== null };
 }

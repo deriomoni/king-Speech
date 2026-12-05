@@ -561,8 +561,7 @@ function StepBlockBase({
       return;
     }
     // All Path interview levels (modules 1 through 67) use the standard 3-task
-    // level screen. The dedicated Jenny experience is only reachable from the
-    // Interview tab, never from inside the Path.
+    // level screen.
     router.push({ pathname: "/level/[id]", params: { id: item.id } });
   };
 
@@ -1209,9 +1208,8 @@ export default function PathScreen() {
         () => {},
       );
     }
-    // Jenny's interview was removed from the game, so the portal no longer
-    // gates on it — pressing an unlocked portal goes straight to the rank-up
-    // screen where the player advances to the next rank.
+    // Pressing an unlocked portal goes straight to the rank-up screen where
+    // the player advances to the next rank.
     router.push("/rank-up");
   }, [portalStatus, isOpenTestingEnabled]);
 
