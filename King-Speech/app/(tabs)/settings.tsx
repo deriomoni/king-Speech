@@ -37,7 +37,6 @@ import { rs } from "@/lib/responsive";
 import { ageSummary } from "@/lib/ageLabels";
 import { useRoyalAccess } from "@/lib/subscription";
 import { CROWN_ICON_SVG } from "@/assets/figma/new/svgs";
-import * as StoreReview from "expo-store-review";
 import {
   NOTIFY_TIMES,
   clockLabel,
@@ -456,6 +455,8 @@ export default function SettingsScreen() {
                   // The system rating sheet; if iOS won't show it (quota),
                   // fall back to the App Store page.
                   try {
+                    // Native module: loaded lazily so an older dev client without it doesn't crash.
+                    const StoreReview = require("expo-store-review") as typeof import("expo-store-review");
                     if (await StoreReview.hasAction()) await StoreReview.requestReview();
                     else {
                       const url = StoreReview.storeUrl();
