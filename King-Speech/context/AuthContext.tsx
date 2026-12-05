@@ -250,12 +250,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 : fbUser.providerData[0]?.providerId === "password"
                   ? "email"
                   : "google") as AuthMethod,
-              // If the provider already gave us a usable display name, treat
-              // the profile as complete (gender defaults to "male" — the user
-              // can change it later in Profile). This avoids forcing a manual
-              // re-entry step for Google/Apple sign-ins that already supply
-              // the name.
-              profileCompleted: providerName.length > 0,
+              // Google/Apple only give a name: the player still goes through
+              // the sign-up scene (name prefilled, then address, age and the
+              // survey) — those answers pick the content, so nobody skips them.
+              profileCompleted: false,
               onboardingCompleted: false,
               createdAt: new Date().toISOString(),
             };
@@ -278,8 +276,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             // through the manual setup step on migration.
             const prev = profile;
             const mergedName = prev.name || fbUser.displayName || "";
-            const inferredCompleted =
-              prev.profileCompleted === true || mergedName.trim().length > 0;
+            // Complete only once the sign-up answers exist: a profile without an
+            // age (e.g. an earlier Google/Apple sign-in that skipped the
+            // scene) is sent through it again.
+            const inferredCompleted = prev.profileCompleted === true && !!(prev.age || prev.birthday);
             // Refresh provider-supplied fields (name/photo/email) when
             // the provider value is non-empty AND the stored value is
             // empty OR was the previous provider value. We never
@@ -470,7 +470,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // may have already read the doc before our write landed).
           setUser((prev) => {
             const next: UserProfile = prev
-              ? { ...prev, name: fullName, profileCompleted: true }
+              ? { ...prev, name: fullName }
               : {
                   id: userCred.user!.uid,
                   name: fullName,
@@ -478,7 +478,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                   photoURL: userCred.user!.photoURL,
                   gender: "male",
                   authMethod: "apple",
-                  profileCompleted: true,
+                  profileCompleted: false,
                   onboardingCompleted: false,
                   createdAt: new Date().toISOString(),
                 };

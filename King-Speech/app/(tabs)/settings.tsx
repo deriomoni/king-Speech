@@ -117,8 +117,6 @@ export default function SettingsScreen() {
 
   const userName = user?.name || t("profile");
   const initial = (userName.trim()[0] || "K").toUpperCase();
-  const authLabel =
-    user?.authMethod === "google" ? "Google" : user?.authMethod === "apple" ? "Apple" : "Email";
   const icon = (name: keyof typeof Ionicons.glyphMap) => (
     <Ionicons name={name} size={rs(20)} color={theme.text} />
   );
@@ -185,9 +183,11 @@ export default function SettingsScreen() {
                   <Text style={[styles.accountName, { color: theme.text }]} numberOfLines={1}>
                     {userName}
                   </Text>
-                  <Text style={[styles.accountSub, { color: theme.textMuted }]} numberOfLines={1}>
-                    {pickLang(appLang, { ru: `Вход через ${authLabel}`, en: `Signed in with ${authLabel}`, kk: `${authLabel} арқылы кірдіңіз` })}
-                  </Text>
+                  {user?.email ? (
+                    <Text style={[styles.accountSub, { color: theme.textMuted }]} numberOfLines={1}>
+                      {user.email}
+                    </Text>
+                  ) : null}
                 </View>
                 <Chevron theme={theme} />
                 <View

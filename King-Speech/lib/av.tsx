@@ -97,6 +97,41 @@ async function setAudioModeAsync(mode: any = {}): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
+// Microphone hygiene
+// ---------------------------------------------------------------------------
+// iOS keeps its orange «mic in use» dot while the audio session still allows
+// recording — even after the recorder stopped. So the app tracks every live
+// recording, and once none is left it switches recording off. Recordings are
+// tagged with the screen generation they started on: when the player leaves a
+// screen (the root layout bumps the generation), anything that screen left
+// running is stopped too.
+const LIVE = new Map<Recording, number>();
+let micGeneration = 0;
+
+/** Called by the root layout on every route change (during render). */
+export function bumpMicGeneration(): void {
+  micGeneration++;
+}
+
+async function micOffIfIdle() {
+  if (LIVE.size > 0) return;
+  try {
+    await _setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
+  } catch {}
+}
+
+/** Stop recordings and speech recognition left running by a previous screen. */
+export async function releaseStaleMicrophone(): Promise<void> {
+  const stale = [...LIVE].filter(([, gen]) => gen < micGeneration).map(([rec]) => rec);
+  for (const rec of stale) {
+    try {
+      await rec.stopAndUnloadAsync();
+    } catch {}
+  }
+  if (stale.length === 0) await micOffIfIdle();
+}
+
+// ---------------------------------------------------------------------------
 // Recording  (native only — web callers use MediaRecorder directly)
 // ---------------------------------------------------------------------------
 class Recording {
@@ -111,6 +146,11 @@ class Recording {
     interval?: number,
   ): Promise<{ recording: Recording; status: any }> {
     const rec = new Recording();
+    // recording must be allowed on the session (it is switched off when idle)
+    try {
+      await _setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
+    } catch {}
+    LIVE.set(rec, micGeneration);
     const platformOptions = createRecordingOptions(options);
     rec._rec = new (getNativeAudio().AudioRecorder)(platformOptions);
     if (onStatusUpdate) rec.setOnRecordingStatusUpdate(onStatusUpdate);
@@ -184,6 +224,8 @@ class Recording {
     try {
       await this._rec?.stop();
     } catch {}
+    LIVE.delete(this);
+    await micOffIfIdle();
   }
 
   getURI(): string | null {

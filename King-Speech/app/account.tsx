@@ -23,16 +23,11 @@ import { useAuth } from "@/context/AuthContext";
 import { useGame } from "@/context/GameContext";
 import { useLang, pickLang } from "@/context/LangContext";
 import AppDialog, { type AppDialogButton } from "@/components/AppDialog";
+import { ageSummary } from "@/lib/ageLabels";
 import NameEditDialog from "@/components/account/NameEditDialog";
 import { storage as fbStorage, auth as fbAuth, firebaseConfigured } from "@/lib/firebase";
 
 type DialogState = { title: string; message?: string; buttons: AppDialogButton[] } | null;
-
-const AUTH_LABEL: Record<string, string> = {
-  google: "Google",
-  apple: "Apple",
-  email: "Email",
-};
 
 export default function AccountScreen() {
   const { theme, themeMode } = useTheme();
@@ -54,9 +49,6 @@ export default function AccountScreen() {
   const name = user?.name || (pickLang(lang, { ru: "Игрок", en: "Player", kk: "Ойыншы" }));
   const initial = name.trim().charAt(0).toUpperCase() || "К";
   const email = user?.email || "—";
-  const method = user?.isOffline
-    ? pickLang(lang, { ru: "Офлайн", en: "Offline", kk: "Офлайн" })
-    : AUTH_LABEL[user?.authMethod ?? ""] ?? "—";
 
   const back = () => {
     if (router.canGoBack()) router.back();
@@ -239,25 +231,26 @@ export default function AccountScreen() {
             </View>
           </Pressable>
           <View style={[styles.divider, { backgroundColor: theme.divider }]} />
+          <View style={styles.row}>
+            <Text style={[styles.rowLabel, { color: theme.text }]}>Email</Text>
+            <Text style={[styles.rowValue, { color: ink(0.5) }]} numberOfLines={1}>
+              {email}
+            </Text>
+          </View>
+          <View style={[styles.divider, { backgroundColor: theme.divider }]} />
+          {/* Age picks the content (speeches, questions, manners, grading) */}
           <Pressable
-            onPress={() => {
-              // TODO(design): email change flow (needs re-auth via Firebase).
-            }}
+            onPress={() => router.push("/age" as any)}
             style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.rowPressed }]}
           >
-            <Text style={[styles.rowLabel, { color: theme.text }]}>Email</Text>
+            <Text style={[styles.rowLabel, { color: theme.text }]}>{pickLang(lang, { ru: "Возраст", en: "Age", kk: "Жас" })}</Text>
             <View style={styles.rowRight}>
               <Text style={[styles.rowValue, { color: ink(0.5) }]} numberOfLines={1}>
-                {email}
+                {ageSummary(user, lang)}
               </Text>
               <Chevron />
             </View>
           </Pressable>
-          <View style={[styles.divider, { backgroundColor: theme.divider }]} />
-          <View style={styles.row}>
-            <Text style={[styles.rowLabel, { color: theme.text }]}>{pickLang(lang, { ru: "Способ входа", en: "Sign-in method", kk: "Кіру тәсілі" })}</Text>
-            <Text style={[styles.rowValue, { color: ink(0.5) }]}>{method}</Text>
-          </View>
         </View>
 
         {/* Session */}

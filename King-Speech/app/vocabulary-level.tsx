@@ -1028,6 +1028,11 @@ function PlayPhase({
   useEffect(() => {
     return () => {
       stopRecognition();
+      // leaving the level: drop the recognition session right away so the
+      // iPhone's mic indicator goes off (stop() waits for a final result)
+      try {
+        getSpeechRecognitionModule()?.abort();
+      } catch {}
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

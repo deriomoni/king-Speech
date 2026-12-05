@@ -26,7 +26,7 @@ import {
 import * as SystemUI from "expo-system-ui";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, BackHandler, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -57,6 +57,21 @@ SplashScreen.preventAutoHideAsync();
  *  either: outside the main tabs it does nothing — leaving is done with the
  *  screen's own buttons. (Screens with their own back handling still get it
  *  first: their listeners are added later and run before this one.) */
+/** Leaving a screen releases the microphone it may have left on (lib/av). */
+function useReleaseMicOnLeave() {
+  const segments = useSegments();
+  const key = (segments as string[]).join("/");
+  const last = useRef(key);
+  if (last.current !== key) {
+    last.current = key;
+    if (Platform.OS !== "web") require("@/lib/av").bumpMicGeneration();
+  }
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    require("@/lib/av").releaseStaleMicrophone().catch(() => {});
+  }, [key]);
+}
+
 function useBlockHardwareBack() {
   const segments = useSegments();
   const inTabs = segments[0] === "(tabs)" || segments[0] === "(auth)" || (segments as string[]).length === 0;
@@ -80,6 +95,7 @@ function RootLayoutNav() {
   syncAudience(user);
   setPlayerGender(user?.gender);
   useBlockHardwareBack();
+  useReleaseMicOnLeave();
   // Everything behind the screens (navigation cards, the native root view /
   // window) is the theme background — fast horizontal swipes, the iOS
   // back-swipe and overscroll never reveal a white edge.
