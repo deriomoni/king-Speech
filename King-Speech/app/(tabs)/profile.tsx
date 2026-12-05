@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { appAlert } from "@/lib/appAlert";
 import NameEditDialog from "@/components/account/NameEditDialog";
+import BuyCoinsCard from "@/components/profile/BuyCoinsCard";
 import { dialogColors } from "@/components/showtime/StageGlassDialog";
 import {
   View,
@@ -550,33 +551,7 @@ export default function ProfileScreen() {
           </EdgeScale>
 
           <EdgeScale entering={FadeInDown.delay(300).duration(400)} style={{ marginTop: rs(12) }}>
-            <SoftTile
-              height={124}
-              band={TILE_BAND}
-              palette={TILE_PALETTES.coins}
-              title={pickLang(lang, { ru: "Купить монеты", en: "Buy coins", kk: "Монета сатып алу" })}
-              sub={pickLang(lang, { ru: "Подсказки, темы и бонусы", en: "Hints, themes and bonuses", kk: "Кеңестер, тақырыптар мен бонустар" })}
-              titleSize={TILE_TITLE}
-              badge={
-                dailyClaimed
-                  ? undefined
-                  : { text: pickLang(lang, { ru: "Получите бесплатные монеты", en: "Get free coins", kk: "Тегін монеталар алыңыз" }) }
-              }
-              art={
-                // coin stack on the right, vertically centred; loose coins around it
-                <>
-                  <SvgXml
-                    xml={themedSvg({ ...COINS, light: ["0.9", SPARK_COLOR] }, "light")}
-                    width={rs(112)}
-                    height={rs(68)}
-                    pointerEvents="none"
-                    style={{ position: "absolute", right: rs(30), top: rs(28) }}
-                  />
-                  <CoinScatter />
-                </>
-              }
-              onPress={() => router.push("/coins")}
-            />
+            <BuyCoinsCard lang={lang} onPress={() => router.push("/coins")} />
           </EdgeScale>
         </View>
       </Animated.ScrollView>
