@@ -31,6 +31,7 @@ import { pickLang, type Lang } from "@/context/LangContext";
 import { aggregateAnalyses } from "@/services/analyzeGenericTask";
 import RoundStar from "@/components/RoundStar";
 import OscarMascot from "@/components/OscarMascot";
+import LevelCorridor, { useCorridor } from "@/components/LevelCorridor";
 import { rs } from "@/lib/responsive";
 
 
@@ -50,7 +51,6 @@ import { rs } from "@/lib/responsive";
 // + score breakdown) is shown before the level's aggregate flower.
 // ───────────────────────────────────────────────────────────────────────────
 
-const INTERVIEW_CORRIDOR_MS = 3500;
 // Interview / tongue-twister card motion. The first card, as the corridor lifts,
 // fades in and grows a little into place; later cards swap with a short pause
 // between the old one leaving and the new one arriving.
@@ -234,13 +234,18 @@ export default function TaskFlowView({
   const [darken, setDarken] = useState(false);
 
   // Interview-only state.
-  // The quote «corridor» before interview / tongue-twister levels is off: the
-  // level opens straight on its first card.
-  const [corridor, setCorridor] = useState(false);
+  // The quote «corridor» before interview / tongue-twister levels
+  // (components/LevelCorridor): shorter on paid plans, which can also switch
+  // it off. null while the plan is still loading — the first card waits.
+  const corridorCfg = useCorridor();
+  const [corridor, setCorridor] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (corridorCfg.ready && corridor === null) setCorridor(deferred && corridorCfg.show);
+  }, [corridorCfg.ready]);
   // true until the first task card has been shown (it gets the grow-in entrance)
   const firstCardRef = useRef(true);
   useEffect(() => {
-    if (corridor || !deferred) return;
+    if (corridor !== false || !deferred) return;
     const id = setTimeout(() => { firstCardRef.current = false; }, 0);
     return () => clearTimeout(id);
   }, [corridor, deferred]);
@@ -345,7 +350,7 @@ export default function TaskFlowView({
   const task = tasks[index];
   const isLast = index >= total - 1;
 
-  // 3.5s mascot corridor before the interview begins (mirrors the reading level).
+  // Quote corridor before the interview / tongue twisters (3.5s, 1.75s on paid plans).
   // The timer lives in <LevelCorridor> so press-and-hold can pause it.
 
   // ── Standard (tongue-twister) flow: analyze each take inline ────────────────
@@ -581,7 +586,7 @@ export default function TaskFlowView({
 
       {/* Task card — swaps on advance */}
       <View style={st.stage}>
-        {deferred && corridor ? null : (
+        {deferred && corridor !== false ? null : (
         <Animated.View
           key={index}
           entering={
@@ -622,7 +627,7 @@ export default function TaskFlowView({
 
       {/* Bottom control — record → (analyzing) → mini-score + gold Next pill */}
       <View style={[st.controls, { paddingBottom: bottomPad + rs(14) }]}>
-        {isInterview && phase === "record" && !corridor ? (
+        {isInterview && phase === "record" && corridor === false ? (
           <Animated.View entering={FadeIn.duration(300)} style={st.replaceQWrap}>
             <Pressable
               onPress={replaceQuestion}
@@ -720,10 +725,11 @@ export default function TaskFlowView({
         </View>
       ) : null}
 
-      {/* Corridor — 3.5s story-style curtain on entry (Figma 37:5228 / 37:6974) */}
+      {/* Corridor — story-style curtain on entry (Figma 37:5228 / 37:6974) */}
       {corridor ? (
         <LevelCorridor
-          isTongue={isTongue}
+          kind={isTongue ? "tongue" : "interview"}
+          durationMs={corridorCfg.durationMs}
           lang={lang}
           topPad={topPad}
           bottomPad={bottomPad}
@@ -801,102 +807,6 @@ function StepProgress({
   );
 }
 
-// Corridor before an interview / tongue-twister level: a story bar fills over
-// 7s, a cream quote card with Oscar, and "hold to pause". Holding anywhere on
-// the screen pauses the countdown.
-const CORRIDOR_QUOTES = {
-  interview: {
-    ru: ["Заговори, чтобы я тебя увидел.", "Сократ"],
-    en: ["Speak, so that I may see you.", "Socrates"],
-    kk: ["Сөйле, сені көрейін.", "Сократ"],
-  },
-  tongue: {
-    ru: ["Кто ясно мыслит, тот ясно излагает.", "Никола Буало"],
-    en: ["What is well conceived is clearly said.", "Nicolas Boileau"],
-    kk: ["Анық ойлаған адам анық жеткізеді.", "Никола Буало"],
-  },
-} satisfies Record<"interview" | "tongue", Record<Lang, [string, string]>>;
-
-function LevelCorridor({
-  isTongue,
-  lang,
-  topPad,
-  bottomPad,
-  onDone,
-  onExit,
-}: {
-  isTongue: boolean;
-  lang: Lang;
-  topPad: number;
-  bottomPad: number;
-  onDone: () => void;
-  onExit: () => void;
-}) {
-  const { theme, themeMode } = useTheme();
-  const isDark = themeMode === "dark";
-  const [elapsed, setElapsed] = useState(0);
-  const pausedRef = useRef(false);
-  const doneRef = useRef(false);
-  const onDoneRef = useRef(onDone);
-  onDoneRef.current = onDone;
-
-  useEffect(() => {
-    const STEP = 50;
-    const id = setInterval(() => {
-      if (pausedRef.current) return;
-      setElapsed((e) => {
-        const next = e + STEP;
-        if (next >= INTERVIEW_CORRIDOR_MS && !doneRef.current) {
-          doneRef.current = true;
-          setTimeout(() => onDoneRef.current(), 0);
-        }
-        return Math.min(next, INTERVIEW_CORRIDOR_MS);
-      });
-    }, STEP);
-    return () => clearInterval(id);
-  }, []);
-
-  const [quote, author] = CORRIDOR_QUOTES[isTongue ? "tongue" : "interview"][lang];
-  const progress = elapsed / INTERVIEW_CORRIDOR_MS;
-
-  return (
-    <View style={[st.corridor, { backgroundColor: theme.bg }]}>
-      <Pressable
-        style={st.corridorPress}
-        onPressIn={() => { pausedRef.current = true; }}
-        onPressOut={() => { pausedRef.current = false; }}
-        accessibilityLabel={pickLang(lang, { ru: "Удерживай, чтобы поставить на паузу", en: "Hold to pause", kk: "Кідірту үшін басып тұрыңыз" })}
-      >
-        <View style={[st.storyTrack, { top: topPad - rs(9), backgroundColor: isDark ? "rgba(240,238,233,0.25)" : "rgba(38,38,40,0.15)" }]}>
-          <View style={[st.storyFill, { width: `${progress * 100}%`, backgroundColor: theme.text }]} />
-        </View>
-
-        <Animated.View exiting={FadeOut.duration(420)} style={st.corridorCard}>
-          <View style={st.corridorArt}>
-            {/* Rive Oscar (was a static PNG copy of these poses) */}
-            <OscarMascot emotion={isTongue ? "happy" : "hi"} size={rs(220)} tight />
-          </View>
-          <Text style={st.corridorQuote}>{quote}</Text>
-          <Text style={st.corridorAuthor}>{`- ${author}`}</Text>
-        </Animated.View>
-
-        <Text style={[st.corridorHint, { bottom: bottomPad + rs(33), color: isDark ? "rgba(240,238,233,0.35)" : theme.textMuted }]}>
-          {pickLang(lang, { ru: "Удерживай экран, чтобы поставить на паузу", en: "Hold the screen to pause", kk: "Кідірту үшін экранды басып тұрыңыз" })}
-        </Text>
-      </Pressable>
-
-      <Pressable
-        onPress={onExit}
-        hitSlop={14}
-        style={({ pressed }) => [st.corridorClose, { top: topPad + rs(10), opacity: pressed ? 0.6 : 1 }]}
-        accessibilityRole="button"
-        accessibilityLabel={pickLang(lang, { ru: "Выйти", en: "Exit", kk: "Шығу" })}
-      >
-        <Ionicons name="close" size={rs(22)} color={theme.text} />
-      </Pressable>
-    </View>
-  );
-}
 
 // Very short between-tasks summary: score number in its tone + a 1-2 word
 // verdict + stars. Deliberately compact — the full flower waits for level end.
@@ -1307,48 +1217,6 @@ const st = StyleSheet.create({
   miniVerdict: { fontSize: 16 },
   starsRow: { flexDirection: "row", gap: 3, marginTop: 3 },
 
-  // Corridor (Figma 37:5228). Outer plain View carries absolute fill + zIndex;
-  // layout animations live on inner views only.
-  corridor: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    zIndex: 20,
-    elevation: 20,
-  },
-  corridorPress: { flex: 1, alignItems: "center", justifyContent: "center", paddingBottom: 80 },
-  storyTrack: { position: "absolute", left: 16, right: 16, height: 3, borderRadius: 1.5, overflow: "hidden" },
-  storyFill: { height: 3, borderRadius: 1.5 },
-  corridorClose: { position: "absolute", right: 22, width: 24, height: 24, alignItems: "center", justifyContent: "center" },
-  corridorCard: {
-    width: 322,
-    backgroundColor: "#F0EEE9",
-    borderWidth: 2,
-    borderColor: "#262628",
-    borderRadius: 22,
-    padding: 15,
-    paddingBottom: 24,
-  },
-  corridorArt: { width: 288, height: 288, borderRadius: 22, backgroundColor: "#262628", alignItems: "center", justifyContent: "center" },
-  corridorQuote: {
-    fontFamily: "Geologica_900Black",
-    fontSize: 24,
-    lineHeight: 28.8,
-    letterSpacing: -0.12,
-    color: "#262628",
-    marginTop: 18,
-    paddingHorizontal: 4,
-  },
-  corridorAuthor: {
-    fontFamily: "Geologica_700Bold",
-    fontSize: 14,
-    color: "rgba(38,38,40,0.55)",
-    marginTop: 16,
-    paddingHorizontal: 4,
-  },
-  corridorHint: { position: "absolute", left: 0, right: 0, textAlign: "center", fontFamily: "Geologica_600SemiBold", fontSize: 12 },
 
   // Answer breakdown (Figma 205:2052).
   devRoot: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 30 },

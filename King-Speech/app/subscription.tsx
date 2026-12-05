@@ -545,14 +545,14 @@ export default function SubscriptionScreen() {
           <Text style={{ textDecorationLine: "underline" }} onPress={() => Linking.openURL(TERMS_URL).catch(() => {})}>
             {tr(STR.terms)}
           </Text>
-          {PRIVACY_URL ? (
-            <>
-              {" · "}
-              <Text style={{ textDecorationLine: "underline" }} onPress={() => Linking.openURL(PRIVACY_URL).catch(() => {})}>
-                {tr(STR.privacy)}
-              </Text>
-            </>
-          ) : null}
+          {" · "}
+          {/* The policy lives in the app (app/privacy.tsx); a web copy wins if set. */}
+          <Text
+            style={{ textDecorationLine: "underline" }}
+            onPress={() => (PRIVACY_URL ? Linking.openURL(PRIVACY_URL).catch(() => {}) : router.push("/privacy"))}
+          >
+            {tr(STR.privacy)}
+          </Text>
         </Text>
       </ScrollView>
 

@@ -59,6 +59,9 @@ import { LiveAudience, HALL_RATIO } from "@/components/audience/LiveAudience";
 import { OVATION_SEC } from "@/components/audience/scene";
 import { RecDot as RecMark } from "@/components/RecButton";
 import { rs, UI_SCALE } from "@/lib/responsive";
+import LevelCorridor, { useCorridor } from "@/components/LevelCorridor";
+import { consumeStudioRun } from "@/lib/studioTrials";
+import { useRoyalAccess } from "@/lib/subscription";
 import { speechRecordingOptions } from "@/lib/speechRecording";
 
 // Audience halls (first-person, speaker POV). Used as the variable stage
@@ -5029,6 +5032,13 @@ export default function ShowtimeStageScreen() {
   const AUTO_SPEEDS = [0.5, 0.75, 1, 1.5, 2];
   const [speedIdx, setSpeedIdx] = useState(1); // default 0.75× — between 0.5× and 1×
   const [countdownOn, setCountdownOn] = useState(false);
+  // Path entry (tongue twisters → Show Time): the quote corridor first.
+  // Not for «Стать автором» or the Show Time tab / theme catalog.
+  const corridorCfg = useCorridor();
+  const { hasRoyal: studioUnlimited } = useRoyalAccess();
+  const corridorEligible = mode === "game" && !isAuthor && !paidEntry;
+  const [corridorDone, setCorridorDone] = useState(false);
+  const showCorridor = corridorEligible && corridorCfg.ready && corridorCfg.show && !corridorDone;
   const autoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const introTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [noiseBubbles, setNoiseBubbles] = useState<NoiseBubble[]>([]);
@@ -5228,6 +5238,8 @@ export default function ShowtimeStageScreen() {
 
   const handleStart = async () => {
     clearFlightLaunch();
+    // My Studio on the free plan: this performance uses one of the trial runs.
+    if (isAuthor && !studioUnlimited) void consumeStudioRun();
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     curtainOpacity.value = withTiming(0, { duration: 1000 });
     audienceReveal.value = withTiming(1, { duration: 1000 });
@@ -5595,6 +5607,21 @@ export default function ShowtimeStageScreen() {
 
       {/* Show Time entry pay dialog (only when today's free entry is used). */}
       {paidEntry ? showTimeEntry.dialog : null}
+
+      {showCorridor ? (
+        <LevelCorridor
+          kind="showtime"
+          lang={lang}
+          topPad={topPad}
+          bottomPad={bottomPad}
+          durationMs={corridorCfg.durationMs}
+          onDone={() => setCorridorDone(true)}
+          onExit={() => {
+            setCorridorDone(true);
+            leaveTo("/(tabs)");
+          }}
+        />
+      ) : null}
 
       {/* Top-right close X — a bare glyph, as in the design (no scrim). */}
       <Pressable

@@ -26,6 +26,7 @@ import { useTheme } from "@/context/ThemeContext";
 import { PlayTriangleIcon } from "@/components/showtime/ShowTimeIcons";
 import { type AuthorDraft, deleteAuthorDraft, readAuthorDrafts, upsertAuthorDraft } from "@/lib/authorStage";
 import { rs } from "@/lib/responsive";
+import { FREE_STUDIO_RUNS, useStudioTrials } from "@/lib/studioTrials";
 
 export type { AuthorDraft };
 
@@ -206,9 +207,27 @@ export default function AuthorScreen() {
     }
   };
 
+  // Free plan: FREE_STUDIO_RUNS performances, then the subscription.
+  const trials = useStudioTrials();
+
   // Straight onto the stage (it skips the theme preview for My Studio).
   const goOnStage = () => {
     if (!editing || !canStage) return;
+    if (!trials.canRun) {
+      appAlert(
+        tr("Пробные выходы закончились", "Trial runs used up", "Сынақ шығулар бітті"),
+        tr(
+          `Бесплатно в My Studio доступно ${FREE_STUDIO_RUNS} выхода на сцену. С Королевской или Императорской подпиской — без ограничений.`,
+          `The free plan includes ${FREE_STUDIO_RUNS} My Studio runs. Royal and Emperor are unlimited.`,
+          `Тегін нұсқада My Studio-да сахнаға ${FREE_STUDIO_RUNS} рет шығуға болады. Патша немесе Император жазылымымен — шектеусіз.`,
+        ),
+        [
+          { text: tr("Не сейчас", "Not now", "Қазір емес"), style: "cancel" },
+          { text: tr("Оформить подписку", "Get a plan", "Жазылымды рәсімдеу"), onPress: () => router.push("/subscription") },
+        ],
+      );
+      return;
+    }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     router.push({
       pathname: "/showtime-stage",
@@ -331,6 +350,14 @@ export default function AuthorScreen() {
             ) : !canStage ? (
               <Text style={[s.hint, { color: c.textMuted }]}>
                 {tr("Сохрани текст, чтобы выйти с ним на сцену", "Save the text to take it on stage", "Сахнаға шығу үшін мәтінді сақтаңыз")}
+              </Text>
+            ) : trials.loaded && !trials.unlimited ? (
+              <Text style={[s.hint, { color: c.textMuted }]}>
+                {tr(
+                  `Пробных выходов: ${trials.left} из ${FREE_STUDIO_RUNS}`,
+                  `Trial runs left: ${trials.left} of ${FREE_STUDIO_RUNS}`,
+                  `Сынақ шығулар: ${trials.left} / ${FREE_STUDIO_RUNS}`,
+                )}
               </Text>
             ) : null}
           </Pressable>

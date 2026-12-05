@@ -35,6 +35,7 @@ import { bekWaveLogoXml } from "@/assets/figma/settings/bekwave";
 import RoundStar from "@/components/RoundStar";
 import { rs } from "@/lib/responsive";
 import { ageSummary } from "@/lib/ageLabels";
+import { useRoyalAccess } from "@/lib/subscription";
 import { CROWN_ICON_SVG } from "@/assets/figma/new/svgs";
 import * as StoreReview from "expo-store-review";
 import {
@@ -158,6 +159,8 @@ export default function SettingsScreen() {
   // Persisted toggles (SettingsContext): vibration gates lib/haptics, sound
   // effects gate lib/sfx app-wide.
   const { settings, setSetting } = useSettings();
+  // Royal / Emperor can switch off the quote corridors before levels.
+  const { hasRoyal } = useRoyalAccess();
   const [showLangs, setShowLangs] = useState(false);
 
   // Turning reminders on asks for the system permission; if the player said
@@ -383,6 +386,15 @@ export default function SettingsScreen() {
                   />
                 }
               />
+              {hasRoyal && (
+                <ListRow
+                  theme={theme}
+                  icon={icon("albums-outline")}
+                  label={pickLang(appLang, { ru: "Коридоры с цитатами", en: "Quote screens", kk: "Дәйексөз экрандары" })}
+                  divider
+                  right={sw(!settings.hideCorridors, (v) => setSetting("hideCorridors", !v))}
+                />
+              )}
               <ListRow
                 theme={theme}
                 icon={icon("globe-outline")}

@@ -42,6 +42,7 @@ import OscarMascot from "@/components/OscarMascot";
 import CoinIcon from "@/components/CoinIcon";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRoyalAccess } from "@/lib/subscription";
+import { useStudioTrials } from "@/lib/studioTrials";
 import { showtimeHeadline } from "@/constants/showtimeHeadlines";
 import { aspectsFromMetrics5 } from "@/components/ScoreFlower";
 import { headphonesXml } from "@/assets/figma/showtime-stage/svgs";
@@ -360,6 +361,7 @@ export default function ShowtimePlaybackScreen() {
   }, [runKey]);
   const isTrainer = modeParam === "trainer" || isAuthorRun;
   const { hasRoyal } = useRoyalAccess();
+  const studioTrials = useStudioTrials();
   const [paywallOpen, setPaywallOpen] = useState(false);
   const publishDraft = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -908,6 +910,11 @@ export default function ShowtimePlaybackScreen() {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                 // replace (not push) so playback doesn't stack on top of stage.
                 if (isAuthorRun) {
+                  // Free plan out of My Studio trial runs → the subscription.
+                  if (!studioTrials.canRun) {
+                    router.push("/subscription");
+                    return;
+                  }
                   router.replace({ pathname: "/showtime-stage", params: { source: "author", title: title ?? "", text: scriptTextParam ?? "", category: categoryParam ?? "", draftId: draftIdParam ?? "" } });
                   return;
                 }

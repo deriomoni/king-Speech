@@ -15,6 +15,8 @@ export interface AppSettings {
   /** Local reminders to practise / take the daily reward. */
   notifications: boolean;
   notifyTime: NotifyTime;
+  /** Royal / Emperor only: skip the quote corridors before levels. */
+  hideCorridors: boolean;
 }
 
 const STORAGE_KEY = "@kingspeech_settings_v1";
@@ -23,6 +25,7 @@ const DEFAULTS: AppSettings = {
   vibration: true,
   notifications: true,
   notifyTime: "evening",
+  hideCorridors: false,
 };
 
 function apply(s: AppSettings) {
