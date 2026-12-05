@@ -49,6 +49,7 @@ import { SettingsProvider } from "@/context/SettingsContext";
 import { ModuleTransitionProvider } from "@/context/ModuleTransitionContext";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { syncAudience } from "@/lib/audience";
+import ReminderScheduler from "@/components/ReminderScheduler";
 import { setPlayerGender } from "@/lib/gender";
 
 SplashScreen.preventAutoHideAsync();
@@ -117,6 +118,7 @@ function RootLayoutNav() {
   return (
     <NavThemeProvider value={navTheme}>
       <StatusBar style={themeMode === "dark" ? "light" : "dark"} animated />
+      <ReminderScheduler />
       {/* No swipe-back anywhere: a stray horizontal swipe (e.g. spinning the
           victory trophy) must never drop the player out of a level — screens
           are left only through their own buttons. */}

@@ -2,25 +2,27 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { setHapticsEnabled } from "@/lib/haptics";
 import { setSfxMuted } from "@/lib/sfx";
+import type { NotifyTime } from "@/lib/notifications";
 
 /**
  * Player preferences from the Settings tab, persisted in AsyncStorage.
  * Side effects are applied globally: vibration gates lib/haptics, sound
- * effects gate lib/sfx. Push/reminder are stored for when scheduling lands.
+ * effects gate lib/sfx. Reminders are scheduled by components/ReminderScheduler.
  */
 export interface AppSettings {
   soundEffects: boolean;
   vibration: boolean;
-  pushNotifications: boolean;
-  dailyReminder: boolean;
+  /** Local reminders to practise / take the daily reward. */
+  notifications: boolean;
+  notifyTime: NotifyTime;
 }
 
 const STORAGE_KEY = "@kingspeech_settings_v1";
 const DEFAULTS: AppSettings = {
   soundEffects: true,
   vibration: true,
-  pushNotifications: true,
-  dailyReminder: true,
+  notifications: true,
+  notifyTime: "evening",
 };
 
 function apply(s: AppSettings) {
@@ -44,7 +46,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((raw) => {
         if (!raw) return;
-        const parsed = { ...DEFAULTS, ...(JSON.parse(raw) as Partial<AppSettings>) };
+        const stored = JSON.parse(raw) as Partial<AppSettings> & { pushNotifications?: boolean };
+        const parsed: AppSettings = { ...DEFAULTS, ...stored };
+        // Older builds had a «Push-уведомления» switch: keep the player's choice.
+        if (stored.notifications === undefined && stored.pushNotifications === false) parsed.notifications = false;
+        delete (parsed as { pushNotifications?: boolean }).pushNotifications;
+        delete (parsed as { dailyReminder?: boolean }).dailyReminder;
         apply(parsed);
         setSettings(parsed);
       })

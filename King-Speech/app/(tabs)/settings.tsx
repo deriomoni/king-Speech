@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, Platform } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable, Platform, Linking } from "react-native";
 import OverscrollFill from "@/components/OverscrollFill";
 import { EdgeScale, EdgeScaleProvider, useEdgeScroll } from "@/components/EdgeScale";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -36,6 +36,15 @@ import RoundStar from "@/components/RoundStar";
 import { rs } from "@/lib/responsive";
 import { ageSummary } from "@/lib/ageLabels";
 import { CROWN_ICON_SVG } from "@/assets/figma/new/svgs";
+import * as StoreReview from "expo-store-review";
+import {
+  NOTIFY_TIMES,
+  clockLabel,
+  notificationPermission,
+  openSystemNotificationSettings,
+  requestNotificationPermission,
+  type NotifyTime,
+} from "@/lib/notifications";
 
 // The subscription crown — the paywall's hand-built logo, in the theme ink
 // (__FG__ is swapped for theme.text).
@@ -91,6 +100,45 @@ function ThemeSegment({
   );
 }
 
+/** Утро / День / Вечер — same muted chips as the theme switch. */
+function TimeSegment({
+  theme,
+  themeMode,
+  value,
+  labels,
+  onSelect,
+}: {
+  theme: Theme;
+  themeMode: ThemeMode;
+  value: NotifyTime;
+  labels: Record<NotifyTime, string>;
+  onSelect: (t: NotifyTime) => void;
+}) {
+  const s = SEG[themeMode];
+  return (
+    <View style={[styles.segTrack, { backgroundColor: s.track }]}>
+      {NOTIFY_TIMES.map((t) => {
+        const selected = value === t;
+        return (
+          <Pressable
+            key={t}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            onPress={() => {
+              if (selected) return;
+              tapHaptic();
+              onSelect(t);
+            }}
+            style={[styles.seg, selected && { backgroundColor: s.chip }]}
+          >
+            <Text style={[styles.segLabel, { color: selected ? theme.text : theme.textMuted }]}>{labels[t]}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const { theme, themeMode, setTheme } = useTheme();
@@ -111,6 +159,19 @@ export default function SettingsScreen() {
   // effects gate lib/sfx app-wide.
   const { settings, setSetting } = useSettings();
   const [showLangs, setShowLangs] = useState(false);
+
+  // Turning reminders on asks for the system permission; if the player said
+  // no before, only the iOS/Android settings can change that.
+  const toggleNotifications = async (on: boolean) => {
+    if (!on) return setSetting("notifications", false);
+    const perm = await notificationPermission();
+    if (perm === "denied") {
+      openSystemNotificationSettings();
+      return;
+    }
+    if (perm === "undetermined" && !(await requestNotificationPermission())) return;
+    setSetting("notifications", true);
+  };
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
@@ -278,15 +339,29 @@ export default function SettingsScreen() {
                 theme={theme}
                 icon={icon("notifications-outline")}
                 label={t("pushNotifications")}
-                divider
-                right={sw(settings.pushNotifications, (v) => setSetting("pushNotifications", v))}
+                divider={settings.notifications}
+                right={sw(settings.notifications, toggleNotifications)}
               />
-              <ListRow
-                theme={theme}
-                icon={icon("alarm-outline")}
-                label={pickLang(appLang, { ru: "Напоминание · 09:00", en: "Daily reminder · 09:00", kk: "Еске салу · 09:00" })}
-                right={sw(settings.dailyReminder, (v) => setSetting("dailyReminder", v))}
-              />
+              {settings.notifications && (
+                <ListRow
+                  theme={theme}
+                  icon={icon("alarm-outline")}
+                  label={clockLabel(settings.notifyTime)}
+                  right={
+                    <TimeSegment
+                      theme={theme}
+                      themeMode={themeMode}
+                      value={settings.notifyTime}
+                      labels={{
+                        morning: pickLang(appLang, { ru: "Утро", en: "Morning", kk: "Таң" }),
+                        day: pickLang(appLang, { ru: "День", en: "Day", kk: "Күндіз" }),
+                        evening: pickLang(appLang, { ru: "Вечер", en: "Evening", kk: "Кеш" }),
+                      }}
+                      onSelect={(v) => setSetting("notifyTime", v)}
+                    />
+                  }
+                />
+              )}
             </Card>
           </EdgeScale>
 
@@ -365,17 +440,23 @@ export default function SettingsScreen() {
                 icon={<RoundStar size={rs(21)} color={theme.text} />}
                 label={pickLang(appLang, { ru: "Оценить приложение", en: "Rate the app", kk: "Қосымшаны бағалау" })}
                 divider
-                onPress={() => {
-                  // TODO(design): store review prompt not wired yet.
+                onPress={async () => {
+                  // The system rating sheet; if iOS won't show it (quota),
+                  // fall back to the App Store page.
+                  try {
+                    if (await StoreReview.hasAction()) await StoreReview.requestReview();
+                    else {
+                      const url = StoreReview.storeUrl();
+                      if (url) Linking.openURL(url).catch(() => {});
+                    }
+                  } catch {}
                 }}
               />
               <ListRow
                 theme={theme}
                 icon={icon("lock-closed-outline")}
                 label={pickLang(appLang, { ru: "Политика конфиденциальности", en: "Privacy policy", kk: "Құпиялылық саясаты" })}
-                onPress={() => {
-                  // TODO(design): privacy policy URL/screen not defined yet.
-                }}
+                onPress={() => router.push("/privacy")}
               />
             </Card>
           </EdgeScale>

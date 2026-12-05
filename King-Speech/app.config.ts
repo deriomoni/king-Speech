@@ -26,6 +26,8 @@ const plugins: ExpoConfig["plugins"] = [
   "expo-apple-authentication",
   "expo-image",
   "expo-sharing",
+  // Local reminders (lib/notifications) — scheduled on the device, no push server.
+  "expo-notifications",
   "expo-splash-screen",
   "expo-status-bar",
   "expo-video",
