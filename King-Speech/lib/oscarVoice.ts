@@ -149,6 +149,8 @@ async function play(src: number, onPos: (ms: number) => void): Promise<Handle | 
   }
   try {
     const { Audio } = require("@/lib/av");
+    // Oscar talks even with the iPhone's silent switch on.
+    await Audio.setAudioModeAsync({ playsInSilentModeIOS: true });
     const { sound } = await Audio.Sound.createAsync(src, { volume: VOLUME, shouldPlay: true, progressUpdateIntervalMillis: 120 });
     sound.setOnPlaybackStatusUpdate((st: any) => {
       if (!st?.isLoaded) return;

@@ -38,7 +38,8 @@ WebBrowser.maybeCompleteAuthSession();
 
 const AUTH_KEY = "@kingspeech_user";
 
-export type Gender = "male" | "female";
+/** "unspecified" — the player chose «prefer not to say». */
+export type Gender = "male" | "female" | "unspecified";
 export type AuthMethod = "google" | "apple" | "email";
 
 export interface UserProfile {
@@ -56,6 +57,8 @@ export interface UserProfile {
   createdAt: string;
   /** Age bracket picked at sign-up (e.g. "18-24"). */
   age?: string;
+  /** Optional birthday (YYYY-MM-DD). When set, the age group follows it. */
+  birthday?: string;
   /** Sign-up questionnaire: question id → chosen option ids. */
   survey?: Record<string, string[]>;
 }
@@ -76,10 +79,14 @@ interface AuthContextValue {
   continueOffline: () => Promise<void>;
   saveProfile: (name: string, gender: Gender) => Promise<void>;
   /** Sign-up step 1: name + age (profile not complete until the survey). */
-  saveProfileDraft: (name: string, age: string) => Promise<void>;
+  saveProfileDraft: (name: string, age: string, gender?: Gender) => Promise<void>;
   /** Sign-up step 2: questionnaire answers — completes the profile. */
   saveSurvey: (answers: Record<string, string[]>) => Promise<void>;
   setPhotoURL: (url: string) => Promise<void>;
+  /** Settings → Age: an age range id and/or a birthday (null clears it). */
+  setAge: (age: string, birthday: string | null) => Promise<void>;
+  /** Settings → Gender. */
+  setGender: (gender: Gender) => Promise<void>;
   completeOnboarding: () => Promise<void>;
   signOut: () => Promise<void>;
   authError: string | null;
@@ -101,6 +108,8 @@ const AuthContext = createContext<AuthContextValue>({
   saveProfile: async () => {},
   saveProfileDraft: async () => {},
   saveSurvey: async () => {},
+  setAge: async () => {},
+  setGender: async () => {},
   setPhotoURL: async () => {},
   completeOnboarding: async () => {},
   signOut: async () => {},
@@ -613,7 +622,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const saveProfileDraft = useCallback(
-    async (name: string, age: string) => {
+    async (name: string, age: string, gender?: Gender) => {
       const current =
         user ??
         ({
@@ -625,7 +634,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           onboardingCompleted: false,
           createdAt: new Date().toISOString(),
         } as UserProfile);
-      await persistProfile({ ...current, name, age, nameEditedByUser: true, profileCompleted: false });
+      await persistProfile({
+        ...current,
+        name,
+        age,
+        ...(gender ? { gender } : {}),
+        nameEditedByUser: true,
+        profileCompleted: false,
+      });
     },
     [user, persistProfile],
   );
@@ -659,6 +675,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         await persistProfile(next);
       }
+    },
+    [user, persistProfile],
+  );
+
+  const setAge = useCallback(
+    async (age: string, birthday: string | null) => {
+      if (!user) return;
+      const next: UserProfile = { ...user, age };
+      if (birthday) next.birthday = birthday;
+      else delete next.birthday;
+      await persistProfile(next);
+    },
+    [user, persistProfile],
+  );
+
+  const setGender = useCallback(
+    async (gender: Gender) => {
+      if (!user) return;
+      await persistProfile({ ...user, gender });
     },
     [user, persistProfile],
   );
@@ -706,6 +741,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         saveProfileDraft,
         saveSurvey,
         setPhotoURL,
+        setAge,
+        setGender,
         completeOnboarding,
         signOut,
         authError,

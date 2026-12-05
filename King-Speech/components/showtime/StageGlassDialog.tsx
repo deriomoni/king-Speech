@@ -15,8 +15,9 @@ export interface GlassBtn {
   label: string;
   onPress: () => void;
   variant?: GlassBtnVariant;
-  /** Optional node after the label (e.g. a cost + coin). */
-  trailing?: React.ReactNode;
+  /** Optional node after the label (e.g. a cost + coin). Pass a function to
+   *  get the button's own text colour, so it always reads on its fill. */
+  trailing?: React.ReactNode | ((ink: string) => React.ReactNode);
   /** Inactive (e.g. not enough coins): secondary look, not pressable. */
   disabled?: boolean;
 }
@@ -92,6 +93,7 @@ export default function StageGlassDialog({
                 }
                 const danger = v === "danger" && !b.disabled;
                 const primary = v === "primary" && !b.disabled;
+                const btnInk = danger ? "#FFFFFF" : primary ? primInk : theme.text;
                 return (
                   <Pressable
                     key={i}
@@ -104,8 +106,8 @@ export default function StageGlassDialog({
                       { opacity: b.disabled ? 0.5 : pressed ? 0.85 : 1 },
                     ]}
                   >
-                    <Text style={[styles.btnText, { color: danger ? "#FFFFFF" : primary ? primInk : theme.text }]}>{b.label}</Text>
-                    {b.trailing ?? null}
+                    <Text style={[styles.btnText, { color: btnInk }]}>{b.label}</Text>
+                    {typeof b.trailing === "function" ? b.trailing(btnInk) : b.trailing ?? null}
                   </Pressable>
                 );
               })}

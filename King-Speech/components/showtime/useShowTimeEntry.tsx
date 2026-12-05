@@ -1,6 +1,6 @@
 // Entering a Show Time stage: the first entry of the day is free, further ones
 // cost SHOW_TIME_COST coins behind the Liquid Glass pay dialog (Figma 37:4261
-// «Ещё один выход (50 монет)» / 37:3896 «Не хватает монет»).
+// «Ещё один выход (67 монет)» / 37:3896 «Не хватает монет»).
 //
 // Flow: the Show Time tab and the theme catalog only OPEN the stage
 // (openShowTimeStage → its «Превью темы» card, nothing is charged). The
@@ -19,7 +19,7 @@ import StageGlassDialog from "@/components/showtime/StageGlassDialog";
 import { PlayTriangleIcon } from "@/components/showtime/ShowTimeIcons";
 import { rs } from "@/lib/responsive";
 
-export const SHOW_TIME_COST = 50;
+export const SHOW_TIME_COST = 67;
 
 /** Opens a theme's stage on its preview card as a paid-or-free Show Time entry. */
 export function openShowTimeStage(levelId: string) {
@@ -96,12 +96,10 @@ export function useShowTimeEntry() {
           variant: "primary",
           disabled: !canPay,
           onPress: confirmPaidEntry,
-          trailing: (
+          trailing: (ink: string) => (
             <View style={st.payTrail}>
-              <Text style={[st.payTrailText, { color: canPay ? c.accentText : c.text }]}>
-                {SHOW_TIME_COST}
-              </Text>
-              <CoinIcon size={rs(20)} color={canPay ? c.accentText : c.text} />
+              <Text style={[st.payTrailText, { color: ink }]}>{SHOW_TIME_COST}</Text>
+              <CoinIcon size={rs(20)} color={ink} />
             </View>
           ),
         },

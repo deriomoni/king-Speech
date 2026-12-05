@@ -24,6 +24,9 @@ export type LiveAudienceProps = {
   /** lighting kit (spotlights + bulbs), chosen by the module */
   variant?: number;
 };
+/** Whole-hall brightness boost (1 = as rendered). */
+export const HALL_BRIGHTNESS = 1.05;
+
 export const HALL_RATIO = HALL.H / HALL.W;
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports

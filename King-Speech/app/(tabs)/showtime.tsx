@@ -39,6 +39,7 @@ import {
 } from "@/components/showtime/themeCategories";
 import { openShowTimeStage, ShowTimeStartButton } from "@/components/showtime/useShowTimeEntry";
 import { useGame } from "@/context/GameContext";
+import { useRoyalAccess } from "@/lib/subscription";
 import { subscribeShowTimeTheme, takePendingShowTimeTheme } from "@/components/showtime/themeSelection";
 
 const CAROUSEL_COUNT = 10;
@@ -55,6 +56,10 @@ function withAlpha(hex: string, a: number) {
 export default function ShowTimeScreen() {
   const insets = useSafeAreaInsets();
   const { lang } = useLang();
+  const openCatalog = () => router.push("/theme-catalog");
+  // Without the Royal plan the catalog block is a doorway only: its tabs and
+  // covers don't switch anything, they all lead to the (locked) catalog screen.
+  const { hasRoyal } = useRoyalAccess();
   const { theme: c, themeMode } = useTheme();
   const isLight = themeMode === "light";
   const { width: winW } = useWindowDimensions();
@@ -285,7 +290,7 @@ export default function ShowTimeScreen() {
                 : pickLang(lang, { ru: "Каталог тем", en: "Topic catalog", kk: "Тақырыптар каталогы" })}
             </Text>
             {/* ↗ opens the full catalog screen (Figma 399:1177). */}
-            <Pressable hitSlop={rs(10)} onPress={() => router.push("/theme-catalog")} accessibilityRole="button">
+            <Pressable hitSlop={rs(10)} onPress={openCatalog} accessibilityRole="button">
               <OpenCatalogIcon color={c.text} />
             </Pressable>
           </View>
@@ -304,6 +309,7 @@ export default function ShowTimeScreen() {
                   <Pressable
                     key={cat.id}
                     onPress={() => {
+                      if (!hasRoyal) return openCatalog();
                       setActiveCat(cat.id);
                       setExpanded(false);
                       haptic();
@@ -338,7 +344,7 @@ export default function ShowTimeScreen() {
                 return (
                   <Pressable
                     key={k}
-                    onPress={() => handleTilePress(k)}
+                    onPress={() => (hasRoyal ? handleTilePress(k) : openCatalog())}
                     style={({ pressed }) => [
                       st.tile,
                       {
@@ -381,7 +387,7 @@ export default function ShowTimeScreen() {
                 locations={[0, 0.45, 1]}
                 style={StyleSheet.absoluteFill}
               />
-              <Pressable onPress={() => router.push("/theme-catalog")} style={st.seeAll} hitSlop={rs(6)}>
+              <Pressable onPress={openCatalog} style={st.seeAll} hitSlop={rs(6)}>
                 <Text style={[st.seeAllText, { color: c.text }]}>
                   {pickLang(lang, { ru: "Смотреть все темы", en: "See all topics", kk: "Барлық тақырыптар" })}
                 </Text>

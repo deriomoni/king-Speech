@@ -27,7 +27,7 @@ import * as SystemUI from "expo-system-ui";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useMemo, useState } from "react";
-import { View, BackHandler } from "react-native";
+import { View, BackHandler, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import Animated, {
@@ -47,6 +47,8 @@ import { DevToolsProvider, useDevTools } from "@/context/DevToolsContext";
 import { SettingsProvider } from "@/context/SettingsContext";
 import { ModuleTransitionProvider } from "@/context/ModuleTransitionContext";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { syncAudience } from "@/lib/audience";
+import { setPlayerGender } from "@/lib/gender";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -71,6 +73,11 @@ const FULL_MODAL = "fullScreenModal" as const;
 
 function RootLayoutNav() {
   const { themeMode, theme } = useTheme();
+  // Age + survey answers pick the content set (kids' speeches, questions,
+  // manners). Synced during render so every screen below already sees it.
+  const { user } = useAuth();
+  syncAudience(user);
+  setPlayerGender(user?.gender);
   useBlockHardwareBack();
   // Everything behind the screens (navigation cards, the native root view /
   // window) is the theme background — fast horizontal swipes, the iOS
@@ -79,6 +86,13 @@ function RootLayoutNav() {
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(bg).catch(() => {});
   }, [bg]);
+  // App audio plays with the iPhone's silent switch on (welcome voice, Oscar,
+  // playback) — set once at launch, before anything speaks.
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    const { Audio } = require("@/lib/av");
+    Audio.setAudioModeAsync({ playsInSilentModeIOS: true }).catch(() => {});
+  }, []);
   const navTheme = useMemo(() => {
     const base = themeMode === "dark" ? NavDarkTheme : NavDefaultTheme;
     return { ...base, colors: { ...base.colors, background: bg, card: bg } };

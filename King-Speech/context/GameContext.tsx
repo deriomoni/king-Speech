@@ -203,10 +203,10 @@ const LEVEL_REWARDS_KEY = "@kingspeech_level_rewards_v1";
  *   · at least 1 coin for any cleared level
  * e.g. 3 → 8, 5 → 13, 7 → 20, 8 → 22, 9 → 28, 10 → 30.
  */
-export function coinsForScore(score10: number): number {
+/** Coins for a score out of 10, scaled to `max` (first clear: 20, repeats: 10). */
+export function coinsForScore(score10: number, max = 20): number {
   const s = Number.isFinite(score10) ? Math.max(0, Math.min(10, score10)) : 0;
-  const bonus = s >= 9 ? 5 : s >= 7 ? 2 : 0;
-  return Math.max(1, Math.round(s * 2.5) + bonus);
+  return Math.max(1, Math.round((s / 10) * max));
 }
 /** Reading levels always pay a flat reward, whatever the score. */
 export const READING_COINS = 15;

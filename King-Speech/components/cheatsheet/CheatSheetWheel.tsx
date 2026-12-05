@@ -17,7 +17,7 @@ import Animated, {
   runOnJS,
   type SharedValue,
 } from "react-native-reanimated";
-import Svg, { Circle } from "react-native-svg";
+import Svg, { Circle, Path } from "react-native-svg";
 import * as Haptics from "@/lib/haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { fonts } from "@/constants/colors";
@@ -35,7 +35,7 @@ const WHEEL_H = Math.min(Math.round(SH * 0.46), rs(360));
 const PAD_V = (WHEEL_H - ITEM_H) / 2; // lets the first/last item reach the centre
 const MARKER_X = rs(34); // arc dot x — the fixed selection marker
 const ARC_R = rs(560);
-const MARKER_R = rs(5);
+const MARKER_R = rs(7);
 const SWING_K = rs(26);
 const SWING_MAX = rs(130);
 
@@ -169,10 +169,17 @@ export default function CheatSheetWheel({
             cy={WHEEL_H / 2}
             r={ARC_R}
             stroke={arcColor ?? (isDark ? "rgba(255,255,255,0.16)" : "rgba(14,14,16,0.14)")}
-            strokeWidth={1}
+            strokeWidth={2.5}
             fill="none"
           />
-          <Circle cx={MARKER_X} cy={WHEEL_H / 2} r={MARKER_R} fill={markerColor ?? selected.accent} />
+          {/* selection marker: a soft-cornered triangle pointing at the item */}
+          <Path
+            d={`M ${MARKER_X - MARKER_R * 0.7} ${WHEEL_H / 2 - MARKER_R * 1.15} L ${MARKER_X + MARKER_R * 1.1} ${WHEEL_H / 2} L ${MARKER_X - MARKER_R * 0.7} ${WHEEL_H / 2 + MARKER_R * 1.15} Z`}
+            fill={markerColor ?? selected.accent}
+            stroke={markerColor ?? selected.accent}
+            strokeWidth={MARKER_R * 0.7}
+            strokeLinejoin="round"
+          />
         </Svg>
 
         <Animated.ScrollView

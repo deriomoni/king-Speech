@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import Animated, { FadeIn, FadeInDown, FadeOut } from "react-native-reanimated";
+import Animated, { Easing, FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import Svg, { Circle, Rect } from "react-native-svg";
 import { useTheme } from "@/context/ThemeContext";
@@ -113,6 +113,26 @@ function PlayBadge({ color, bg }: { color: string; bg: string }) {
 }
 
 // Bottom action: gold primary or the «Образец серой кнопки» (157:2105) grey.
+/** A small «−N 🪙» that floats up and fades out — shown when coins are spent. */
+function CostFloat({ amount, color, style }: { amount: number; color: string; style?: any }) {
+  const p = useSharedValue(0);
+  useEffect(() => {
+    p.value = withTiming(1, { duration: 1300, easing: Easing.out(Easing.cubic) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const lift = rs(-26);
+  const a = useAnimatedStyle(() => ({
+    opacity: p.value < 0.15 ? p.value / 0.15 : p.value > 0.7 ? Math.max(0, (1 - p.value) / 0.3) : 1,
+    transform: [{ translateY: p.value * lift }],
+  }));
+  return (
+    <Animated.View pointerEvents="none" style={[styles.costFloat, style, a]}>
+      <Text style={[styles.costFloatText, { color }]}>−{amount}</Text>
+      <CoinIcon size={rs(16)} color={color} />
+    </Animated.View>
+  );
+}
+
 function ActionButton({
   label,
   cost,
@@ -136,15 +156,6 @@ function ActionButton({
   const isDark = themeMode === "dark";
   const gold = variant === "gold";
   const ink = gold ? theme.accentText : isDark ? "#FFFFFF" : theme.text;
-  const coinColor = gold
-    ? theme.accentText
-    : dimCoin
-      ? isDark
-        ? "rgba(240,238,233,0.4)"
-        : "rgba(38,38,40,0.35)"
-      : isDark
-        ? theme.accent
-        : theme.accentDeep;
   return (
     <Pressable
       onPress={onPress}
@@ -159,13 +170,8 @@ function ActionButton({
         { opacity: pressed ? 0.8 : 1 },
       ]}
     >
-      <Text style={[styles.actionText, { color: ink }]}>{affordable ? `${label} ·` : label}</Text>
-      {affordable ? (
-        <>
-          <Text style={[styles.actionText, { color: ink }]}>{cost}</Text>
-          <CoinIcon size={rs(16)} color={coinColor} />
-        </>
-      ) : (
+      <Text style={[styles.actionText, { color: ink }]}>{label}</Text>
+      {affordable ? null : (
         <PlayBadge
           color={ink}
           bg={gold ? "rgba(38,38,40,0.14)" : isDark ? "rgba(240,238,233,0.12)" : "rgba(38,38,40,0.1)"}
@@ -247,6 +253,20 @@ export default function VocabPlayView({
   const [board, setBoard] = useState({ w: 354, h: 330 });
   const [hintBox, setHintBox] = useState({ w: 354, h: 336 });
 
+  // Which button spent coins last — its «−N» floats up when the balance drops.
+  const spendFrom = useRef<"replace" | "hint" | "time" | null>(null);
+  const [spent, setSpent] = useState<{ from: "replace" | "hint" | "time"; amount: number; key: number } | null>(null);
+  const prevCoins = useRef(coins);
+  useEffect(() => {
+    const d = prevCoins.current - coins;
+    prevCoins.current = coins;
+    if (d > 0 && spendFrom.current) {
+      setSpent({ from: spendFrom.current, amount: d, key: Date.now() });
+      spendFrom.current = null;
+    }
+  }, [coins]);
+  const floatColor = theme.text;
+
   const total = word.synonyms.length;
   const foundCount = foundSynonyms.length;
   const canReplace = coins >= REPLACE_COST;
@@ -281,7 +301,10 @@ export default function VocabPlayView({
         </View>
         {isActive ? (
           <Pressable
-            onPress={onExtraTimePress}
+            onPress={() => {
+              spendFrom.current = "time";
+              onExtraTimePress();
+            }}
             disabled={extraTimeUsed}
             accessibilityRole="button"
             accessibilityLabel={pickLang(lang, { ru: "Добавить время ×2", en: "Add time ×2", kk: "Уақыт қосу ×2" })}
@@ -290,15 +313,13 @@ export default function VocabPlayView({
               { backgroundColor: theme.accent + "24", opacity: extraTimeUsed ? 0.4 : pressed ? 0.75 : 1 },
             ]}
           >
+            {spent?.from === "time" ? (
+              <CostFloat key={spent.key} amount={spent.amount} color={floatColor} style={{ top: rs(40), right: 0 }} />
+            ) : null}
             <Text style={[styles.boostText, { color: theme.text }]}>×2</Text>
             {extraTimeUsed ? (
               <Ionicons name="checkmark" size={rs(16)} color={theme.text} />
-            ) : canTime ? (
-              <>
-                <Text style={[styles.boostText, { color: theme.text }]}>{EXTRA_TIME_COST}</Text>
-                <CoinIcon size={rs(16)} color={isDark ? theme.accent : theme.accentDeep} />
-              </>
-            ) : (
+            ) : canTime ? null : (
               <PlayBadge color={theme.text} bg={ink(0.12)} />
             )}
           </Pressable>
@@ -337,22 +358,13 @@ export default function VocabPlayView({
         </View>
       ) : (
         <>
-          {/* ── Progress: N из 8 синонимов + segments ─────────────────────── */}
+          {/* ── Progress: N из 8 синонимов (text only) ─────────────────────── */}
           <View style={styles.counterRow}>
             <Text style={[styles.counterNum, { color: theme.text }]}>
               {pickLang(lang, { ru: `${foundCount} из ${total}`, en: `${foundCount} of ${total}`, kk: `${foundCount}/${total}` })}
             </Text>
             <Text style={[styles.counterLabel, { color: ink(0.5) }]}>{pickLang(lang, { ru: "синонимов", en: "synonyms", kk: "синоним" })}</Text>
           </View>
-          <View style={styles.segs}>
-            {word.synonyms.map((_, i) => (
-              <View
-                key={i}
-                style={[styles.seg, { backgroundColor: i < foundCount ? theme.accent : ink(0.12) }]}
-              />
-            ))}
-          </View>
-
           <View style={{ marginTop: rs(18) }}>
             <RecorderBar bars={bars} dim={paused} />
           </View>
@@ -494,12 +506,23 @@ export default function VocabPlayView({
 
           {/* ── Bottom actions ─────────────────────────────────────────── */}
           <View style={[styles.actions, { marginTop: hintRevealed ? rs(37) : rs(44) }]}>
+            {spent && spent.from !== "time" ? (
+              <CostFloat
+                key={spent.key}
+                amount={spent.amount}
+                color={floatColor}
+                style={spent.from === "replace" ? { left: "18%", top: rs(-30) } : { right: "18%", top: rs(-30) }}
+              />
+            ) : null}
             <ActionButton
               label={pickLang(lang, { ru: "Заменить", en: "Replace", kk: "Ауыстыру" })}
               cost={REPLACE_COST}
               affordable={canReplace}
               variant="grey"
-              onPress={onReplacePress}
+              onPress={() => {
+                spendFrom.current = "replace";
+                onReplacePress();
+              }}
               a11y={pickLang(lang, { ru: "Заменить слово", en: "Replace word", kk: "Сөзді ауыстыру" })}
             />
             <ActionButton
@@ -509,7 +532,10 @@ export default function VocabPlayView({
               variant={hintRevealed ? "grey" : "gold"}
               dimCoin={hintRevealed}
               disabled={hintRevealed}
-              onPress={onHintPress}
+              onPress={() => {
+                spendFrom.current = "hint";
+                onHintPress();
+              }}
               a11y={pickLang(lang, { ru: "Подсказка", en: "Hint", kk: "Көмек" })}
             />
           </View>
@@ -529,10 +555,10 @@ export default function VocabPlayView({
                 label: pickLang(lang, { ru: "Да ·", en: "Yes ·", kk: "Иә ·" }),
                 variant: "primary",
                 onPress: onConfirmReplace,
-                trailing: (
+                trailing: (inkC: string) => (
                   <>
-                    <Text style={[styles.dlgCost, { color: theme.accentText }]}>{REPLACE_COST}</Text>
-                    <CoinIcon size={rs(20)} color={theme.accentText} />
+                    <Text style={[styles.dlgCost, { color: inkC }]}>{REPLACE_COST}</Text>
+                    <CoinIcon size={rs(20)} color={inkC} />
                   </>
                 ),
               }
@@ -603,6 +629,8 @@ const styles = StyleSheet.create({
     marginTop: -6,
   },
   boostText: { fontFamily: "Geologica_900Black", fontSize: 14 },
+  costFloat: { position: "absolute", flexDirection: "row", alignItems: "center", gap: 4, zIndex: 20 },
+  costFloatText: { fontFamily: "Geologica_800ExtraBold", fontSize: 15 },
   playBadge: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center" },
 
   wordBlock: { height: 84, alignItems: "center" },

@@ -12,7 +12,7 @@ import { useLang, pickLang, type Lang } from "@/context/LangContext";
 import { colors as brand } from "@/theme/tokens";
 import { fonts } from "@/constants/colors";
 import { rs } from "@/lib/responsive";
-import { MANNERS_RULES, MANNERS_TOTAL, pickMannersRound, tl, type MannersRule } from "@/constants/mannersData";
+import { MANNERS_RULES, MANNERS_TOTAL, mannersForAudience, pickMannersRound, tl, type MannersRule } from "@/constants/mannersData";
 import { useMannersProgress } from "@/lib/mannersProgress";
 import MannersQuiz, { AnswerMark, MannersButton, type MannersResult } from "@/components/manners/MannersQuiz";
 import MannersMark from "@/components/manners/MannersMark";
@@ -109,11 +109,6 @@ export default function MannersScreen() {
                     ? pickLang(lang, { ru: "Квиз", en: "Quiz", kk: "Квиз" })
                     : pickLang(lang, { ru: "Мой опыт", en: "My experience", kk: "Тәжірибем" })}
                 </Text>
-                {t === "mine" && passed > 0 && (
-                  <View style={[styles.tabCount, { backgroundColor: theme.accent }]}>
-                    <Text style={[styles.tabCountTxt, { color: theme.accentText }]}>{passed}</Text>
-                  </View>
-                )}
               </Pressable>
             );
           })}
@@ -138,7 +133,7 @@ export default function MannersScreen() {
 
               {/* every rule is one tick; passed ones light up */}
               <View style={styles.ticks}>
-                {MANNERS_RULES.map((r, i) => (
+                {mannersForAudience().map((r, i) => (
                   <View
                     key={r.id}
                     style={[
@@ -148,13 +143,6 @@ export default function MannersScreen() {
                   />
                 ))}
               </View>
-              <Text style={[styles.tickCaption, { color: theme.textMuted }]}>
-                {pickLang(lang, {
-                  ru: `Пройдено правил: ${passed} из ${MANNERS_TOTAL}`,
-                  en: `Rules passed: ${passed} of ${MANNERS_TOTAL}`,
-                  kk: `Өтілген ережелер: ${MANNERS_TOTAL}-тен ${passed}`,
-                })}
-              </Text>
 
               <View style={{ marginTop: rs(22) }}>
                 <MannersButton
@@ -186,15 +174,6 @@ export default function MannersScreen() {
                 .sort((a, b) => progress[b.id].at - progress[a.id].at)
                 .map((r, i) => <RuleCard key={r.id} rule={r} lang={lang} correct={progress[r.id].correct} delay={i * 50} />)
             )}
-            {passed > 0 && passed < MANNERS_TOTAL && (
-              <Text style={[styles.more, { color: theme.textMuted }]}>
-                {pickLang(lang, {
-                  ru: `Ещё ${MANNERS_TOTAL - passed} правил ждут тебя в квизе`,
-                  en: `${MANNERS_TOTAL - passed} more rules are waiting in the quiz`,
-                  kk: `Квизде тағы ${MANNERS_TOTAL - passed} ереже күтіп тұр`,
-                })}
-              </Text>
-            )}
           </Animated.View>
         )}
       </ScrollView>
@@ -206,9 +185,6 @@ function RuleCard({ rule, lang, correct, delay }: { rule: MannersRule; lang: Lan
   const { theme } = useAppColors();
   return (
     <Animated.View entering={FadeInDown.duration(320).delay(delay)} style={[styles.rule, { backgroundColor: theme.card }]}>
-      <View style={[styles.ruleIcon, { backgroundColor: correct ? theme.accentDim : brand.error + "22" }]}>
-        <Ionicons name={rule.icon} size={rs(20)} color={correct ? (theme.mode === "dark" ? theme.accent : "#262628") : brand.error} />
-      </View>
       <View style={{ flex: 1 }}>
         <Text style={[styles.ruleTitle, { color: theme.text }]}>{tl(rule.title, lang)}</Text>
         <Text style={[styles.ruleText, { color: theme.textSecondary }]}>{tl(rule.rule, lang)}</Text>
@@ -255,7 +231,7 @@ function Result({
           </Text>
           <Text style={[styles.resScore, { color: theme.text }]}>
             {right}
-            <Text style={{ color: theme.textMuted }}> / {total}</Text>
+            <Text style={{ color: theme.text }}> / {total}</Text>
           </Text>
           <Text style={[styles.resVerdict, { color: theme.textSecondary }]}>{verdict}</Text>
         </Animated.View>

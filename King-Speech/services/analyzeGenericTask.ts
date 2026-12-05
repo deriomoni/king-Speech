@@ -1,5 +1,7 @@
 import { fetch as expoFetch } from "expo/fetch";
 import { getApiUrl } from "@/lib/query-client";
+import { ageGroupParam } from "@/lib/audience";
+import { playerGender } from "@/lib/gender";
 import { analyzeSpeech, isInterviewLevel, readInterviewExtras, type SpeechAnalysis } from "@/services/speechAnalysis";
 import { pickLang, type Lang } from "@/context/LangContext";
 
@@ -37,7 +39,7 @@ export async function analyzeGenericTask(params: {
       const res = await expoFetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ audioBase64, audioDurationSeconds: durationSeconds, lang, ...(isInterview ? { interview: true } : {}) }),
+        body: JSON.stringify({ audioBase64, audioDurationSeconds: durationSeconds, lang, ...(isInterview ? { interview: true, ageGroup: ageGroupParam(), gender: playerGender() } : {}) }),
       });
       if (res.ok) {
         transcribedOk = true;

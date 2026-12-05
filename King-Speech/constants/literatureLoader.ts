@@ -6,7 +6,11 @@ import literatureRaw from "@/assets/content/king_speech_literature_content.json"
 import literatureKkRaw from "@/assets/content/kk/literature_kk.json";
 // English-language public-domain works, same schema (one entry per module).
 import literatureEnRaw from "@/assets/content/en/literature_en.json";
+import literatureKidRuRaw from "@/assets/content/audience/literature_kid_ru.json";
+import literatureKidKkRaw from "@/assets/content/audience/literature_kid_kk.json";
+import literatureKidEnRaw from "@/assets/content/audience/literature_kid_en.json";
 import type { Lang } from "@/context/LangContext";
+import { isKid } from "@/lib/audience";
 
 /**
  * Loader for the "reading" (literature) levels.
@@ -64,8 +68,20 @@ const BY_MODULE_EN = new Map<number, LiteratureModule>(
   (parsedEn.success ? parsedEn.data : []).map((m) => [m.module, m]),
 );
 
+// Children (under 14) read works from their school curriculum instead —
+// light, well-known poems, fables and stories, one collection per language.
+function kidMap(raw: unknown, label: string): Map<number, LiteratureModule> {
+  const p = z.array(LiteratureModuleSchema).safeParse(raw);
+  if (!p.success) console.warn(`[literatureLoader] invalid kids ${label} JSON:`, p.error.issues.slice(0, 3));
+  return new Map((p.success ? p.data : []).map((m) => [m.module, m]));
+}
+const KID_RU = kidMap(literatureKidRuRaw, "RU");
+const KID_KK = kidMap(literatureKidKkRaw, "KK");
+const KID_EN = kidMap(literatureKidEnRaw, "EN");
+
 /** True when a Kazakh work exists for this module. */
 export function hasKazakhLiterature(moduleId: number): boolean {
+  if (isKid() && KID_KK.has(moduleId)) return true;
   return BY_MODULE_KK.has(moduleId);
 }
 
@@ -74,6 +90,10 @@ export function hasKazakhLiterature(moduleId: number): boolean {
  * For kk returns the Kazakh work when present, otherwise the Russian one.
  */
 export function getLiterature(moduleId: number, lang: Lang = "ru"): LiteratureModule | null {
+  if (isKid()) {
+    const kid = (lang === "kk" ? KID_KK : lang === "en" ? KID_EN : KID_RU).get(moduleId);
+    if (kid) return kid;
+  }
   if (lang === "kk") return BY_MODULE_KK.get(moduleId) ?? BY_MODULE.get(moduleId) ?? null;
   if (lang === "en") return BY_MODULE_EN.get(moduleId) ?? null;
   return BY_MODULE.get(moduleId) ?? null;

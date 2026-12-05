@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Image, View } from "react-native";
 import { Canvas2DBackend } from "./canvas2dBackend";
 import { HALL } from "./scene";
-import { HALL_RATIO, SPRITES, useLiveAudience, type LiveAudienceProps } from "./useLiveAudience";
+import { HALL_BRIGHTNESS, HALL_RATIO, SPRITES, useLiveAudience, type LiveAudienceProps } from "./useLiveAudience";
 
 function uriOf(mod: any): string | undefined {
   if (typeof mod === "string") return mod;
@@ -35,7 +35,7 @@ function LiveAudienceWeb(props: LiveAudienceProps) {
   const { overlay } = useLiveAudience(props, backend, draw);
   return (
     <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, width, height }}>
-      {React.createElement("canvas", { ref: canvasRef, width: Math.round(width * dpr), height: Math.round(height * dpr), style: { width, height, display: "block" } })}
+      {React.createElement("canvas", { ref: canvasRef, width: Math.round(width * dpr), height: Math.round(height * dpr), style: { width, height, display: "block", filter: `brightness(${HALL_BRIGHTNESS})` } })}
       {overlay}
     </View>
   );

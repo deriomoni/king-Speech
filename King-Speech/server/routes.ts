@@ -67,9 +67,36 @@ function saveEvalSample(route: string, raw: Buffer, meta: Record<string, unknown
  * tip. Shared by /api/analyze-interview and /api/transcribe ({interview:true}).
  * Throws on API errors (callers decide the fallback).
  */
+// ── Children (under 14) ─────────────────────────────────────────────────────
+// The app sends `ageGroup: "kid"` for players under 14. They are graded for
+// their age and lifted towards the top so a weak try never crushes them, and
+// the feedback speaks to a child: simple words, praise first, one easy step.
+const isKidReq = (body: any) => body?.ageGroup === "kid";
+/** 1..5 criterion → kid scale: the gap to 5 shrinks by 40%, never below 3. */
+const kidLift5 = (v: number) => Math.min(5, Math.max(3, Math.round(5 - (5 - v) * 0.6)));
+/** 0..10 → kid scale, same idea; never below 5. */
+const kidLift10 = (v: number) => Math.min(10, Math.max(5, 10 - (10 - v) * 0.6));
+const KID_DIRECTIVE = {
+  en: `
+THE SPEAKER IS A CHILD (under 14). Judge them against children their age, not adults. Be extra gentle: start with sincere praise, use short simple words a 9-year-old understands, give at most ONE small, fun next step. Never list several problems, never sound disappointed. "errors" — at most one item, phrased as a friendly hint.`,
+  ru: `
+ГОВОРИТ РЕБЁНОК (младше 14 лет). Сравнивай с детьми его возраста, а не со взрослыми. Будь особенно бережным: начни с искренней похвалы, пиши короткими простыми словами, понятными девятилетнему, дай не больше ОДНОГО маленького и интересного следующего шага. Никогда не перечисляй несколько проблем и не звучи разочарованно. "errors" — не больше одного пункта, в виде дружеской подсказки.`,
+};
+
+/** Russian feedback addresses the player in their grammatical gender. */
+function genderDirective(body: any, lang: Lang): string {
+  if (lang !== "ru") return "";
+  const g = body?.gender;
+  if (g === "female") return "\nОбращайся к игроку в ЖЕНСКОМ роде (например: «ты справилась», «ты была уверена»).";
+  if (g === "male") return "\nОбращайся к игроку в МУЖСКОМ роде (например: «ты справился», «ты был уверен»).";
+  return "\nПол игрока не указан: строй фразы без прошедшего времени и кратких прилагательных о нём (не «ты справился», а «у тебя получилось»).";
+}
+
 async function judgeInterviewAnswer(
   transcript: unknown,
   lang: Lang,
+  kid = false,
+  extraSystem = "",
 ): Promise<{ logic: number; eloquence: number; tip?: string }> {
   if (!transcript || typeof transcript !== "string" || transcript.trim().length < 4) {
     // Nothing to score — neutral 6s so the analyzer can carry on.
@@ -79,7 +106,7 @@ async function judgeInterviewAnswer(
     ? `You are a strict speech coach scoring an interview answer. Rate two qualities on a 0..10 scale:\n- logic: clarity of thought, structure (thesis → argument → conclusion), coherence.\n- eloquence: vocabulary range, precise wording, expressive style (penalize generic phrases & filler).\nReturn STRICTLY JSON: {"logic": <0-10>, "eloquence": <0-10>, "tip": "<one short coaching tip in English>"}`
     : `Ты — строгий тренер по речи, оценивающий ответ на интервью. Оцени два качества по шкале 0..10:\n- logic: ясность мысли, структура (тезис → аргумент → вывод), связность.\n- eloquence: богатство словаря, точность формулировок, выразительность (штрафуй за шаблоны и слова-паразиты).\nВерни СТРОГО JSON: {"logic": <0-10>, "eloquence": <0-10>, "tip": "<один короткий совет на русском>"}`;
   const out = await chatComplete({
-    system: withLangDirective(lang, systemPrompt),
+    system: withLangDirective(lang, systemPrompt + (kid ? (lang !== "ru" ? KID_DIRECTIVE.en : KID_DIRECTIVE.ru) : "") + extraSystem),
     user: transcript.trim().slice(0, 4000),
     maxTokens: tokensFor(lang, 200),
     json: true,
@@ -93,9 +120,10 @@ async function judgeInterviewAnswer(
     if (!Number.isFinite(n)) return 6;
     return Math.min(10, Math.max(0, n));
   };
+  const lift = (v: number) => (kid ? kidLift10(v) : v);
   return {
-    logic: clamp(parsed.logic),
-    eloquence: clamp(parsed.eloquence),
+    logic: lift(clamp(parsed.logic)),
+    eloquence: lift(clamp(parsed.eloquence)),
     tip: typeof parsed.tip === "string" ? parsed.tip : undefined,
   };
 }
@@ -644,7 +672,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // trip (it used to call /api/analyze-interview right after this).
       const lang = getLang(req.body);
       const interview = req.body?.interview === true
-        ? await judgeInterviewAnswer(transcript, lang).catch((err) => {
+        ? await judgeInterviewAnswer(transcript, lang, isKidReq(req.body), genderDirective(req.body, lang)).catch((err) => {
             console.warn("interview judge failed:", err);
             return null;
           })
@@ -706,7 +734,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { transcript } = req.body;
       const lang = getLang(req.body);
       const t = stageTimer();
-      const result = await judgeInterviewAnswer(transcript, lang);
+      const result = await judgeInterviewAnswer(transcript, lang, isKidReq(req.body), genderDirective(req.body, lang));
       t.mark("llm");
       t.log("analyze-interview");
       return res.json(result);
@@ -812,6 +840,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { audioBase64, title, durationSeconds, moduleNumber } = req.body;
       const scriptText: string = typeof req.body.scriptText === "string" ? req.body.scriptText : "";
       const lang = getLang(req.body);
+      // Reading levels: the player reads a known poem / speech aloud. Accuracy
+      // against the original becomes an extra signal, and the jury leans on
+      // expressiveness and loudness.
+      const isReading = req.body?.mode === "reading";
+      const kid = isKidReq(req.body);
+      const sttLang = isLang(req.body?.sttLang) ? req.body.sttLang : isLang(req.body?.lang) ? req.body.lang : undefined;
       if (!audioBase64) return res.status(400).json({ error: "audioBase64 required" });
 
       const rawBuffer = Buffer.from(audioBase64, "base64");
@@ -819,7 +853,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // one after the other), straight from the upload — no WAV conversion.
       const t = stageTimer();
       const { transcript, loudness: loud, sttMs, loudMs } = await transcribeAndMeasure(
-        rawBuffer, isLang(req.body?.lang) ? req.body.lang : undefined, t,
+        rawBuffer, sttLang, t,
       );
 
       const labels = L(lang, {
@@ -899,9 +933,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return map[loudnessLevel];
       })();
 
-      const signals = lang !== "ru"
+      const accuracyPct = isReading && textMatch != null ? Math.round(textMatch * 100) : null;
+      const signals = (lang !== "ru"
         ? `Measured signals (rely on these — do NOT guess volume or tempo):\n- Duration: ${dur ? dur.toFixed(1) + " s" : naLabel}\n- Words: ${wordCount}\n- Speech rate: ${wpm ? wpm + " words/min" : naLabel}\n- Voice loudness: ${loudnessText}\n- Filler words detected: ${fillerCount}`
-        : `Измеренные сигналы (опирайся на них — НЕ угадывай громкость и темп):\n- Длительность: ${dur ? dur.toFixed(1) + " c" : naLabel}\n- Слов: ${wordCount}\n- Темп речи: ${wpm ? wpm + " слов/мин" : naLabel}\n- Громкость голоса: ${loudnessText}\n- Слов-паразитов: ${fillerCount}`;
+        : `Измеренные сигналы (опирайся на них — НЕ угадывай громкость и темп):\n- Длительность: ${dur ? dur.toFixed(1) + " c" : naLabel}\n- Слов: ${wordCount}\n- Темп речи: ${wpm ? wpm + " слов/мин" : naLabel}\n- Громкость голоса: ${loudnessText}\n- Слов-паразитов: ${fillerCount}`)
+        + (accuracyPct != null
+          ? (lang !== "ru"
+            ? `\n- Text accuracy (share of the original text actually read): ${accuracyPct}%`
+            : `\n- Точность текста (доля оригинала, прочитанная вслух): ${accuracyPct}%`)
+          : "");
+      // Reading: what matters most is a vivid, well-projected voice.
+      const readingDirective = !isReading
+        ? ""
+        : lang !== "ru"
+          ? `\nREADING MODE — the speaker reads a poem or a speech. EXPRESSIVENESS and VOICE (loudness/projection) matter MOST: judge them especially carefully and let them drive "stars". If text accuracy is below 85%, add ONE gentle item to "errors" saying some lines were skipped or said differently (no quotes from the text). Otherwise do not mention accuracy.`
+          : `\nРЕЖИМ ЧТЕНИЯ — спикер читает стихотворение или выступление. ГЛАВНОЕ — ВЫРАЗИТЕЛЬНОСТЬ и ГОЛОС (громкость, подача): оценивай их особенно внимательно, именно они определяют "stars". Если точность текста ниже 85% — добавь в "errors" ОДНО мягкое замечание, что часть строк пропущена или сказана иначе (без цитат из текста). Иначе про точность не пиши.`;
 
       // --- Difficulty-aware leniency ---
       // Early modules are scored gently and warmly (lead with strengths and
@@ -936,7 +982,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       const out = await chatComplete({
-        system: withLangDirective(lang, systemPrompt),
+        system: withLangDirective(lang, systemPrompt + readingDirective + (kid ? (lang !== "ru" ? KID_DIRECTIVE.en : KID_DIRECTIVE.ru) : "") + genderDirective(req.body, lang)),
         user: `${topicLabel}: "${title ?? (lang !== "ru" ? "public speech" : "публичное выступление")}"\n\n${signals}\n\n${transcriptLabel}:\n${transcript}`,
         maxTokens: tokensFor(lang, 400),
         json: true,
@@ -953,16 +999,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         scriptText, transcript, loudness: loud, signals, result: parsed,
       });
 
-      const stars = Math.min(3, Math.max(1, Math.round(parsed.stars ?? 2))) as 1 | 2 | 3;
+      let stars = Math.min(3, Math.max(1, Math.round(parsed.stars ?? 2))) as 1 | 2 | 3;
       const scoreMap: Record<1 | 2 | 3, number> = { 1: 4, 2: 7, 3: 10 };
 
-      const clamp = (v: any) => Math.min(5, Math.max(1, Math.round(v ?? 3)));
+      const clamp = (v: any) => {
+        const n = Math.min(5, Math.max(1, Math.round(v ?? 3)));
+        return kid ? kidLift5(n) : n;
+      };
       const dictionScore        = clamp(parsed.diction);
       const expressivenessScore = clamp(parsed.expressiveness);
       const voiceScore          = clamp(parsed.voice);
       const confidenceScore     = clamp(parsed.confidence);
       const tempoScore          = clamp(parsed.tempo);
       const pausesScore         = clamp(parsed.pauses);
+      if (kid) {
+        // stars follow the lifted criteria; a child never gets a single star
+        const avg = (dictionScore + expressivenessScore + voiceScore + confidenceScore + tempoScore + pausesScore) / 6;
+        stars = avg >= 3.8 ? 3 : 2;
+      }
 
       return res.json({
         stars, score: scoreMap[stars], silent: false, transcript,
@@ -984,7 +1038,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           tempo:          tempoScore,
           pauses:         pausesScore,
         },
-        errors: Array.isArray(parsed.errors) ? parsed.errors.slice(0, 5) : [],
+        errors: Array.isArray(parsed.errors) ? parsed.errors.slice(0, kid ? 1 : 5) : [],
         tip: typeof parsed.tip === "string" ? parsed.tip : undefined,
         // Hidden Show Time tolerance signals (transcript is NOT surfaced).
         textMatch,

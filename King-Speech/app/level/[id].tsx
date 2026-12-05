@@ -35,7 +35,7 @@ import NextChevron from "@/components/NextChevron";
 import * as Haptics from "@/lib/haptics";
 import Colors from "@/constants/colors";
 import { useAppColors } from "@/hooks/useAppColors";
-import { useGame, LevelType, Task, getBaseType, coinsForLevel, hasVictoryScreen } from "@/context/GameContext";
+import { useGame, LevelType, Task, getBaseType, coinsForLevel, hasVictoryScreen, READING_COINS } from "@/context/GameContext";
 import { useLang, pickLang, type Lang } from "@/context/LangContext";
 import { useDevTools } from "@/context/DevToolsContext";
 import VoiceRecorder from "@/components/WaveformVoiceRecorder";
@@ -50,6 +50,8 @@ import TaskFlowView from "@/components/TaskFlowView";
 import WarmupLevelView from "@/components/warmup/WarmupLevelView";
 import DevSkipButton from "@/components/DevSkipButton";
 import { getModuleFromLevelId, getInterviewVariantsForLevel } from "@/constants/contentLoader";
+import { ageGroupParam } from "@/lib/audience";
+import { playerGender } from "@/lib/gender";
 import { getPathColors, readableText } from "@/constants/pathPalette";
 import SpeechAnalyzingLoader from "@/components/SpeechAnalyzingLoader";
 import { getReadingMeta, getLevelsData } from "@/constants/gameContent";
@@ -629,6 +631,11 @@ export default function LevelScreen() {
           moduleNumber: level.module,
           lang,
           durationSeconds,
+          mode: "reading",
+          scriptText:
+            readingMeta?.fullText || level.tasks.map((tk) => tk.content).filter(Boolean).join("\n\n"),
+          // a kk reading level without a Kazakh work shows Russian text
+          sttLang: lang === "kk" && !hasKazakhLiterature(getModuleFromReadingId(levelId)) ? "ru" : lang,
         });
         if (pro) {
           setCurrentAnalysis(pro);
@@ -672,7 +679,7 @@ export default function LevelScreen() {
                 isReadingLevel && lang === "kk" && !hasKazakhLiterature(getModuleFromReadingId(levelId))
                   ? "ru"
                   : lang,
-              ...(isInterviewLevelId(levelId) ? { interview: true } : {}),
+              ...(isInterviewLevelId(levelId) ? { interview: true, ageGroup: ageGroupParam(), gender: playerGender() } : {}),
             }),
           });
           if (res.ok) {
@@ -828,7 +835,7 @@ export default function LevelScreen() {
     const overall = currentAnalysis?.score.overall ?? 0;
     // The score is now the player's own self-rating (scaled to /10); the AI
     // overall is only used if it happens to exist (kept for the library entry).
-    const finalScore = Math.max(2, selfRating * 2);
+    const finalScore = overall > 0 ? overall : Math.max(2, selfRating * 2);
 
     if (saveToLibrary) {
       try {
@@ -1027,6 +1034,8 @@ export default function LevelScreen() {
               durationSec={readingDurationSec}
               analysis={currentAnalysis}
               analyzing={analyzing}
+              coins={level.completed ? 0 : READING_COINS}
+              moduleNumber={level.module}
               colors={colors}
               isDark={isDark}
               t={t}

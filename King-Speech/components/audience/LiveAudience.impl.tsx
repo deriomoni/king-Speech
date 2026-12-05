@@ -2,10 +2,13 @@
 // an SkPicture by the ported scene renderer and shown by a single <Picture/>.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Image, View } from "react-native";
-import { Canvas, Picture, Skia, type SkImage, type SkPicture } from "@shopify/react-native-skia";
+import { Canvas, ColorMatrix, Group, Paint, Picture, Skia, type SkImage, type SkPicture } from "@shopify/react-native-skia";
 import { SkiaBackend } from "./skiaBackend";
 import { HALL } from "./scene";
-import { HALL_RATIO, SPRITES, useLiveAudience, type LiveAudienceProps } from "./useLiveAudience";
+import { HALL_BRIGHTNESS, HALL_RATIO, SPRITES, useLiveAudience, type LiveAudienceProps } from "./useLiveAudience";
+
+const B = HALL_BRIGHTNESS;
+const BRIGHT = [B, 0, 0, 0, 0, 0, B, 0, 0, 0, 0, 0, B, 0, 0, 0, 0, 0, 1, 0];
 
 function useSpriteImages() {
   const [imgs, setImgs] = useState<Record<string, SkImage | null> | null>(null);
@@ -45,7 +48,14 @@ export default function LiveAudienceSkia(props: LiveAudienceProps) {
   const { overlay } = useLiveAudience(props, backend, draw);
   return (
     <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, width, height }}>
-      <Canvas style={{ width, height }}>{pic && <Picture picture={pic} />}</Canvas>
+      <Canvas style={{ width, height }}>
+        {pic && (
+          // the whole hall a touch brighter
+          <Group layer={<Paint><ColorMatrix matrix={BRIGHT} /></Paint>}>
+            <Picture picture={pic} />
+          </Group>
+        )}
+      </Canvas>
       {overlay}
     </View>
   );

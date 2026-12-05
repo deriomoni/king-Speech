@@ -33,6 +33,8 @@ import { CoverFlight, previewRect, squircleRadius, type CoverRect } from "@/comp
 import { markFlightLaunch, subscribeFlightReturn } from "@/components/showtime/coverFlightStore";
 import { THEME_CATEGORIES, categoryOf, type ThemeCategoryId } from "@/components/showtime/themeCategories";
 import { rs } from "@/lib/responsive";
+import { useRoyalAccess } from "@/lib/subscription";
+import { BlurView } from "expo-blur";
 import Svg, { Path } from "react-native-svg";
 
 /**
@@ -87,6 +89,11 @@ function weekIndex() {
 
 export default function ThemeCatalogScreen() {
   const insets = useSafeAreaInsets();
+  // Royal-plan feature: free players can open the catalog and see it, but it
+  // sits under a blur with a notice and a «subscribe» button — nothing behind
+  // it is tappable (only the back chevron, drawn above the veil).
+  const { hasRoyal, loaded: planLoaded } = useRoyalAccess();
+  const locked = planLoaded && !hasRoyal;
   const { lang } = useLang();
   const tr = (ru: string, en: string, kk: string) => pickLang(lang, { ru, en, kk });
   const { theme: c, themeMode } = useTheme();
@@ -330,6 +337,51 @@ export default function ThemeCatalogScreen() {
           </View>
         )}
       </ScrollView>
+      {locked && (
+        <View style={StyleSheet.absoluteFill}>
+          <BlurView intensity={28} tint={isLight ? "light" : "dark"} style={StyleSheet.absoluteFill} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: isLight ? "rgba(248,247,243,0.35)" : "rgba(14,14,16,0.35)" }]} />
+          {/* back stays reachable */}
+          <Pressable
+            onPress={goBack}
+            hitSlop={12}
+            style={[s.back, { position: "absolute", left: rs(20), top: topPad + rs(8) }]}
+            accessibilityRole="button"
+          >
+            <Ionicons name="chevron-back" size={rs(26)} color={c.text} />
+          </Pressable>
+          <View style={s.lockCenter} pointerEvents="none">
+            <View style={[s.lockNote, { backgroundColor: isLight ? "rgba(255,255,255,0.72)" : "rgba(40,40,44,0.72)" }]}>
+              <Ionicons name="lock-closed" size={rs(22)} color={c.text} />
+              <Text style={[s.lockTitle, { color: c.text }]}>
+                {tr("Все темы — с подпиской", "All topics need a subscription", "Барлық тақырыптар — жазылыммен")}
+              </Text>
+              <Text style={[s.lockText, { color: c.textMuted }]}>
+                {tr(
+                  "Полный каталог открывается с подпиской «Королевский».",
+                  "The full catalog unlocks with the Royal plan.",
+                  "Толық каталог «Корольдік» жазылымымен ашылады.",
+                )}
+              </Text>
+            </View>
+          </View>
+          <Pressable
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              router.push("/subscription");
+            }}
+            style={({ pressed }) => [
+              s.lockCta,
+              { bottom: bottomPad + rs(20), backgroundColor: c.accent, transform: [{ scale: pressed ? 0.98 : 1 }] },
+            ]}
+            accessibilityRole="button"
+          >
+            <Text style={[s.lockCtaText, { color: c.accentText }]}>
+              {tr("Оформить подписку", "Subscribe", "Жазылымды рәсімдеу")}
+            </Text>
+          </Pressable>
+        </View>
+      )}
       {flight && (
         <CoverFlight
           key={flight.levelId + flight.dir}
@@ -350,6 +402,12 @@ export default function ThemeCatalogScreen() {
 
 const s = StyleSheet.create({
   container: { flex: 1 },
+  lockCenter: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", paddingHorizontal: rs(32) },
+  lockNote: { borderRadius: rs(24), paddingVertical: rs(22), paddingHorizontal: rs(22), alignItems: "center", gap: rs(8), maxWidth: rs(320) },
+  lockTitle: { fontFamily: "Geologica_700Bold", fontSize: rs(17), textAlign: "center" },
+  lockText: { fontFamily: "Geologica_500Medium", fontSize: rs(14), lineHeight: rs(19), textAlign: "center" },
+  lockCta: { position: "absolute", left: rs(20), right: rs(20), height: rs(56), borderRadius: rs(28), alignItems: "center", justifyContent: "center" },
+  lockCtaText: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(17) },
   content: { paddingHorizontal: 20, width: "100%", maxWidth: 480, alignSelf: "center" },
   fill: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 48 },

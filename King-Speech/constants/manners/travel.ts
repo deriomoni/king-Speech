@@ -3,6 +3,7 @@ import type { MannersRule } from "@/constants/mannersData";
 export const PACK: MannersRule[] = [
   {
     id: "trip-plane-recline",
+    audience: { ages: ["teen", "young", "adult", "senior"], focus: ["social"] },
     icon: "airplane",
     title: {
       ru: "Откинуть кресло в самолёте",
@@ -15,15 +16,15 @@ export const PACK: MannersRule[] = [
       kk: "Арқалықты баяу және ас кезінде емес шалқайт — алдымен артыңа қара",
     },
     question: {
-      ru: "Ночной рейс на 7 часов, только что начали разносить ужин. Ты устал и хочешь откинуть кресло, а сзади сидит Анна. Как поступишь?",
-      en: "A 7-hour night flight, and dinner service has just started. You’re tired and want to recline, and Anna is sitting behind you. What do you do?",
-      kk: "7 сағаттық түнгі рейс, кешкі ас енді ғана таратыла бастады. Шаршадың, орындықты шалқайтқың келеді, ал артыңда Анна отыр. Не істейсің?",
+      ru: "Ночной рейс на 7 часов, только что начали разносить ужин. Глаза слипаются, хочется откинуть кресло, а сзади сидит Маша. Как поступишь?",
+      en: "A 7-hour night flight, and dinner service has just started. You’re tired and want to recline, and Lucy is sitting behind you. What do you do?",
+      kk: "7 сағаттық түнгі рейс, кешкі ас енді ғана таратыла бастады. Шаршадың, орындықты шалқайтқың келеді, ал артыңда Самал отыр. Не істейсің?",
     },
     options: [
       {
-        ru: "Откину сразу — это моё место и моя кнопка",
-        en: "Recline right away — it’s my seat and my button",
-        kk: "Бірден шалқайтамын — бұл менің орным, менің түймем",
+        ru: "Откину сразу — место моё, а есть можно и так",
+        en: "Recline right away — it’s my seat, and people can eat anyway",
+        kk: "Бірден шалқайтамын — орын менікі, ал тамақты солай да жеуге болады",
       },
       {
         ru: "Не буду откидывать весь полёт, чтобы никому не мешать",
@@ -31,9 +32,9 @@ export const PACK: MannersRule[] = [
         kk: "Ешкімге кедергі болмас үшін бүкіл рейсте шалқайтпаймын",
       },
       {
-        ru: "Дождусь, пока уберут подносы, оглянусь и откину плавно",
-        en: "Wait until trays are cleared, glance back, then recline slowly",
-        kk: "Науалар жиналғанша күтіп, артыма қарап, баяу шалқайтамын",
+        ru: "Дождусь, когда уберут подносы, оглянусь и откину",
+        en: "Wait until trays are cleared, glance back, then recline",
+        kk: "Науалар жиналған соң, артыма қарап, шалқайтамын",
       },
       {
         ru: "Попрошу бортпроводника разрешить мне откинуться",
@@ -43,15 +44,15 @@ export const PACK: MannersRule[] = [
     ],
     correct: 2,
     why: {
-      ru: "Откидывать кресло на долгом ночном рейсе нормально, но во время еды спинка упирается в поднос соседа. Дождись конца ужина, коротко оглянись и опускай медленно — и тебе удобно, и у Анны не прольётся чай.",
-      en: "Reclining on a long night flight is fine, but during a meal the seat back hits the tray behind you. Wait until dinner is over, glance back and lower it slowly — you get comfortable and Anna’s tea stays in its cup.",
-      kk: "Ұзақ түнгі рейсте орындықты шалқайту — қалыпты нәрсе, бірақ ас кезінде арқалық артқы адамның науасына тиеді. Ас біткенше күт, артыңа бір қарап ал да, баяу түсір — өзіңе де жайлы, Аннаның шайы да төгілмейді.",
+      ru: "Откидывать кресло на долгом ночном рейсе нормально, но во время еды спинка упирается в поднос соседа. Дождись конца ужина, коротко оглянись и опускай медленно — и тебе удобно, и у Маши не прольётся чай.",
+      en: "Reclining on a long night flight is fine, but during a meal the seat back hits the tray behind you. Wait until dinner is over, glance back and lower it slowly — you get comfortable and Lucy’s tea stays in its cup.",
+      kk: "Ұзақ түнгі рейсте орындықты шалқайту — қалыпты нәрсе, бірақ ас кезінде арқалық артқы адамның науасына тиеді. Ас біткенше күт, артыңа бір қарап ал да, баяу түсір — өзіңе де жайлы, Самалдың шайы да төгілмейді.",
     },
     notes: [
       {
-        ru: "Право у тебя есть, но во время ужина это опрокинет поднос Анны.",
-        en: "You have the right, but mid-dinner it could tip over Anna’s tray.",
-        kk: "Құқығың бар, бірақ ас кезінде Аннаның науасы аударылып кетуі мүмкін.",
+        ru: "Право у тебя есть, но во время ужина это опрокинет поднос Маши.",
+        en: "You have the right, but mid-dinner it could tip over Lucy’s tray.",
+        kk: "Құқығың бар, бірақ ас кезінде Самалдың науасы аударылып кетуі мүмкін.",
       },
       {
         ru: "Слишком жертвенно: на ночном рейсе откидываться нормально.",
@@ -73,6 +74,7 @@ export const PACK: MannersRule[] = [
   },
   {
     id: "trip-window-shade",
+    audience: { ages: ["teen", "young", "adult", "senior"], focus: ["social"] },
     icon: "airplane",
     title: {
       ru: "Шторка перед посадкой",
@@ -85,9 +87,9 @@ export const PACK: MannersRule[] = [
       kk: "Экипаждың қауіпсіздік туралы өтініші өзгенің ұйқысынан маңызды",
     },
     question: {
-      ru: "Ты у окна, сосед Макс спит, шторка закрыта. Перед посадкой бортпроводник просит всех поднять шторки. Что сделаешь?",
-      en: "You’re in the window seat, your neighbor Max is asleep, and the shade is down. Before landing, the flight attendant asks everyone to open their shades. What do you do?",
-      kk: "Терезе жанында отырсың, көршің Макс ұйықтап жатыр, қалқан жабық. Қонар алдында бортсерік барлығынан қалқандарды ашуды сұрайды. Не істейсің?",
+      ru: "Ты у окна, сосед Тимур спит, шторка закрыта. Перед посадкой бортпроводник просит всех поднять шторки. Что сделаешь?",
+      en: "You’re in the window seat, your neighbor Oliver is asleep, and the shade is down. Before landing, the flight attendant asks everyone to open their shades. What do you do?",
+      kk: "Терезе жанында отырсың, көршің Мейрам ұйықтап жатыр, қалқан жабық. Қонар алдында бортсерік барлығынан қалқандарды ашуды сұрайды. Не істейсің?",
     },
     options: [
       {
@@ -96,14 +98,14 @@ export const PACK: MannersRule[] = [
         kk: "Қалқанды ақырын ашамын — бұл қауіпсіздік талабы",
       },
       {
-        ru: "Оставлю закрытой, чтобы не разбудить Макса",
-        en: "Leave it closed so I don’t wake Max",
-        kk: "Макс оянып кетпесін деп жабық қалдырамын",
+        ru: "Оставлю закрытой — Тимур спит, а лететь пару минут",
+        en: "Leave it down — Oliver’s asleep and it’s only a few minutes",
+        kk: "Жабық қалдырамын — Мейрам ұйықтап жатыр, бірнеше минут қана қалды",
       },
       {
-        ru: "Разбужу Макса и спрошу, можно ли поднять",
-        en: "Wake Max and ask if I may open it",
-        kk: "Максты оятып, ашуға бола ма деп сұраймын",
+        ru: "Разбужу Тимура и спрошу, можно ли поднять",
+        en: "Wake Oliver and ask if I may open it",
+        kk: "Мейрамды оятып, ашуға бола ма деп сұраймын",
       },
       {
         ru: "Подниму наполовину — так всем будет нормально",
@@ -120,125 +122,126 @@ export const PACK: MannersRule[] = [
   },
   {
     id: "trip-tip-japan",
+    audience: { ages: ["teen", "young", "adult", "senior"], focus: ["social"] },
     icon: "restaurant",
     title: {
-      ru: "Чаевые в Японии",
-      en: "Tipping in Japan",
-      kk: "Жапониядағы шайпұл",
+      ru: "Как позвать официанта",
+      en: "Getting the server’s attention",
+      kk: "Даяшыны қалай шақыру керек",
     },
     rule: {
-      ru: "Где чаевые не приняты, благодари словами",
-      en: "Where tipping isn’t the custom, thank people with words",
-      kk: "Шайпұл берілмейтін жерде сөзбен алғыс айт",
+      ru: "Официанта подзывают взглядом и лёгким жестом руки — не щелчком, свистом или криком",
+      en: "Catch the server’s eye and raise a hand slightly — no snapping, whistling or shouting",
+      kk: "Даяшыны көзқараспен және қолды сәл көтеріп шақырады — шырт етіп, ысқырып не айқайлап емес",
     },
     question: {
-      ru: "Ты в Токио, ужин в маленьком ресторане был прекрасен. Дома ты всегда оставляешь 10% чаевых. Как отблагодаришь здесь?",
-      en: "You’re in Tokyo, and dinner at a small restaurant was wonderful. At home you always leave a 10% tip. How do you say thanks here?",
-      kk: "Токиодасың, шағын мейрамханадағы кешкі ас керемет болды. Үйде әрдайым 10% шайпұл қалдырасың. Мұнда қалай алғыс білдіресің?",
+      ru: "Ты в кафе, пора попросить счёт. Официант обслуживает соседний столик в другом конце зала. Как его позовёшь?",
+      en: "You’re in a café and it’s time to ask for the bill. The server is busy at a table on the other side of the room. How do you get their attention?",
+      kk: "Кафедесің, шот сұрайтын уақыт болды. Даяшы залдың арғы шетіндегі үстелге қызмет көрсетіп жүр. Оны қалай шақырасың?",
     },
     options: [
       {
-        ru: "Оставлю 10% на столе — щедрость понятна везде",
-        en: "Leave 10% on the table — generosity is understood everywhere",
-        kk: "Үстелге 10% қалдырамын — жомарттықты бәрі түсінеді",
+        ru: "Щёлкну пальцами — так он быстрее заметит",
+        en: "Snap my fingers — they’ll notice faster",
+        kk: "Саусағымды шырт еткіземін — тезірек байқайды",
       },
       {
-        ru: "Незаметно вложу купюру официанту в руку",
-        en: "Discreetly slip a bill into the server’s hand",
-        kk: "Даяшының қолына білдіртпей ақша ұстатамын",
+        ru: "Позову через зал: «Официант, счёт, пожалуйста!»",
+        en: "Call across the room: “Waiter, the bill, please!”",
+        kk: "Зал арқылы дауыстап: «Даяшы, шотты әкеліңізші!» — деймін",
       },
       {
-        ru: "Попрошу добавить чаевые к счёту",
-        en: "Ask them to add a tip to the bill",
-        kk: "Шотқа шайпұл қосуды сұраймын",
+        ru: "Схожу за ним на кухню — так будет быстрее",
+        en: "Go and find them in the kitchen — it’ll be quicker",
+        kk: "Оны асүйден іздеп барамын — солай тезірек болады",
       },
       {
-        ru: "Поблагодарю вслух с лёгким поклоном, без чаевых",
-        en: "Thank them out loud with a slight bow, no tip",
-        kk: "Сәл иіліп, дауыстап алғыс айтамын, шайпұлсыз",
+        ru: "Дождусь, когда он посмотрит, и слегка подниму руку",
+        en: "Wait until they look my way and raise my hand slightly",
+        kk: "Ол бері қарағанда, қолымды сәл көтеремін",
       },
     ],
     correct: 3,
     why: {
-      ru: "Подвох: «щедрость» здесь не к месту. В Японии чаевые не приняты — хороший сервис считается нормой, а оставленные деньги официант может побежать тебе возвращать. Лучшая благодарность — «Гочисо:сама дэсита» («Спасибо за угощение») и лёгкий поклон.",
-      en: "The catch: “generosity” is out of place here. Tipping isn’t customary in Japan — good service is simply the norm, and a server may chase you down to return money left on the table. The best thanks is “Gochisōsama deshita” (“Thank you for the meal”) and a slight bow.",
-      kk: "Тұзақ: мұнда «жомарттық» орынсыз. Жапонияда шайпұл беру әдетке жатпайды — жақсы қызмет қалыпты нәрсе саналады, ал үстелде қалған ақшаны даяшы саған қайтаруға жүгіріп шығуы мүмкін. Ең жақсы алғыс — «Гочисосама дэсита» («Дәмге рақмет») деп, сәл иілу.",
+      ru: "Официант — не прислуга, которую подзывают щелчком. Взгляд и спокойный жест понятны в любом кафе и никого не отвлекают. Крик через зал мешает всем гостям, а поход на кухню — персоналу: туда гостям не стоит заходить.",
+      en: "A server isn’t someone you summon with a snap. Eye contact and a calm gesture are understood in any café and distract no one. Shouting across the room disturbs every guest, and walking into the kitchen gets in the staff’s way — guests don’t belong there.",
+      kk: "Даяшы — шырт етіп шақыратын қызметші емес. Көзқарас пен сабырлы ишара кез келген кафеде түсінікті әрі ешкімді алаңдатпайды. Зал арқылы айқайлау барлық қонаққа кедергі, ал асүйге бару — қызметкерлерге: қонақтың онда кіргені жөн емес.",
     },
     notes: [
       {
-        ru: "Деньги на столе сочтут забытыми — тебя могут догнать на улице.",
-        en: "Money on the table looks forgotten — someone may run after you.",
-        kk: "Үстелдегі ақшаны ұмытылған деп ойлайды — артыңнан қуып жетуі мүмкін.",
+        ru: "Щелчок звучит как приказ — это унизительно для человека.",
+        en: "A snap sounds like an order — it’s demeaning.",
+        kk: "Шырт ету бұйрық сияқты естіледі — бұл адамды кемсітеді.",
       },
       {
-        ru: "Неловко для обеих сторон: в Японии так не делают.",
-        en: "Awkward for both sides: it just isn’t done in Japan.",
-        kk: "Екі жаққа да ыңғайсыз: Жапонияда бұлай істемейді.",
+        ru: "Крик через зал мешает всем, кто сидит рядом.",
+        en: "Shouting across the room bothers everyone nearby.",
+        kk: "Зал арқылы айқайлау маңайдағылардың бәріне кедергі.",
       },
       {
-        ru: "В обычном ресторане такой строки в счёте просто нет.",
-        en: "An ordinary restaurant simply has no tip line on the bill.",
-        kk: "Қарапайым мейрамхананың шотында мұндай жол жоқ.",
+        ru: "Кухня — рабочая зона, гостям туда не нужно.",
+        en: "The kitchen is a work area — guests don’t go there.",
+        kk: "Асүй — жұмыс аймағы, қонаққа онда кірудің қажеті жоқ.",
       },
       {
-        ru: "Верно: здесь ценят слова благодарности, а не деньги сверху.",
-        en: "Right: here, words of thanks matter more than extra money.",
-        kk: "Дұрыс: мұнда артық ақшадан гөрі алғыс сөзі бағалы.",
+        ru: "Верно: спокойно, заметно и с уважением к его работе.",
+        en: "Right: calm, visible and respectful of their work.",
+        kk: "Дұрыс: сабырлы, көрнекі әрі оның жұмысына құрметпен.",
       },
     ],
-    kind: "trick",
   },
   {
     id: "trip-tip-usa",
-    icon: "cash",
+    audience: { ages: ["young", "adult", "senior"], focus: ["social"] },
+    icon: "hourglass",
     title: {
-      ru: "Чаевые в США",
-      en: "Tipping in the USA",
-      kk: "АҚШ-тағы шайпұл",
+      ru: "Медленная кухня",
+      en: "A slow kitchen",
+      kk: "Баяу асхана",
     },
     rule: {
-      ru: "В США чаевые 15–20% — часть оплаты, а не награда",
-      en: "In the US, a 15–20% tip is part of the price, not a bonus",
-      kk: "АҚШ-та 15–20% шайпұл — сыйлық емес, төлемнің бір бөлігі",
+      ru: "Не срывайся на том, кто не виноват: недовольство — спокойно и по адресу",
+      en: "Don’t take it out on someone who isn’t to blame: raise complaints calmly and with the right person",
+      kk: "Кінәсіз адамға ашуыңды төкпе: наразылығыңды сабырмен әрі тиісті адамға айт",
     },
     question: {
-      ru: "Кафе в Нью-Йорке. Официантка Сара была вежлива, но блюда несли долго — кухня явно не справлялась. Сколько оставишь чаевых?",
-      en: "A café in New York. Your server Sara was polite, but the food took ages — the kitchen was clearly swamped. How much do you tip?",
-      kk: "Нью-Йорктегі кафе. Даяшы Сара сыпайы болды, бірақ тағамды ұзақ әкелді — асхана үлгермей жатқаны анық. Қанша шайпұл қалдырасың?",
+      ru: "Ты в кафе. Официантка Вика была вежлива и внимательна, но блюда несли очень долго — кухня явно не справлялась. Как поступишь?",
+      en: "You’re at a café. Your server Megan was polite and attentive, but the food took ages — the kitchen was clearly swamped. What do you do?",
+      kk: "Кафедесің. Даяшы Айжан сыпайы әрі ықыласты болды, бірақ тағамды өте ұзақ әкелді — асхана үлгермей жатқаны анық. Қалай істейсің?",
     },
     options: [
       {
-        ru: "Ничего — обслуживание было медленным",
-        en: "Nothing — the service was slow",
-        kk: "Ештеңе — қызмет баяу болды",
+        ru: "Вежливо, но прямо скажу Вике, что так долго нельзя",
+        en: "Tell Megan politely but firmly that this is far too slow",
+        kk: "Айжанға сыпайы, бірақ ашық: бұлай ұзақ болмайды деймін",
       },
       {
-        ru: "Обычные 15–20%: задержка — вина кухни, а не Сары",
-        en: "The usual 15–20%: the delay was the kitchen’s fault, not Sara’s",
-        kk: "Әдеттегі 15–20%: кешігуге Сара емес, асхана кінәлі",
+        ru: "Поблагодарю Вику, а о задержке скажу администратору",
+        en: "Thank Megan, and mention the delay to the manager",
+        kk: "Айжанға алғыс айтып, кешігу туралы әкімшіге айтамын",
       },
       {
-        ru: "Символические 5%, чтобы показать недовольство",
-        en: "A token 5% to show I wasn’t happy",
-        kk: "Наразылығымды білдіру үшін бар-жоғы 5%",
+        ru: "Оставлю Вике меньше чаевых — пусть знает, что было долго",
+        en: "Leave Megan a smaller tip so she knows it was slow",
+        kk: "Айжанға шайпұлды азырақ қалдырамын — ұзақ болғанын білсін",
       },
       {
-        ru: "Сколько оставляю дома — около 5–10%",
-        en: "What I’d leave at home — around 5–10%",
-        kk: "Үйдегідей — шамамен 5–10%",
+        ru: "Напишу честный отзыв о долгом ожидании и упомяну Вику",
+        en: "Write an honest review about the wait and mention Megan by name",
+        kk: "Ұзақ күту туралы шынайы пікір жазып, Айжанның атын атаймын",
       },
     ],
     correct: 1,
     why: {
-      ru: "В США заработок официанта во многом состоит из чаевых, поэтому 15–20% — норма, а не бонус. Медленная кухня — не повод наказывать официанта. Если сервис был по-настоящему плохим, честнее сказать об этом менеджеру, чем молча урезать чаевые.",
-      en: "In the US, servers earn much of their income from tips, so 15–20% is the norm, not a reward. A slow kitchen is no reason to punish your server. If service was truly bad, it’s fairer to tell the manager than to silently cut the tip.",
-      kk: "АҚШ-та даяшының табысының едәуір бөлігі шайпұлдан құралады, сондықтан 15–20% — сыйлық емес, норма. Асхананың баяулығы үшін даяшыны жазалауға болмайды. Қызмет шынымен нашар болса, шайпұлды үнсіз азайтқаннан гөрі менеджерге айтқан әділірек.",
+      ru: "Медленная кухня — не вина официанта, и наказывать Вику за чужую работу несправедливо. Её вежливость стоит отдельного «спасибо». Если задержка правда испортила вечер, честнее спокойно сказать об этом администратору — он может что-то изменить.",
+      en: "A slow kitchen isn’t the server’s fault, and punishing Megan for someone else’s work is unfair. Her politeness deserves its own “thank you”. If the delay really spoiled your evening, it’s fairer to calmly tell the manager — they can actually change something.",
+      kk: "Асхананың баяулығы — даяшының кінәсі емес, Айжанды өзгенің жұмысы үшін жазалау әділетсіз. Оның сыпайылығы бөлек «рахметке» лайық. Кешігу кешіңді шынымен бұзса, мұны әкімшіге сабырмен айтқан әділірек — ол бірдеңені өзгерте алады.",
     },
     notes: [
       {
-        ru: "Сара останется почти без заработка за то, в чём не виновата.",
-        en: "Sara loses most of her pay for something that wasn’t her fault.",
-        kk: "Сара өзі кінәлі емес нәрсе үшін табыссыз қалады.",
+        ru: "Вика выслушает упрёк за то, в чём не виновата.",
+        en: "Megan gets blamed for something that wasn’t her fault.",
+        kk: "Айжан өзі кінәлі емес нәрсе үшін сөгіс естиді.",
       },
       {
         ru: "Верно: ты отделяешь работу официанта от работы кухни.",
@@ -246,20 +249,21 @@ export const PACK: MannersRule[] = [
         kk: "Дұрыс: даяшының жұмысын асхананың жұмысынан ажыраттың.",
       },
       {
-        ru: "Сигнал получит не кухня, а Сара — и не поймёт за что.",
-        en: "The message reaches Sara, not the kitchen — and she won’t know why.",
-        kk: "Белгіні асхана емес, Сара алады — және неге екенін түсінбейді.",
+        ru: "Чаевые — за работу Вики, а медлила кухня.",
+        en: "Tips are for Megan’s work — it was the kitchen that was slow.",
+        kk: "Шайпұл — Айжанның еңбегі үшін, ал баяулаған — асхана.",
       },
       {
-        ru: "Домашняя норма тут не работает: в США 5–10% читается как недовольство.",
-        en: "Your home norm doesn’t apply: in the US, 5–10% reads as a complaint.",
-        kk: "Үйдегі норма мұнда жүрмейді: АҚШ-та 5–10% наразылық деп қабылданады.",
+        ru: "Публичный удар по человеку, который как раз старался.",
+        en: "A public blow to the one person who was actually trying.",
+        kk: "Дәл тырысқан адамға жария соққы.",
       },
     ],
     kind: "hard",
   },
   {
     id: "trip-hotel-buffet",
+    audience: { ages: ["teen", "young", "adult", "senior"], focus: ["social"] },
     icon: "cafe",
     title: {
       ru: "Завтрак «шведский стол»",
@@ -288,9 +292,9 @@ export const PACK: MannersRule[] = [
         kk: "Ешкім көрмей тұрғанда сөмкеге бір-екі тоқаш саламын",
       },
       {
-        ru: "Поем здесь, а еду в дорогу спрошу на ресепшене или куплю",
-        en: "Eat here, and ask reception about a packed lunch or buy food",
-        kk: "Осында жеймін, ал жолға тамақты ресепшннен сұраймын не сатып аламын",
+        ru: "Поем тут, а в дорогу попрошу ланч-бокс или куплю еду",
+        en: "Eat here, and ask for a packed lunch or buy food for the road",
+        kk: "Осында жеймін, ал жолға ланч-бокс сұраймын не тамақ сатып аламын",
       },
       {
         ru: "Наложу тарелку с горкой, чтобы не ходить дважды",
@@ -307,6 +311,7 @@ export const PACK: MannersRule[] = [
   },
   {
     id: "trip-hotel-noise",
+    audience: { ages: ["teen", "young", "adult", "senior"], focus: ["social"] },
     icon: "bed",
     title: {
       ru: "Шумные соседи в отеле",
@@ -325,24 +330,24 @@ export const PACK: MannersRule[] = [
     },
     options: [
       {
-        ru: "Постучу к ним в дверь и спокойно попрошу сделать потише",
+        ru: "Постучу к ним и спокойно попрошу сделать потише",
         en: "Knock on their door and calmly ask them to keep it down",
-        kk: "Есігін қағып, сабырмен дыбысты бәсеңдетуді сұраймын",
+        kk: "Есігін қағып, сабырмен тынышырақ болуын сұраймын",
       },
       {
-        ru: "Постучу в стену, чтобы поняли намёк",
-        en: "Bang on the wall so they get the hint",
-        kk: "Түсінсін деп қабырғаны қағамын",
+        ru: "Постучу в стену — так поймут и без разговоров",
+        en: "Bang on the wall — they’ll get it without a talk",
+        kk: "Қабырғаны қағамын — сөзсіз-ақ түсінеді",
       },
       {
-        ru: "Позвоню на ресепшн и попрошу помочь",
-        en: "Call reception and ask them to help",
-        kk: "Ресепшнге қоңырау шалып, көмек сұраймын",
+        ru: "Позвоню на ресепшн и попрошу их разобраться",
+        en: "Call reception and ask them to sort it out",
+        kk: "Ресепшнге қоңырау шалып, реттеуін сұраймын",
       },
       {
-        ru: "Потерплю — вдруг у людей праздник",
-        en: "Put up with it — maybe they’re celebrating",
-        kk: "Шыдаймын — мүмкін, оларда той шығар",
+        ru: "Потерплю — может, у людей праздник, скоро стихнут",
+        en: "Put up with it — maybe it’s a party and it’ll end soon",
+        kk: "Шыдаймын — мүмкін, той шығар, жақында басылар",
       },
     ],
     correct: [0, 2],
@@ -377,19 +382,20 @@ export const PACK: MannersRule[] = [
   },
   {
     id: "trip-theatre-late",
+    audience: { ages: ["teen", "young", "adult", "senior"], focus: ["social"] },
     icon: "ticket",
     title: {
-      ru: "Опоздал в театр",
+      ru: "Опоздание в театр",
       en: "Late for the theatre",
       kk: "Театрға кешіктің",
     },
     rule: {
-      ru: "Опоздал — жди, пока капельдинер проведёт тебя в паузу",
+      ru: "Если опаздываешь — жди, пока капельдинер проведёт тебя в паузу",
       en: "If you’re late, wait for an usher to seat you at a pause",
       kk: "Кешіксең — залдағы қызметкер үзілісте өткізгенше күт",
     },
     question: {
-      ru: "Ты опоздал на спектакль на 10 минут, действие уже идёт. Твоё место — в середине пятого ряда. Как поступишь?",
+      ru: "Ты приходишь на спектакль на 10 минут позже начала, действие уже идёт. Твоё место — в середине пятого ряда. Как поступишь?",
       en: "You’re 10 minutes late for a play, and the performance has started. Your seat is in the middle of row five. What do you do?",
       kk: "Спектакльге 10 минут кешіктің, қойылым басталып кетті. Орның — бесінші қатардың ортасында. Не істейсің?",
     },
@@ -400,9 +406,9 @@ export const PACK: MannersRule[] = [
         kk: "Сыбырлап кешірім сұрап, орныма тез өтемін",
       },
       {
-        ru: "Подожду у входа, пока капельдинер не проведёт меня в паузу",
-        en: "Wait by the door until an usher seats me at a pause",
-        kk: "Залдағы қызметкер үзілісте өткізгенше есік алдында күтемін",
+        ru: "Подожду у входа, пока капельдинер не проведёт",
+        en: "Wait by the door until an usher shows me in",
+        kk: "Залдағы қызметкер өткізгенше есік алдында күтемін",
       },
       {
         ru: "Подсвечу себе телефоном, чтобы быстрее найти ряд",
@@ -410,9 +416,9 @@ export const PACK: MannersRule[] = [
         kk: "Қатарымды тез табу үшін телефонмен жарық түсіремін",
       },
       {
-        ru: "Сам сяду на любое свободное место у прохода",
-        en: "Just take any empty aisle seat on my own",
-        kk: "Өзім өтпе жолдың жанындағы кез келген бос орынға отырамын",
+        ru: "Тихо сяду на любое свободное место у прохода",
+        en: "Quietly take any free aisle seat on my own",
+        kk: "Өтпе жолдағы кез келген бос орынға ақырын отырамын",
       },
     ],
     correct: 1,
@@ -424,6 +430,7 @@ export const PACK: MannersRule[] = [
   },
   {
     id: "trip-concert-applause",
+    audience: { ages: ["teen", "young", "adult", "senior"], focus: ["social"] },
     icon: "musical-notes",
     title: {
       ru: "Аплодисменты на концерте",
@@ -494,11 +501,12 @@ export const PACK: MannersRule[] = [
   },
   {
     id: "trip-photo-people",
+    audience: { ages: ["teen", "young", "adult", "senior"], focus: ["social"] },
     icon: "camera",
     title: {
-      ru: "Фото местных жителей",
-      en: "Photographing locals",
-      kk: "Жергілікті тұрғындарды суретке түсіру",
+      ru: "Фото незнакомых людей",
+      en: "Photographing strangers",
+      kk: "Бейтаныс адамдарды суретке түсіру",
     },
     rule: {
       ru: "Хочешь снять человека — сначала спроси и прими «нет»",
@@ -506,25 +514,25 @@ export const PACK: MannersRule[] = [
       kk: "Адамды суретке түсіргің келсе — алдымен сұра және «жоқ» дегенін қабылда",
     },
     question: {
-      ru: "На рынке в Марракеше пожилой торговец в ярком наряде раскладывает специи. Очень хочется его сфотографировать. Как поступишь?",
-      en: "At a market in Marrakech, an elderly vendor in bright clothes is arranging spices. You really want to take his photo. What do you do?",
-      kk: "Марракештегі базарда ашық түсті киім киген қарт саудагер дәмдеуіштерін жайып жатыр. Оны суретке түсіргің келеді. Не істейсің?",
+      ru: "В поездке на рынке пожилой торговец в ярком наряде раскладывает специи. Очень хочется его сфотографировать. Как поступишь?",
+      en: "On a trip, at a market, an elderly vendor in bright clothes is arranging spices. You really want to take his photo. What do you do?",
+      kk: "Сапарда базарда ашық түсті киім киген қарт саудагер дәмдеуіштерін жайып жатыр. Оны суретке түсіргің келеді. Не істейсің?",
     },
     options: [
       {
-        ru: "Сниму издалека на зум — он и не заметит",
-        en: "Shoot from afar with the zoom — he won’t even notice",
-        kk: "Алыстан зуммен түсіремін — ол байқамайды да",
+        ru: "Сниму издалека на зум, чтобы его не смущать",
+        en: "Shoot from afar with the zoom so as not to embarrass him",
+        kk: "Ыңғайсыздандырмас үшін алыстан зуммен түсіремін",
       },
       {
-        ru: "Покажу на камеру, улыбнусь и жестом спрошу разрешения",
-        en: "Point to my camera, smile and ask permission with a gesture",
-        kk: "Камераны көрсетіп, күліп, ыммен рұқсат сұраймын",
+        ru: "Улыбнусь и жестом спрошу, можно ли снять",
+        en: "Smile and ask with a gesture if I can take a photo",
+        kk: "Күлімсіреп, ыммен суретке түсіруге бола ма деп сұраймын",
       },
       {
-        ru: "Сфотографирую, а потом покажу ему снимок",
-        en: "Take the photo, then show it to him",
-        kk: "Суретке түсіріп, кейін оған көрсетемін",
+        ru: "Быстро сфотографирую, а потом покажу ему снимок",
+        en: "Snap a quick photo, then show it to him",
+        kk: "Тез суретке түсіріп, кейін оған көрсетемін",
       },
       {
         ru: "Куплю специи, пообщаюсь и спрошу, можно ли снять",
@@ -534,13 +542,13 @@ export const PACK: MannersRule[] = [
     ],
     correct: [1, 3],
     why: {
-      ru: "Подходят оба варианта, где ты спрашиваешь до съёмки: жест с улыбкой понятен без слов, а покупка и разговор делают просьбу естественной. Главное — принять отказ. В Марокко многие не любят, когда их снимают, а некоторые торговцы просят за фото небольшую плату — это тоже нормальный ответ.",
-      en: "Both options where you ask before shooting work: a smile and a gesture need no words, and buying something and chatting make the request feel natural. What matters is accepting a refusal. In Morocco many people dislike being photographed, and some vendors ask for a small fee — that’s a fair answer too.",
-      kk: "Түсірмес бұрын сұрайтын екі нұсқа да дұрыс: күлкі мен ым сөзсіз түсінікті, ал сатып алып, сөйлескен соң өтініш табиғи естіледі. Ең бастысы — бас тартса, қабылдау. Мароккода көп адам суретке түсірілгенді ұнатпайды, ал кейбір саудагерлер сурет үшін аздаған ақы сұрайды — бұл да қалыпты жауап.",
+      ru: "Подходят оба варианта, где ты спрашиваешь до съёмки: жест с улыбкой понятен без слов, а покупка и разговор делают просьбу естественной. Главное — принять отказ. Многие люди не любят, когда их снимают, а некоторые торговцы просят за фото небольшую плату — это тоже нормальный ответ.",
+      en: "Both options where you ask before shooting work: a smile and a gesture need no words, and buying something and chatting make the request feel natural. What matters is accepting a refusal. Many people dislike being photographed, and some vendors ask for a small fee — that’s a fair answer too.",
+      kk: "Түсірмес бұрын сұрайтын екі нұсқа да дұрыс: күлкі мен ым сөзсіз түсінікті, ал сатып алып, сөйлескен соң өтініш табиғи естіледі. Ең бастысы — бас тартса, қабылдау. Көп адам суретке түсірілгенді ұнатпайды, ал кейбір саудагерлер сурет үшін аздаған ақы сұрайды — бұл да қалыпты жауап.",
     },
     notes: [
       {
-        ru: "Тайная съёмка — неуважение, даже если тебя не заметили.",
+        ru: "Тайная съёмка — неуважение, даже если её не заметили.",
         en: "Secret photos are disrespectful, even if you go unnoticed.",
         kk: "Жасырын түсіру — байқамаса да, құрметсіздік.",
       },
@@ -563,6 +571,7 @@ export const PACK: MannersRule[] = [
   },
   {
     id: "trip-not-understood",
+    audience: { ages: ["teen", "young", "adult", "senior"], focus: ["social"] },
     icon: "language",
     title: {
       ru: "Тебя не понимают",
@@ -575,9 +584,9 @@ export const PACK: MannersRule[] = [
       kk: "Дауысыңды көтерме — тәсілді ауыстыр: мекенжай, карта, аудармашы",
     },
     question: {
-      ru: "Ты в Сеуле ищешь свой отель. Спросил прохожую по-английски, а она растерянно качает головой. Что дальше?",
-      en: "You’re in Seoul looking for your hotel. You asked a passer-by in English, and she shakes her head, confused. What next?",
-      kk: "Сеулде қонақүйіңді іздеп жүрсің. Өтіп бара жатқан әйелден ағылшынша сұрадың, ол түсінбей басын шайқайды. Енді не істейсің?",
+      ru: "Ты в другой стране ищешь свой отель. Спрашиваешь прохожую по-английски, а она растерянно качает головой. Что дальше?",
+      en: "You’re abroad looking for your hotel. You asked a passer-by in English, and she shakes her head, confused. What next?",
+      kk: "Шетелде қонақүйіңді іздеп жүрсің. Өтіп бара жатқан әйелден ағылшынша сұрадың, ол түсінбей басын шайқайды. Енді не істейсің?",
     },
     options: [
       {
@@ -586,9 +595,9 @@ export const PACK: MannersRule[] = [
         kk: "Баяуырақ әрі қаттырақ қайталаймын — енді түсінеді",
       },
       {
-        ru: "Объясню подробнее, другими словами",
-        en: "Explain in more detail, using other words",
-        kk: "Басқа сөздермен толығырақ түсіндіремін",
+        ru: "Объясню подробнее, другими словами и попроще",
+        en: "Explain in more detail, using simpler words",
+        kk: "Басқа, қарапайым сөздермен толығырақ түсіндіремін",
       },
       {
         ru: "Покажу адрес на экране или фразу в переводчике",
@@ -596,9 +605,9 @@ export const PACK: MannersRule[] = [
         kk: "Экраннан мекенжайды не аудармашыдағы сөйлемді көрсетемін",
       },
       {
-        ru: "Молча уйду, чтобы не создавать неловкость",
-        en: "Walk away silently to avoid awkwardness",
-        kk: "Ыңғайсыз болмасын деп үнсіз кетіп қаламын",
+        ru: "Поблагодарю и уйду, чтобы не создавать неловкость",
+        en: "Thank her and walk away to avoid awkwardness",
+        kk: "Ыңғайсыз болмасын деп, алғыс айтып, кетіп қаламын",
       },
     ],
     correct: 2,
@@ -610,32 +619,33 @@ export const PACK: MannersRule[] = [
   },
   {
     id: "trip-temple-dress",
-    icon: "shirt",
+    audience: { ages: ["teen", "young", "adult", "senior"], focus: ["social"] },
+    icon: "footsteps",
     title: {
-      ru: "Одежда в святом месте",
-      en: "Dressing for a sacred site",
-      kk: "Киелі орындағы киім",
+      ru: "Правила места важнее погоды",
+      en: "The venue’s rules beat the weather",
+      kk: "Ауа райынан гөрі орынның тәртібі маңызды",
     },
     rule: {
-      ru: "В святом месте одевайся по его правилам, а не по погоде",
-      en: "At a sacred site, dress by its rules, not by the weather",
-      kk: "Киелі орында ауа райына емес, оның тәртібіне сай кин",
+      ru: "Если у места есть свои правила для посетителей, соблюдай их — даже в жару и даже ненадолго",
+      en: "If a place has rules for visitors, follow them — even in the heat, even for a short visit",
+      kk: "Орынның келушілерге арналған тәртібі болса, оны сақта — тіпті ыстықта да, аз уақытқа келсең де",
     },
     question: {
-      ru: "Жара, на тебе шорты и майка. На входе в мечеть тебе протягивают длинную накидку. Как поступишь?",
-      en: "It’s hot, and you’re in shorts and a tank top. At the entrance to a mosque, someone hands you a long wrap. What do you do?",
-      kk: "Ыстық, үстіңде шорт пен майка. Мешіттің кіреберісінде саған ұзын жамылғы ұсынады. Не істейсің?",
+      ru: "Жара, на тебе шорты и шлёпанцы. На входе в старинный дворец-музей смотритель протягивает тебе бахилы и просит надеть их поверх обуви. Как поступишь?",
+      en: "It’s hot, and you’re in shorts and flip-flops. At the entrance to an old palace museum, an attendant hands you shoe covers and asks you to put them on. What do you do?",
+      kk: "Ыстық, үстіңде шорт, аяғыңда шәркей. Ежелгі сарай-мұражайдың кіреберісінде қызметкер саған бахила беріп, аяқ киіміңнің сыртынан киюді сұрайды. Не істейсің?",
     },
     options: [
       {
-        ru: "Откажусь: я турист, на меня это не распространяется",
-        en: "Decline: I’m a tourist, so it doesn’t apply to me",
-        kk: "Бас тартамын: мен туристпін, бұл маған қатысты емес",
+        ru: "Откажусь: на шлёпанцах бахилы всё равно не держатся",
+        en: "Decline: shoe covers won’t stay on flip-flops anyway",
+        kk: "Бас тартамын: шәркейге бахила бәрібір тұрмайды",
       },
       {
-        ru: "Надену накидку и сниму обувь, если так принято",
-        en: "Put on the wrap and take off my shoes if that’s the custom",
-        kk: "Жамылғыны киіп, солай қабылданса, аяқ киімімді шешемін",
+        ru: "Надену бахилы и буду соблюдать правила музея",
+        en: "Put on the shoe covers and follow the museum’s rules",
+        kk: "Бахиланы киіп, мұражайдың тәртібін сақтаймын",
       },
       {
         ru: "Пройду быстро, пока никто толком не заметил",
@@ -650,18 +660,19 @@ export const PACK: MannersRule[] = [
     ],
     correct: 1,
     why: {
-      ru: "Правила одежды в мечетях и храмах касаются всех, включая туристов: обычно нужно закрыть плечи и колени, а женщинам часто и голову. Накидки на входе дают именно для этого — надеть её значит проявить уважение к месту и к тем, кто пришёл молиться.",
-      en: "Dress codes at mosques and temples apply to everyone, tourists included: shoulders and knees are usually covered, and women are often asked to cover their hair. Wraps are offered at the entrance for exactly this reason — wearing one shows respect for the place and for the people who came to pray.",
-      kk: "Мешіт пен ғибадатханалардағы киім тәртібі бәріне, соның ішінде туристерге де қатысты: әдетте иық пен тізе жабық болуы керек, ал әйелдерден көбіне басын жабу сұралады. Кіреберісте жамылғыны дәл осы үшін береді — оны кию сол орынға және құлшылық етуге келгендерге деген құрмет.",
+      ru: "Правила места касаются всех посетителей, включая туристов и тех, кто «всего на пять минут». Бахилы берегут старинный паркет, и их выдают на входе именно для этого. Надеть их — значит проявить уважение к месту, к тем, кто его хранит, и к другим посетителям.",
+      en: "A venue’s rules apply to every visitor, tourists and “just five minutes” visitors included. Shoe covers protect the old parquet floors, and that’s exactly why they’re handed out at the door. Putting them on shows respect for the place, for the people who look after it and for other visitors.",
+      kk: "Орынның тәртібі барлық келушіге, соның ішінде туристерге де, «бес минутқа ғана» келгендерге де қатысты. Бахила ежелгі паркетті сақтайды, оны кіреберісте дәл осы үшін береді. Оны кию — сол орынға, оны күтіп-баптайтындарға және басқа келушілерге деген құрмет.",
     },
   },
   {
     id: "trip-gesture-ok",
+    audience: { ages: ["teen", "young", "adult", "senior"], focus: ["social"] },
     icon: "hand-right",
     title: {
-      ru: "Жест «окей» за границей",
-      en: "The “OK” sign abroad",
-      kk: "Шетелдегі «окей» ымы",
+      ru: "Жесты за границей",
+      en: "Gestures abroad",
+      kk: "Шетелдегі ымдар",
     },
     rule: {
       ru: "Привычный жест за границей может значить другое — благодари словами",
@@ -669,25 +680,25 @@ export const PACK: MannersRule[] = [
       kk: "Шетелде таныс ым басқа мағына беруі мүмкін — сөзбен алғыс айт",
     },
     question: {
-      ru: "Ты в Бразилии. Таксист Педру помог донести тяжёлые чемоданы до двери. Хочешь показать, что всё отлично. Как?",
-      en: "You’re in Brazil. Your taxi driver Pedro helped carry your heavy suitcases to the door. You want to show that everything was great. How?",
-      kk: "Бразилиядасың. Такси жүргізушісі Педру ауыр чемодандарыңды есікке дейін жеткізіп берді. Бәрі керемет екенін білдіргің келеді. Қалай?",
+      ru: "Ты за границей. Таксист помог донести тяжёлые чемоданы до двери. Хочешь показать, что всё отлично. Как?",
+      en: "You’re abroad. Your taxi driver helped carry your heavy suitcases to the door. You want to show that everything was great. How?",
+      kk: "Шетелдесің. Такси жүргізушісі ауыр чемодандарыңды есікке дейін жеткізіп берді. Бәрі керемет екенін білдіргің келеді. Қалай?",
     },
     options: [
       {
-        ru: "Покажу знак «окей» — колечко из пальцев",
-        en: "Make the “OK” sign — a ring with my fingers",
-        kk: "«Окей» белгісін көрсетемін — саусақпен сақина жасаймын",
+        ru: "Покажу привычный знак «окей» — его все понимают",
+        en: "Make the familiar “OK” sign — everyone understands it",
+        kk: "Таныс «окей» белгісін көрсетемін — оны бәрі түсінеді",
       },
       {
-        ru: "Скажу «спасибо» по-русски — интонация всё объяснит",
-        en: "Say “thank you” in my own language — the tone will explain",
+        ru: "Скажу «спасибо» по-своему — интонация всё объяснит",
+        en: "Say “thank you” in my language — the tone will explain",
         kk: "Өз тілімде «рақмет» деймін — интонациядан түсінеді",
       },
       {
-        ru: "Улыбнусь, скажу «обригаду» и подниму большой палец",
-        en: "Smile, say “obrigado” and give a thumbs-up",
-        kk: "Күліп, «обригаду» деп, бас бармағымды көтеремін",
+        ru: "Улыбнусь и скажу «спасибо» на местном языке",
+        en: "Smile and say “thank you” in the local language",
+        kk: "Күлімсіреп, жергілікті тілде «рақмет» деймін",
       },
       {
         ru: "Скажу «спасибо» и для ясности покажу «окей»",
@@ -697,15 +708,15 @@ export const PACK: MannersRule[] = [
     ],
     correct: 2,
     why: {
-      ru: "Подвох в самом жесте: в Бразилии колечко из пальцев считается грубым, примерно как средний палец. А вот большой палец вверх там — привычный знак «всё хорошо». Жесты меняют смысл от страны к стране, поэтому надёжнее всего улыбка и спасибо на местном языке.",
-      en: "The catch is the gesture itself: in Brazil the finger ring is considered rude, roughly like the middle finger. A thumbs-up, on the other hand, is a common “all good” sign there. Gestures change meaning from country to country, so a smile and a thank-you in the local language are the safest bet.",
-      kk: "Тұзақ ымның өзінде: Бразилияда саусақпен жасалған сақина дөрекі саналады, ортаңғы саусақты көрсеткенмен бірдей. Ал бас бармақты көтеру онда «бәрі жақсы» деген әдеттегі белгі. Ымдардың мағынасы елден елге өзгереді, сондықтан ең сенімдісі — күлкі мен жергілікті тілдегі «рақмет».",
+      ru: "Подвох в самом жесте: привычные знаки вроде «окей» или поднятого большого пальца в разных местах понимают по-разному — где-то даже как грубость. Слова надёжнее жестов, поэтому лучший выбор — улыбка и «спасибо» на местном языке.",
+      en: "The catch is the gesture itself: familiar signs like “OK” or a thumbs-up are read differently in different places — sometimes even as rude. Words are safer than gestures, so the best choice is a smile and a thank-you in the local language.",
+      kk: "Тұзақ ымның өзінде: «окей» не бас бармақты көтеру сияқты таныс белгілерді әр жерде әртүрлі түсінеді — кей жерде тіпті дөрекілік деп қабылдайды. Сөз ымнан сенімдірек, сондықтан ең дұрысы — күлкі мен жергілікті тілдегі «рақмет».",
     },
     notes: [
       {
-        ru: "В Бразилии это оскорбительный жест — ровно наоборот твоему замыслу.",
-        en: "In Brazil this is an insult — the exact opposite of what you meant.",
-        kk: "Бразилияда бұл — қорлайтын ым, ойыңа мүлде қарама-қарсы.",
+        ru: "Рискованно: где-то этот жест считают обидным — ровно наоборот твоему замыслу.",
+        en: "Risky: in some places this gesture is offensive — the exact opposite of what you meant.",
+        kk: "Қауіпті: кей жерде бұл ым қорлайтын саналады — ойыңа мүлде қарама-қарсы.",
       },
       {
         ru: "Не грубо, но слабее: местное «спасибо» звучит теплее.",
@@ -713,9 +724,9 @@ export const PACK: MannersRule[] = [
         kk: "Дөрекі емес, бірақ әлсіздеу: жергілікті «рақмет» жылырақ естіледі.",
       },
       {
-        ru: "Верно: местное «спасибо» и большой палец в Бразилии понятны и приятны.",
-        en: "Right: a local “thanks” and a thumbs-up are clear and friendly in Brazil.",
-        kk: "Дұрыс: Бразилияда жергілікті «рақмет» пен бас бармақ түсінікті әрі жағымды.",
+        ru: "Верно: улыбка и местное «спасибо» понятны и приятны везде.",
+        en: "Right: a smile and a local “thanks” are clear and friendly anywhere.",
+        kk: "Дұрыс: күлкі мен жергілікті «рақмет» кез келген жерде түсінікті әрі жағымды.",
       },
       {
         ru: "Вежливое слово не исправит грубый жест.",
@@ -727,6 +738,7 @@ export const PACK: MannersRule[] = [
   },
   {
     id: "trip-guide-mistake",
+    audience: { ages: ["teen", "young", "adult", "senior"], focus: ["social"] },
     icon: "flag",
     title: {
       ru: "Гид ошибся",
@@ -739,37 +751,37 @@ export const PACK: MannersRule[] = [
       kk: "Әдеппен түзет: оңаша не сұрақ ретінде, жұрт алдында әшкерелемей",
     },
     question: {
-      ru: "На экскурсии гид Ли называет неправильный год постройки собора. Ты точно знаешь верную дату. Что сделаешь?",
-      en: "On a tour, your guide Li gives the wrong year the cathedral was built. You know the correct date for sure. What do you do?",
-      kk: "Экскурсияда гид Ли собордың салынған жылын қате айтады. Сен дұрыс жылды нақты білесің. Не істейсің?",
+      ru: "На экскурсии гид Олег называет неправильный год постройки крепости. Ты точно знаешь верную дату. Что сделаешь?",
+      en: "On a tour, your guide Mark gives the wrong year the fortress was built. You know the correct date for sure. What do you do?",
+      kk: "Экскурсияда гид Серік қамалдың салынған жылын қате айтады. Сен дұрыс жылды нақты білесің. Не істейсің?",
     },
     options: [
       {
-        ru: "Сразу поправлю при всей группе — люди должны знать правду",
-        en: "Correct Li right away in front of the group — people deserve the facts",
+        ru: "Сразу поправлю при всех — люди должны знать правду",
+        en: "Correct Mark right away in front of the group — people deserve the facts",
         kk: "Бүкіл топтың алдында бірден түзетемін — адамдар шындықты білуі керек",
       },
       {
-        ru: "Подойду к Ли после рассказа и скажу наедине",
-        en: "Go up to Li after the talk and mention it privately",
-        kk: "Әңгімеден кейін Лиге жеке барып, оңаша айтамын",
+        ru: "Подойду к Олегу после рассказа и скажу наедине",
+        en: "Go up to Mark after the talk and mention it privately",
+        kk: "Әңгімеден кейін Серікке жеке барып, оңаша айтамын",
       },
       {
-        ru: "Промолчу — не моё дело, да и мелочь",
-        en: "Say nothing — it’s not my business, and it’s minor",
-        kk: "Үндемеймін — менің шаруам емес, оның үстіне ұсақ-түйек",
+        ru: "Промолчу — не хочу сбивать гида из-за такой мелочи",
+        en: "Say nothing — I don’t want to throw the guide off over such a small detail",
+        kk: "Үндемеймін — ұсақ нәрсе үшін гидті шатастырғым келмейді",
       },
       {
-        ru: "Спрошу вслух: «Я читал другую дату — как правильно?»",
-        en: "Ask aloud: “I read a different date — which one is right?”",
-        kk: "Дауыстап сұраймын: «Мен басқа жылды оқыған едім — қайсысы дұрыс?»",
+        ru: "Спрошу вслух: «Мне попадалась другая дата — какая верная?»",
+        en: "Ask aloud: “I’ve seen a different date — which one is right?”",
+        kk: "Дауыстап сұраймын: «Маған басқа жыл кездескен еді — қайсысы дұрыс?»",
       },
     ],
     correct: [1, 3],
     why: {
-      ru: "Подходят оба способа, которые сохраняют лицо гида: разговор наедине — самый мягкий, а вопрос вместо обвинения даёт Ли шанс проверить себя без унижения. Резкая поправка при группе выставляет человека некомпетентным, а молчание оставляет ошибку в головах всей группы.",
-      en: "Both ways that let the guide save face work: a private word is the gentlest, and a question instead of an accusation gives Li a chance to check without being embarrassed. A blunt public correction makes the guide look incompetent, while silence leaves the mistake in everyone’s heads.",
-      kk: "Гидтің беделін сақтайтын екі тәсіл де дұрыс: оңаша сөйлесу — ең жұмсағы, ал айыптаудың орнына сұрақ қою Лиге ұялмай, өзін тексеруге мүмкіндік береді. Топтың алдында қатаң түзету адамды білімсіз етіп көрсетеді, ал үнсіздік қатені бүкіл топтың есінде қалдырады.",
+      ru: "Подходят оба способа, которые сохраняют лицо гида: разговор наедине — самый мягкий, а вопрос вместо обвинения даёт Олегу шанс проверить себя без унижения. Резкая поправка при группе выставляет человека некомпетентным, а молчание оставляет ошибку в головах всей группы.",
+      en: "Both ways that let the guide save face work: a private word is the gentlest, and a question instead of an accusation gives Mark a chance to check without being embarrassed. A blunt public correction makes the guide look incompetent, while silence leaves the mistake in everyone’s heads.",
+      kk: "Гидтің беделін сақтайтын екі тәсіл де дұрыс: оңаша сөйлесу — ең жұмсағы, ал айыптаудың орнына сұрақ қою Серікке ұялмай, өзін тексеруге мүмкіндік береді. Топтың алдында қатаң түзету адамды білімсіз етіп көрсетеді, ал үнсіздік қатені бүкіл топтың есінде қалдырады.",
     },
     notes: [
       {
@@ -797,6 +809,7 @@ export const PACK: MannersRule[] = [
   },
   {
     id: "trip-train-table",
+    audience: { ages: ["teen", "young", "adult", "senior"], focus: ["social"] },
     icon: "train",
     title: {
       ru: "Столик в поезде",
@@ -810,13 +823,13 @@ export const PACK: MannersRule[] = [
     },
     question: {
       ru: "Ты едешь в купе на верхней полке. Время обеда, а внизу сидит Айгерим — у неё нижнее место. Где ты поешь?",
-      en: "You’re on the upper berth in a sleeper compartment. It’s lunchtime, and Aigerim, who has the lower berth, is sitting below. Where do you eat?",
+      en: "You’re on the upper berth in a sleeper compartment. It’s lunchtime, and Hannah, who has the lower berth, is sitting below. Where do you eat?",
       kk: "Купеде жоғарғы сөреде келе жатырсың. Түскі ас уақыты, ал төменде Айгерім отыр — оның орны төменгі сөреде. Қай жерде тамақтанасың?",
     },
     options: [
       {
         ru: "Спрошу Айгерим, можно ли присесть к столику",
-        en: "Ask Aigerim if I can sit at the table",
+        en: "Ask Hannah if I can sit at the table",
         kk: "Айгерімнен үстелге отыруға бола ма деп сұраймын",
       },
       {
@@ -825,14 +838,14 @@ export const PACK: MannersRule[] = [
         kk: "Ешкімді мазаламас үшін жоғарыда тамақтанамын",
       },
       {
-        ru: "Просто сяду внизу — столик же общий",
-        en: "Just sit down below — the table is shared anyway",
-        kk: "Жай ғана төменге отырамын — үстел ортақ қой",
+        ru: "Просто сяду внизу — днём столик же общий",
+        en: "Just sit down below — by day the table is shared",
+        kk: "Жай ғана төменге отырамын — күндіз үстел ортақ қой",
       },
       {
-        ru: "Поем стоя в коридоре",
-        en: "Eat standing in the corridor",
-        kk: "Дәлізде тұрып тамақтанамын",
+        ru: "Поем стоя в коридоре — там никому не мешаю",
+        en: "Eat standing in the corridor — I’m in nobody’s way there",
+        kk: "Дәлізде тұрып жеймін — онда ешкімге кедергі емеспін",
       },
     ],
     correct: 0,

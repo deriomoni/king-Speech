@@ -38,6 +38,7 @@ import StageGlassDialog from "@/components/showtime/StageGlassDialog";
 import { headphonesXml } from "@/assets/figma/showtime-stage/svgs";
 import { rs } from "@/lib/responsive";
 import { WavePill, WavePlayButton, WaveBars } from "@/components/VoiceWave";
+import ReadingScoreStage from "@/components/reading/ReadingScoreStage";
 
 let Audio: any = null;
 if (Platform.OS !== "web") {
@@ -78,6 +79,9 @@ interface Props {
   moduleColor?: string;
   /** ✕ on the listen-back stage (asks «Выйти из чтения?»). */
   onClose?: () => void;
+  /** Coins this reading earns, shown on Oscar's score screen (0 on a replay). */
+  coins?: number;
+  moduleNumber?: number;
 }
 
 const SPEEDS = [1, 1.25, 1.5, 0.75] as const;
@@ -329,6 +333,9 @@ export default function ReadingResultsView({
   lineTimesMs,
   moduleColor,
   onClose,
+  analysis,
+  analyzing,
+  coins = 0,
 }: Props) {
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -349,7 +356,8 @@ export default function ReadingResultsView({
   const [selfRating, setSelfRating] = useState(0);
   const [starBounce, setStarBounce] = useState(0);
   const [showSavePrompt, setShowSavePrompt] = useState(false);
-  const [stage] = useState<"listen" | "rate">(fullText ? "listen" : "rate");
+  // Oscar's score screen first, then «Оценить себя» → listen back + self-rate.
+  const [stage, setStage] = useState<"score" | "listen" | "rate">("score");
   // Heard the take to the end? (gates «Оценить себя» behind a gentle nudge)
   const [heardAll, setHeardAll] = useState(!audioUri);
 
@@ -361,13 +369,13 @@ export default function ReadingResultsView({
     }
   });
 
-  // Listen-back starts on its own (as the old self-review did).
+  // Listen-back starts on its own once the player moves on to it.
   useEffect(() => {
-    if (!audioUri) return;
+    if (!audioUri || stage === "score") return;
     const timer = setTimeout(() => player.play(), 600);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [audioUri]);
+  }, [audioUri, stage]);
 
   // Clean the work title for a single line: drop the parenthetical subtitle and
   // strip quotes/brackets so it fits fully on one line.
@@ -390,6 +398,21 @@ export default function ReadingResultsView({
   };
 
   const canSave = selfRating > 0 && !saving;
+
+  if (stage === "score") {
+    return (
+      <ReadingScoreStage
+        analysis={analysis}
+        analyzing={analyzing}
+        coins={coins}
+        lang={lang}
+        topPad={topPad}
+        bottomPad={bottomPad}
+        onClose={onClose}
+        onRateSelf={() => setStage(fullText ? "listen" : "rate")}
+      />
+    );
+  }
 
   if (stage === "listen" && fullText) {
     return (
@@ -447,7 +470,7 @@ export default function ReadingResultsView({
             {`«${cleanTitle}»`}
           </Text>
           {author ? <Text style={[st.author, { color: fgMuted }]}>{author}</Text> : null}
-          <Text style={[st.sectionLabel, st.listenLabel, { color: accentInk }]}>{t("listenYourself")}</Text>
+          <Text style={[st.sectionLabel, st.listenLabel, { color: readingInk(dark, 0.5) }]}>{t("listenYourself")}</Text>
         </Animated.View>
 
         {/* Recorder bar · Playback (Figma 153:1883) */}
@@ -478,7 +501,7 @@ export default function ReadingResultsView({
             { backgroundColor: cardBg, borderColor: cardBorder, opacity: listenedFully ? 1 : 0.7 },
           ]}
         >
-          <Text style={[st.sectionLabel, { color: listenedFully ? accentInk : readingInk(dark, 0.4) }]}>
+          <Text style={[st.sectionLabel, { color: readingInk(dark, listenedFully ? 0.5 : 0.3) }]}>
             {t("rateYourself")}
           </Text>
           <View style={st.starsRow}>

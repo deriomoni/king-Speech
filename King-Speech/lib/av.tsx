@@ -71,7 +71,11 @@ function createRecordingOptions(options: any = {}) {
 // Audio mode
 // ---------------------------------------------------------------------------
 async function setAudioModeAsync(mode: any = {}): Promise<void> {
-  const mapped: any = {};
+  // The app's sound (Oscar's voice, playback, SFX) is content, not ambience:
+  // it must play with the iPhone's silent switch on. Every call keeps that
+  // unless it explicitly asks otherwise (e.g. a call that only toggles
+  // recording no longer resets the session back to «respect silent mode»).
+  const mapped: any = { playsInSilentMode: true };
   if ("allowsRecording" in mode) mapped.allowsRecording = mode.allowsRecording;
   if ("allowsRecordingIOS" in mode)
     mapped.allowsRecording = mode.allowsRecordingIOS;

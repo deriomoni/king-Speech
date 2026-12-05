@@ -3,6 +3,12 @@ import type { TaskData } from "@/constants/gameContent";
 
 import warmupData from "@/assets/content/king_speech_warmup_content.json";
 import interviewData from "@/assets/content/king_speech_interview_content.json";
+import interviewKid1 from "@/assets/content/audience/interview_kid_1.json";
+import interviewKid2 from "@/assets/content/audience/interview_kid_2.json";
+import interviewSenior1 from "@/assets/content/audience/interview_senior_1.json";
+import interviewSenior2 from "@/assets/content/audience/interview_senior_2.json";
+import { isKid, isSenior } from "@/lib/audience";
+import { gx } from "@/lib/gender";
 import warmupKkData from "@/assets/content/kk/warmup_kk.json";
 import warmupEnData from "@/assets/content/en/warmup_en.json";
 
@@ -223,10 +229,19 @@ export interface InterviewModuleContent {
 function interviewSlots(mod: InterviewModuleContent, lang: Lang): string[][] {
   if (lang === "en") return mod.q_en;
   if (lang === "kk" && mod.q_kk && mod.q_kk.length) return mod.q_kk;
-  return mod.q;
+  // Russian questions carry {m|f} forms for the player's gender
+  return mod.q.map((slot) => slot.map((q) => gx(q)));
 }
 
 const INTERVIEW = interviewData as InterviewModuleContent[];
+// Age-specific sets: kids (<14) get a child's version of every module; 55+
+// get a version only where the regular questions assume study or a job.
+const INTERVIEW_KID = new Map<number, InterviewModuleContent>(
+  ([...interviewKid1, ...interviewKid2] as InterviewModuleContent[]).map((m) => [m.module, m]),
+);
+const INTERVIEW_SENIOR = new Map<number, InterviewModuleContent>(
+  ([...(interviewSenior1 as unknown[]), ...(interviewSenior2 as unknown[])] as InterviewModuleContent[]).map((m) => [m.module, m]),
+);
 
 // Generic, reusable framing for interview tasks (title/instruction/tips) by
 // task position, so the JSON only carries the questions themselves. Kept light
@@ -258,6 +273,13 @@ export function getInterviewModuleFromLevelId(levelId: string): number {
 }
 
 export function getInterviewModuleContent(moduleId: number): InterviewModuleContent | null {
+  if (isKid()) {
+    const kid = INTERVIEW_KID.get(moduleId);
+    if (kid) return kid;
+  } else if (isSenior()) {
+    const senior = INTERVIEW_SENIOR.get(moduleId);
+    if (senior) return senior;
+  }
   return INTERVIEW.find((m) => m.module === moduleId) ?? null;
 }
 

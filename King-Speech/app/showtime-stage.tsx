@@ -34,6 +34,8 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { leaveTo } from "@/lib/nav";
+import { isKid } from "@/lib/audience";
+import { playerGender } from "@/lib/gender";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useLang, Lang, pickLang } from "@/context/LangContext";
 import StageCountdown from "@/components/showtime/StageCountdown";
@@ -4155,13 +4157,12 @@ const SPEECH_THEMES_EN: Record<string, SpeechTheme> = {
 // showtimeLoader). Merge them over the existing visual themes (gradients,
 // colors, stage interior, timer are preserved; only `title` + `speeches`
 // are replaced). Computed once and cached. English keeps the legacy themes.
-let RU_MERGED_THEMES: Record<string, SpeechTheme> | null = null;
-let KK_MERGED_THEMES: Record<string, SpeechTheme> | null = null;
-let EN_MERGED_THEMES: Record<string, SpeechTheme> | null = null;
+// Cached per language + audience (kids get their own speeches).
+const MERGED_THEMES = new Map<string, Record<string, SpeechTheme>>();
 function getRuMergedThemes(lang: Lang = "ru"): Record<string, SpeechTheme> {
-  if (lang === "ru" && RU_MERGED_THEMES) return RU_MERGED_THEMES;
-  if (lang === "kk" && KK_MERGED_THEMES) return KK_MERGED_THEMES;
-  if (lang === "en" && EN_MERGED_THEMES) return EN_MERGED_THEMES;
+  const cacheKey = `${lang}|${isKid() ? "kid" : "all"}|${playerGender()}`;
+  const cached = MERGED_THEMES.get(cacheKey);
+  if (cached) return cached;
   const out: Record<string, SpeechTheme> = {};
   for (const [id, theme] of Object.entries(SPEECH_THEMES)) {
     const mod = getShowtimeModule(getModuleFromShowtimeId(id), lang);
@@ -4174,9 +4175,7 @@ function getRuMergedThemes(lang: Lang = "ru"): Record<string, SpeechTheme> {
           }
         : theme;
   }
-  if (lang === "kk") KK_MERGED_THEMES = out;
-  else if (lang === "en") EN_MERGED_THEMES = out;
-  else RU_MERGED_THEMES = out;
+  MERGED_THEMES.set(cacheKey, out);
   return out;
 }
 
@@ -5521,26 +5520,6 @@ export default function ShowtimeStageScreen() {
                 {t("timerLabel")}: {theme.timerSeconds} {t("sec")}
               </Text>
             )}
-            </Animated.View>
-
-            <Animated.View entering={pvIn(2)}>
-            <Text style={[s.pvKicker, { color: isDarkUi ? "rgba(240,238,233,0.5)" : "rgba(38,38,40,0.5)" }]}>
-              {pickLang(lang, { ru: "НАСТРОЙ НА ВЫХОД", en: "SET YOURSELF UP", kk: "САХНАҒА ДАЙЫНДЫҚ" })}
-            </Text>
-            {/* TODO(design): tone / pace / hall are not in the content yet —
-                the design's defaults are shown for every theme. */}
-            <View style={s.pvChips}>
-              {pickLang(lang, {
-                ru: [["Тон", "уверенный"], ["Темп", "спокойный"], ["Зал", "коллеги"]],
-                en: [["Tone", "confident"], ["Pace", "calm"], ["Hall", "colleagues"]],
-                kk: [["Үн", "сенімді"], ["Қарқын", "байсалды"], ["Зал", "әріптестер"]],
-              }).map(([k, v]) => (
-                <View key={k} style={[s.pvChip, { backgroundColor: ui.card, borderColor: isDarkUi ? "rgba(240,238,233,0.06)" : "rgba(38,38,40,0.08)" }]}>
-                  <Text style={[s.pvChipKey, { color: isDarkUi ? "rgba(240,238,233,0.5)" : "rgba(38,38,40,0.5)" }]}>{k}</Text>
-                  <Text style={[s.pvChipVal, { color: ui.text }]} numberOfLines={1}>{v}</Text>
-                </View>
-              ))}
-            </View>
             </Animated.View>
 
             <View style={{ flexGrow: 1, minHeight: rs(36) }} />

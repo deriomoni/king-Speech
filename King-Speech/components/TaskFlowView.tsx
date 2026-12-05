@@ -185,7 +185,7 @@ function verdictLabel(v: AnswerJudge["verdict"], lang: Lang): string {
   if (v === "yes") return pickLang(lang, { ru: "Ответ по теме", en: "On topic", kk: "Тақырып бойынша жауап" });
   if (v === "partial") return pickLang(lang, { ru: "Частично по теме", en: "Partly on topic", kk: "Ішінара тақырып бойынша" });
   if (v === "off") return pickLang(lang, { ru: "Не по теме", en: "Off topic", kk: "Тақырыптан тыс" });
-  return pickLang(lang, { ru: "Оценка ИИ", en: "AI review", kk: "ЖИ бағасы" });
+  return pickLang(lang, { ru: "Разбор от Оскара", en: "Oscar's review", kk: "Оскардың талдауы" });
 }
 
 export default function TaskFlowView({
@@ -234,7 +234,9 @@ export default function TaskFlowView({
   const [darken, setDarken] = useState(false);
 
   // Interview-only state.
-  const [corridor, setCorridor] = useState(deferred);
+  // The quote «corridor» before interview / tongue-twister levels is off: the
+  // level opens straight on its first card.
+  const [corridor, setCorridor] = useState(false);
   // true until the first task card has been shown (it gets the grow-in entrance)
   const firstCardRef = useRef(true);
   useEffect(() => {
@@ -1059,7 +1061,7 @@ function DevReport({
         <View style={{ marginTop: rs(28) }}>
           <Text style={[st.devLabel, { color: labelColor, marginBottom: rs(14) }]}>{pickLang(lang, { ru: "ОЦЕНКА", en: "SCORE", kk: "БАҒА" })}</Text>
           <View style={st.devScoreRow}>
-            <Text style={[st.devScore, { color: theme.accentInk }]}>{fmtScore(avg)}</Text>
+            <Text style={[st.devScore, { color: theme.text }]}>{fmtScore(avg)}</Text>
             <Text style={[st.devScoreMax, { color: dimColor }]}>/10</Text>
           </View>
         </View>
@@ -1079,7 +1081,7 @@ function DevReport({
           <View style={[st.devCard, cardStyle, { marginTop: rs(28), gap: rs(16) }]}>
             {tip ? (
               <>
-                <Text style={[st.devLabel, { color: theme.accentInk }]}>{pickLang(lang, { ru: "СОВЕТ", en: "TIP", kk: "КЕҢЕС" })}</Text>
+                <Text style={[st.devLabel, { color: labelColor }]}>{pickLang(lang, { ru: "СОВЕТ", en: "TIP", kk: "КЕҢЕС" })}</Text>
                 <Text style={[st.devTip, { color: theme.text }]}>{tip}</Text>
               </>
             ) : null}
@@ -1090,7 +1092,7 @@ function DevReport({
                 <View style={{ gap: rs(10) }}>
                   {notes.map((n, k) => (
                     <View key={k} style={st.devNoteRow}>
-                      <Text style={[st.devNoteNum, { color: theme.accentInk }]}>{k + 1}.</Text>
+                      <Text style={[st.devNoteNum, { color: labelColor }]}>{k + 1}.</Text>
                       <Text style={[st.devNote, { color: isDark ? "rgba(240,238,233,0.9)" : theme.text }]}>{n}</Text>
                     </View>
                   ))}
@@ -1099,7 +1101,7 @@ function DevReport({
             ) : null}
             {!isTongue && aiUsed === 0 ? (
               <Text style={[st.devAiNote, { color: isDark ? "rgba(240,238,233,0.4)" : theme.textMuted }]}>
-                {pickLang(lang, { ru: "ИИ-разбор сейчас недоступен - оценка по нашему механизму.", en: "AI review is currently unavailable - scored by our mechanism.", kk: "ЖИ-талдау қазір қолжетімсіз - баға біздің механизм бойынша." })}
+                {pickLang(lang, { ru: "Разбор от Оскара сейчас недоступен — оценка по нашему механизму.", en: "Oscar's review is unavailable right now — scored by our own mechanism.", kk: "Оскардың талдауы қазір қолжетімсіз — баға біздің механизм бойынша." })}
               </Text>
             ) : null}
           </View>
@@ -1134,7 +1136,7 @@ function DevReport({
                       (hasAudio ? " · " + fmtDuration(r.durationSec) : "")}
                   </Text>
                   <View style={st.devAnsScore}>
-                    <Text style={[st.devAnsScoreNum, { color: theme.accentInk }]}>{fmtScore(r.overall10)}</Text>
+                    <Text style={[st.devAnsScoreNum, { color: theme.text }]}>{fmtScore(r.overall10)}</Text>
                     <Text style={[st.devAnsScoreMax, { color: dimColor }]}>/10</Text>
                   </View>
                 </View>
@@ -1356,15 +1358,15 @@ const st = StyleSheet.create({
   devScore: { fontFamily: "Geologica_900Black", fontSize: 96, lineHeight: 100, letterSpacing: -2.88 },
   devScoreMax: { fontFamily: "Geologica_700Bold", fontSize: 30, letterSpacing: -0.3 },
   devCard: { borderRadius: 22, borderWidth: 2, padding: 18 },
-  devTip: { fontFamily: "Geologica_700Bold", fontSize: 16, lineHeight: 19.2 },
+  devTip: { fontFamily: "Geologica_600SemiBold", fontSize: 16, lineHeight: 22 },
   devDivider: { height: 1, alignSelf: "stretch" },
   devNoteRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  devNoteNum: { minWidth: 16, fontFamily: "Geologica_800ExtraBold", fontSize: 15, lineHeight: 19 },
+  devNoteNum: { minWidth: 16, fontFamily: "Geologica_600SemiBold", fontSize: 15, lineHeight: 21 },
   devMetrics: { flexDirection: "row", flexWrap: "wrap", borderWidth: 2, borderRadius: 22, paddingHorizontal: 13, paddingVertical: 12, rowGap: 12 },
   devMetricItem: { flexBasis: "50%", flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4 },
   devMetricLabel: { width: 108, fontFamily: "Geologica_500Medium", fontSize: 12.5 },
   devMetricValue: { fontFamily: "Geologica_700Bold", fontSize: 14 },
-  devNote: { flex: 1, fontFamily: "Geologica_600SemiBold", fontSize: 15, lineHeight: 19 },
+  devNote: { flex: 1, fontFamily: "Geologica_500Medium", fontSize: 15, lineHeight: 21 },
   devAiNote: { fontFamily: "Geologica_400Regular", fontSize: 12.5, lineHeight: 17.5 },
   devRowHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 28 },
   devAnsScore: { flexDirection: "row", alignItems: "baseline", gap: 2 },

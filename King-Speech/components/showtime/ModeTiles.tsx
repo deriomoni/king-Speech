@@ -163,11 +163,13 @@ function MannersArt({ look }: { look: Look }) {
   );
 }
 
-// «My Studio» tile art: the quill, centred like the manners mark.
-function StudioArt({ mode }: { mode: Mode }) {
+// «My Studio» tile art: the quill in one flat ink, no gradient — the same
+// solid colour as the manners mark next to it.
+function StudioArt({ mode, color }: { mode: Mode; color: string }) {
+  const flat = { ...QUILL, light: [color, color, color], dark: [color, color, color] };
   return (
     <View pointerEvents="none" style={styles.markSlot}>
-      <SvgXml xml={themedSvg(QUILL, mode)} width={rs(ART_H * (58 / 53))} height={rs(ART_H)} />
+      <SvgXml xml={themedSvg(flat, mode)} width={rs(ART_H * (58 / 53))} height={rs(ART_H)} />
     </View>
   );
 }
@@ -206,7 +208,7 @@ export function ShowTimeModeTiles({
         sub={pickLang(lang, { ru: "Свои выступления", en: "Your own speeches", kk: "Өз сөздеріңіз" })}
         onPress={onStudio}
       >
-        <StudioArt mode={mode} />
+        <StudioArt mode={mode} color={look.mask} />
       </ModeTile>
     </View>
   );

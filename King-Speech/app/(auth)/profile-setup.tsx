@@ -12,13 +12,13 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutUp } from "react-native-reanimated";
 import { useLang, pickLang } from "@/context/LangContext";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth, type Gender } from "@/context/AuthContext";
 import OscarMascot from "@/components/OscarMascot";
 import { rs } from "@/lib/responsive";
 import { playUi } from "@/lib/uiSound";
 import { DONE, useOscarVoice } from "@/lib/oscarVoice";
 
-type Phase = "blank" | "hello" | "ask" | "name" | "greet" | "age";
+type Phase = "blank" | "hello" | "ask" | "name" | "gender" | "greet" | "age";
 type L = { ru: string; en: string; kk: string };
 
 const AGES: { id: string; label: L }[] = [
@@ -30,6 +30,13 @@ const AGES: { id: string; label: L }[] = [
   { id: "45-54", label: { ru: "45–54", en: "45–54", kk: "45–54" } },
   { id: "55-66", label: { ru: "55–66", en: "55–66", kk: "55–66" } },
   { id: "67plus", label: { ru: "67+", en: "67+", kk: "67+" } },
+];
+
+// How to address the player — Russian texts follow it (lib/gender).
+const GENDERS: { id: Gender; label: L }[] = [
+  { id: "female", label: { ru: "Женский", en: "Female", kk: "Әйел" } },
+  { id: "male", label: { ru: "Мужской", en: "Male", kk: "Ер" } },
+  { id: "unspecified", label: { ru: "Не указывать", en: "Prefer not to say", kk: "Көрсетпеймін" } },
 ];
 
 const BLANK_MS = 3000; // pure black first — then Oscar
@@ -49,6 +56,7 @@ export default function ProfileSetupScreen() {
   const [phase, setPhase] = useState<Phase>("blank");
   const [name, setName] = useState(user?.name ?? "");
   const [age, setAge] = useState<string | null>(null);
+  const [gender, setGender] = useState<Gender | null>(null);
 
   const topPad = Platform.OS === "web" ? 54 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
@@ -65,13 +73,18 @@ export default function ProfileSetupScreen() {
   const submitName = () => {
     if (!name.trim()) return;
     Keyboard.dismiss();
-    setPhase("greet");
+    setPhase("gender");
+  };
+
+  const pickGender = (g: Gender) => {
+    setGender(g);
+    setTimeout(() => setPhase("greet"), 300);
   };
 
   const pickAge = async (id: string) => {
     if (age) return;
     setAge(id);
-    await saveProfileDraft(name.trim(), id);
+    await saveProfileDraft(name.trim(), id, gender ?? "unspecified");
     setTimeout(() => router.push("/(auth)/survey"), 350);
   };
 
@@ -82,12 +95,17 @@ export default function ProfileSetupScreen() {
     }, []),
   );
 
-  // a mistap on the age? back to the name (it stays filled in)
+  // a mistap? the age goes back to the gender, the gender to the name
+  // (everything stays filled in)
   const backToName = useCallback(() => {
-    if (phase !== "age") return false;
+    if (phase !== "age" && phase !== "gender") return false;
     playUi("back");
-    setAge(null);
-    setPhase("name");
+    if (phase === "age") {
+      setAge(null);
+      setPhase("gender");
+    } else {
+      setPhase("name");
+    }
     return true;
   }, [phase]);
   useFocusEffect(
@@ -174,7 +192,38 @@ export default function ProfileSetupScreen() {
         </Animated.View>
       ) : null}
 
-      {phase === "age" ? (
+      {phase === "gender" ? (
+        <Animated.View key="gender" entering={FadeIn.duration(800)} exiting={FadeOutUp.duration(400)} style={s.block}>
+          <Text style={s.title}>{tr({ ru: "Как к тебе обращаться?", en: "How should we address you?", kk: "Саған қалай жүгінейік?" })}</Text>
+          <Text style={s.note}>
+            {tr({
+              ru: "Чтобы Оскар и тексты говорили с тобой правильно.",
+              en: "So Oscar and the texts speak to you the right way.",
+              kk: "Оскар мен мәтіндер саған дұрыс жүгінуі үшін.",
+            })}
+          </Text>
+          <View style={s.chips}>
+            {GENDERS.map((g, i) => {
+              const on = gender === g.id;
+              return (
+                <Animated.View key={g.id} entering={FadeInDown.delay(250 + i * 70).duration(500)}>
+                  <Pressable
+                    onPress={() => {
+                      playUi("tapSoft");
+                      pickGender(g.id);
+                    }}
+                    style={[s.chip, on && s.chipOn]}
+                  >
+                    <Text style={[s.chipTxt, on && s.chipTxtOn]}>{tr(g.label)}</Text>
+                  </Pressable>
+                </Animated.View>
+              );
+            })}
+          </View>
+        </Animated.View>
+      ) : null}
+
+      {phase === "age" || phase === "gender" ? (
         <Animated.View key="age-back" entering={FadeIn.duration(600)} exiting={FadeOut.duration(250)} style={[s.back, { top: topPad + rs(12) }]}>
           <Pressable onPress={backToName} hitSlop={12} accessibilityLabel={tr({ ru: "Назад", en: "Back", kk: "Артқа" })}>
             <Ionicons name="chevron-back" size={rs(26)} color="#FFFFFF" />

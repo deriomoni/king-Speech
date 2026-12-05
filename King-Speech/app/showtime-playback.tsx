@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { appAlert } from "@/lib/appAlert";
+import { ageGroupParam } from "@/lib/audience";
+import { playerGender } from "@/lib/gender";
 import {
   View,
   Text,
@@ -26,7 +28,7 @@ import { Ionicons } from "@expo/vector-icons";
 import NextChevron from "@/components/NextChevron";
 import * as Haptics from "@/lib/haptics";
 import { SvgXml } from "react-native-svg";
-import { useGame, getRankForSection } from "@/context/GameContext";
+import { useGame, getRankForSection, coinsForScore } from "@/context/GameContext";
 import { useLang, pickLang } from "@/context/LangContext";
 import { useTheme } from "@/context/ThemeContext";
 import { getApiUrl } from "@/lib/query-client";
@@ -37,6 +39,8 @@ import SpeechAnalyzingLoader from "@/components/SpeechAnalyzingLoader";
 import StageGlassDialog from "@/components/showtime/StageGlassDialog";
 import LevelCompleteModal from "@/components/LevelCompleteModal";
 import OscarMascot from "@/components/OscarMascot";
+import CoinIcon from "@/components/CoinIcon";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRoyalAccess } from "@/lib/subscription";
 import { showtimeHeadline } from "@/constants/showtimeHeadlines";
 import { aspectsFromMetrics5 } from "@/components/ScoreFlower";
@@ -181,6 +185,9 @@ const ap = StyleSheet.create({
   time: { fontFamily: "Geologica_700Bold", fontSize: 12 },
 });
 
+/** Per-text run counter + last coin reward for the Show Time coin ladder. */
+const RUNS_KEY = "@kingspeech_showtime_runs_v1";
+
 // ── AI ANALYSIS ───────────────────────────────────────────────────────────────
 interface AnalysisResult {
   stars: number;
@@ -300,7 +307,7 @@ export default function ShowtimePlaybackScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
-  const { completeTask, getLevelById, addShowTimeRecording, recordMetricScores, logActivity, claimLevelReward } = useGame();
+  const { completeTask, getLevelById, addShowTimeRecording, recordMetricScores, logActivity, claimLevelReward, addCoins } = useGame();
   // First clear of a Path Show Time level → trophy + coins, then move on.
   const [victory, setVictory] = useState<{ coins: number; score: number; dur: number } | null>(null);
   // Length of the take, read from the file — the trophy screen falls back to
@@ -329,6 +336,28 @@ export default function ShowtimePlaybackScreen() {
   const levelId = levelIdParam ?? "showtime";
   // A My Studio draft read on the stage: no Path progress, can be published.
   const isAuthorRun = modeParam === "author";
+  // How many times this text was already completed, and the last reward.
+  const runKey = isAuthorRun
+    ? `author:${draftIdParam || title || ""}`
+    : modeParam === "trainer"
+      ? `trainer:${levelIdParam || title || ""}`
+      : `path:${levelIdParam || ""}`;
+  const [runInfo, setRunInfo] = React.useState<{ runs: number; last: number } | null>(null);
+  React.useEffect(() => {
+    AsyncStorage.getItem(RUNS_KEY)
+      .then((raw) => {
+        const all = raw ? JSON.parse(raw) : {};
+        const rec = all[runKey];
+        if (rec) return setRunInfo({ runs: rec.runs ?? 0, last: rec.last ?? 0 });
+        // Path levels finished before this ladder existed count as one clear.
+        // The trainer / own texts keep their own count and never look at the
+        // Path's progress (they only share the coin wallet).
+        const lv = runKey.startsWith("path:") && levelIdParam ? getLevelById(levelIdParam) : undefined;
+        setRunInfo({ runs: lv?.completed ? 1 : 0, last: 0 });
+      })
+      .catch(() => setRunInfo({ runs: 0, last: 0 }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runKey]);
   const isTrainer = modeParam === "trainer" || isAuthorRun;
   const { hasRoyal } = useRoyalAccess();
   const [paywallOpen, setPaywallOpen] = useState(false);
@@ -443,7 +472,7 @@ export default function ShowtimePlaybackScreen() {
       const res = await fetch(apiUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ audioBase64, title, moduleNumber, scriptText: scriptTextParam ?? "", lang }),
+        body: JSON.stringify({ audioBase64, title, moduleNumber, scriptText: scriptTextParam ?? "", lang, ageGroup: ageGroupParam(), gender: playerGender() }),
       });
       const data = await res.json();
       if (typeof data.stars === "number") {
@@ -522,15 +551,28 @@ export default function ShowtimePlaybackScreen() {
     // completeTask; any other run (trainer, own text, topics) is Show Time.
     if (!isDemo && (isTrainer || !getLevelById(levelId))) logActivity("other");
 
-    let firstClear: { coins: number; score: number; dur: number } | null = null;
+    // Coins for this run (ladder above). Path first clear goes through
+    // claimLevelReward so the level is marked as rewarded too.
+    if (!isDemo && runPlan) {
+      const sc = analysisResult ? summarize(analysisResult).overall10 : 7;
+      let paid = 0;
+      if (runPlan.pays) {
+        const amount = coinsForScore(sc, runPlan.max);
+        if (runPlan.isPath && runPlan.runs === 0) paid = claimLevelReward(levelId, sc) || amount;
+        else { addCoins(amount); paid = amount; }
+      }
+      AsyncStorage.getItem(RUNS_KEY)
+        .then((raw) => {
+          const all = raw ? JSON.parse(raw) : {};
+          all[runKey] = { runs: runPlan.runs + 1, last: runPlan.pays ? paid : runInfo?.last ?? 0 };
+          return AsyncStorage.setItem(RUNS_KEY, JSON.stringify(all));
+        })
+        .catch(() => {});
+    }
     if (!isTrainer && !isDemo) {
       // The level's score is the one shown on this screen.
       const shown = analysisResult ? summarize(analysisResult).overall10 : null;
       const score = shown ?? analysisResult?.score ?? 7;
-      const before = getLevelById(levelId);
-      if (before && !before.completed) {
-        firstClear = { coins: claimLevelReward(levelId, score), score, dur: analysisResult?.durationSec || recDurRef.current || 0 };
-      }
       completeTask(levelId as any, 1, score);
       completeTask(levelId as any, 2, score);
       completeTask(levelId as any, 3, score);
@@ -615,7 +657,26 @@ export default function ShowtimePlaybackScreen() {
   const contentStyle = useAnimatedStyle(() => ({ opacity: contentOpacity.value, transform: [{ translateY: contentY.value }] }));
 
   const sum = analysisResult && !isSilent ? summarize(analysisResult) : null;
-  const verdict = sum ? (sum.finalStars === 3 ? t("excellent") : sum.finalStars === 2 ? t("good") : t("keepGoing")) : "";
+  // Coins from the score calculator — paid only on the first clear of a Path
+  // level (see proceed()), so replays / trainer / own texts show 0.
+  // Coin ladder per run (see RUNS_KEY): Path — 1st clear up to 20, 2nd up to
+  // 10; trainer / own text — up to 10 for the first two runs; from the 3rd
+  // run on the screen shows the last reward but pays nothing.
+  const runPlan = React.useMemo(() => {
+    if (!runInfo) return null;
+    const isPath = !isTrainer && !!getLevelById(levelId);
+    const runs = runInfo.runs;
+    const max = isPath && runs === 0 ? 20 : runs < 2 ? 10 : 0;
+    return { isPath, runs, max, pays: max > 0 };
+  }, [runInfo, isTrainer, levelId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const earnedCoins = !sum
+    ? 0
+    : isDemo
+      ? coinsForScore(sum.overall10, 20)
+      : runPlan?.pays
+        ? coinsForScore(sum.overall10, runPlan.max)
+        : runInfo?.last ?? 0;
+  const rewardEligible = isDemo || !!runPlan?.pays;
   // Oscar + headline at the top: follows the score, a fresh line each time.
   const headlineSeed = React.useMemo(() => Math.random(), [analysisResult]);
   const headline = analysisResult ? showtimeHeadline(sum ? sum.overall10 : null, isSilent, headlineSeed) : null;
@@ -657,15 +718,33 @@ export default function ShowtimePlaybackScreen() {
           {/* Overall score + verdict */}
           {sum ? (
             <Animated.View entering={FadeInUp.delay(100).duration(500)} style={pb.scoreBlock}>
-              <Text style={[pb.label, { color: labelColor, marginBottom: 10 }]}>{pickLang(lang, { ru: "ОЦЕНКА", en: "SCORE", kk: "БАҒА" })}</Text>
-              <Animated.View entering={ZoomIn.delay(250).duration(400)} style={pb.scoreRow}>
-                <Text style={[pb.scoreNum, { color: theme.accentInk }]}>{sum.overall10.toFixed(1)}</Text>
-                <Text style={[pb.scoreMax, { color: dimColor }]}>/10</Text>
-              </Animated.View>
+              {/* Two-cell tab: score | coins earned (calculator: coinsForLevel) */}
+              <View style={[pb.statTab, cardStyle]}>
+                <Animated.View entering={ZoomIn.delay(250).duration(400)} style={pb.statCell}>
+                  <Text style={[pb.label, { color: labelColor }]}>{pickLang(lang, { ru: "ОЦЕНКА", en: "SCORE", kk: "БАҒА" })}</Text>
+                  <View style={pb.scoreRow}>
+                    <Text style={[pb.scoreNum, { color: theme.text }]}>{sum.overall10.toFixed(1)}</Text>
+                    <Text style={[pb.scoreMax, { color: dimColor }]}>/10</Text>
+                  </View>
+                </Animated.View>
+                <View style={[pb.statDivider, { backgroundColor: dividerColor }]} />
+                <Animated.View entering={ZoomIn.delay(400).duration(400)} style={pb.statCell}>
+                  <Text style={[pb.label, { color: labelColor }]}>{pickLang(lang, { ru: "МОНЕТЫ", en: "COINS", kk: "МОНЕТАЛАР" })}</Text>
+                  <View style={pb.scoreRow}>
+                    <Text style={[pb.scoreNum, { color: theme.text }]}>{rewardEligible ? "+" : ""}{earnedCoins}</Text>
+                    <CoinIcon size={rs(30)} color={theme.text} />
+                  </View>
+                  {runInfo && !rewardEligible ? (
+                    <Text style={[pb.statNote, { color: dimColor }]}>
+                      {pickLang(lang, { ru: "прошлая награда · не начисляется", en: "last reward · not paid again", kk: "соңғы сыйлық · қайта берілмейді" })}
+                    </Text>
+                  ) : null}
+                </Animated.View>
+              </View>
               {/* Without the per-aspect breakdown the stars carry the tier
                   (Figma 209:2485). */}
               {!metrics ? (
-                <View style={pb.starsRow}>
+                <View style={[pb.starsRow, { marginTop: rs(14) }]}>
                   {[1, 2, 3].map((n) => (
                     <Animated.View key={n} entering={ZoomIn.delay(300 + n * 150).duration(300)}>
                       <RoundStar
@@ -678,19 +757,13 @@ export default function ShowtimePlaybackScreen() {
                   ))}
                 </View>
               ) : null}
-              <View style={pb.verdictRow}>
-                <Text style={[pb.verdict, { color: theme.text }]}>{verdict}</Text>
-                <View style={[pb.xpPill, { backgroundColor: isDark ? "rgba(255,216,87,0.14)" : "rgba(255,216,87,0.35)" }]}>
-                  <Text style={[pb.xpText, { color: theme.accentInk }]}>+{sum.xp} XP</Text>
-                </View>
-              </View>
             </Animated.View>
           ) : null}
 
           {/* Didn't read the text → not counted */}
           {isSilent ? (
             <Animated.View entering={FadeInUp.delay(100).duration(500)} style={[pb.card, cardStyle, { marginTop: rs(28), gap: rs(12) }]}>
-              <Text style={[pb.label, { color: theme.accentInk }]}>{t("notCounted").toUpperCase()}</Text>
+              <Text style={[pb.label, { color: labelColor }]}>{t("notCounted").toUpperCase()}</Text>
               <Text style={[pb.tip, { color: theme.text }]}>
                 {pickLang(lang, {
                   ru: "Кажется, ты не читал текст вслух. Прочитай его и пройди уровень снова.",
@@ -704,7 +777,7 @@ export default function ShowtimePlaybackScreen() {
           {/* Coaching tip — surfaced from /api/analyze-speech.tip */}
           {sum && tip ? (
             <Animated.View entering={FadeIn.delay(600).duration(400)} style={[pb.card, cardStyle, { marginTop: rs(28), gap: rs(16) }]}>
-              <Text style={[pb.label, { color: theme.accentInk }]}>{pickLang(lang, { ru: "СОВЕТ", en: "TIP", kk: "КЕҢЕС" })}</Text>
+              <Text style={[pb.label, { color: labelColor }]}>{pickLang(lang, { ru: "СОВЕТ", en: "TIP", kk: "КЕҢЕС" })}</Text>
               <Text style={[pb.tip, { color: theme.text }]}>{tip}</Text>
             </Animated.View>
           ) : null}
@@ -725,7 +798,7 @@ export default function ShowtimePlaybackScreen() {
                   <View style={{ gap: rs(10) }}>
                     {improve.map((e, k) => (
                       <View key={k} style={pb.noteRow}>
-                        <Text style={[pb.noteNum, { color: theme.accentInk }]}>{k + 1}.</Text>
+                        <Text style={[pb.noteNum, { color: labelColor }]}>{k + 1}.</Text>
                         <Text style={[pb.fbNote, { color: theme.text }]}>{e}</Text>
                       </View>
                     ))}
@@ -738,11 +811,11 @@ export default function ShowtimePlaybackScreen() {
           {/* Before the result: what to listen for while it's being analysed. */}
           {!analysisResult && !showOscar ? (
             <View style={[pb.card, cardStyle, { marginTop: rs(28), gap: rs(10) }]}>
-              <Text style={[pb.label, { color: theme.accentInk }]}>{t("whatToEvaluate").toUpperCase()}</Text>
+              <Text style={[pb.label, { color: labelColor }]}>{t("whatToEvaluate").toUpperCase()}</Text>
               {[t("evalQ1"), t("evalQ2"), t("evalQ3"), t("evalQ4"), t("evalQ5")].map((q, i) => (
                 <Animated.View key={i} entering={FadeInDown.delay(600 + i * 80).duration(350)} style={pb.evalRow}>
-                  <Text style={[pb.evalNum, { color: theme.accentInk }]}>{i + 1}</Text>
-                  <Text style={[pb.evalText, { color: isDark ? "rgba(240,238,233,0.75)" : theme.textSecondary }]}>{q}</Text>
+                  <Text style={[pb.evalNum, { color: labelColor }]}>{i + 1}</Text>
+                  <Text style={[pb.evalText, { color: theme.text }]}>{q}</Text>
                 </Animated.View>
               ))}
             </View>
@@ -765,7 +838,7 @@ export default function ShowtimePlaybackScreen() {
               <Text style={[pb.label, { color: labelColor }]}>{pickLang(lang, { ru: "ТЕМА", en: "TOPIC", kk: "ТАҚЫРЫП" })}</Text>
               {sum ? (
                 <View style={pb.ansScore}>
-                  <Text style={[pb.ansScoreNum, { color: theme.accentInk }]}>{sum.overall10.toFixed(1)}</Text>
+                  <Text style={[pb.ansScoreNum, { color: theme.text }]}>{sum.overall10.toFixed(1)}</Text>
                   <Text style={[pb.ansScoreMax, { color: dimColor }]}>/10</Text>
                 </View>
               ) : null}
@@ -949,24 +1022,28 @@ const pb = StyleSheet.create({
   heroTitle: { textAlign: "center", marginTop: rs(6) },
   label: { fontFamily: "Geologica_600SemiBold", fontSize: 12, letterSpacing: 0.6 },
   scoreBlock: { marginTop: 28, gap: 4 },
+  statTab: { flexDirection: "row", borderRadius: 24, borderWidth: 1.5, paddingVertical: 18 },
+  statCell: { flex: 1, paddingHorizontal: 18, gap: 6 },
+  statDivider: { width: 1.5, marginVertical: 2 },
+  statNote: { fontFamily: "Geologica_500Medium", fontSize: 11 },
   feedback: { fontFamily: "Geologica_500Medium", fontSize: 15, lineHeight: 21 },
   fbDivider: { height: 1.5, borderRadius: 1 },
   noteRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  noteNum: { minWidth: 16, fontFamily: "Geologica_800ExtraBold", fontSize: 15, lineHeight: 19 },
-  fbNote: { flex: 1, fontFamily: "Geologica_600SemiBold", fontSize: 15, lineHeight: 19 },
-  scoreRow: { flexDirection: "row", alignItems: "baseline", gap: 6 },
-  scoreNum: { fontFamily: "Geologica_900Black", fontSize: 96, lineHeight: 104, letterSpacing: -2.88 },
-  scoreMax: { fontFamily: "Geologica_700Bold", fontSize: 30, letterSpacing: -0.3 },
+  noteNum: { minWidth: 16, fontFamily: "Geologica_600SemiBold", fontSize: 15, lineHeight: 21 },
+  fbNote: { flex: 1, fontFamily: "Geologica_500Medium", fontSize: 15, lineHeight: 21 },
+  scoreRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  scoreNum: { fontFamily: "Geologica_900Black", fontSize: 46, lineHeight: 52, letterSpacing: -1.2 },
+  scoreMax: { fontFamily: "Geologica_700Bold", fontSize: 18, letterSpacing: -0.2 },
   starsRow: { flexDirection: "row", gap: 8 },
   verdictRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 10 },
   verdict: { fontFamily: "Geologica_800ExtraBold", fontSize: 17 },
   xpPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 32 },
   xpText: { fontFamily: "Geologica_700Bold", fontSize: 13, letterSpacing: 0.65 },
   card: { borderRadius: 22, borderWidth: 2, padding: 20 },
-  tip: { fontFamily: "Geologica_700Bold", fontSize: 16, lineHeight: 19.2 },
+  tip: { fontFamily: "Geologica_600SemiBold", fontSize: 16, lineHeight: 22 },
   evalRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
-  evalNum: { fontFamily: "Geologica_800ExtraBold", fontSize: 14, width: 14, lineHeight: 20 },
-  evalText: { flex: 1, fontFamily: "Geologica_400Regular", fontSize: 14, lineHeight: 20 },
+  evalNum: { fontFamily: "Geologica_600SemiBold", fontSize: 14, width: 14, lineHeight: 20 },
+  evalText: { flex: 1, fontFamily: "Geologica_500Medium", fontSize: 14, lineHeight: 20 },
   cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   ansScore: { flexDirection: "row", alignItems: "baseline", gap: 2 },
   ansScoreNum: { fontFamily: "Geologica_900Black", fontSize: 22, letterSpacing: -0.11 },

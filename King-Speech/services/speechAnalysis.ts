@@ -1,6 +1,8 @@
 import { pickLang, type Lang } from "@/context/LangContext";
 import { fetch } from "expo/fetch";
 import { getApiUrl } from "@/lib/query-client";
+import { ageGroupParam, kidLift10 } from "@/lib/audience";
+import { playerGender } from "@/lib/gender";
 
 // Honest, deterministic speech analyzer.
 // No Math.random() — every score is derived from real signals:
@@ -288,7 +290,7 @@ async function fetchInterviewAnalysis(transcript: string, lang: Lang): Promise<I
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ transcript, lang }),
+      body: JSON.stringify({ transcript, lang, ageGroup: ageGroupParam(), gender: playerGender() }),
     });
     if (!res.ok) return null;
     const data = (await res.json()) as Partial<InterviewExtras>;
@@ -342,12 +344,13 @@ export async function analyzeSpeech(params: AnalyzeSpeechParams): Promise<Speech
   const isInterview = baseType === "interview";
 
   const fillerCount = countFillers(transcript, lang);
-  const clarity = scoreClarity(transcript, fillerCount);
+  // Under-14s are graded on a kinder scale (lib/audience kidLift10).
+  const clarity = kidLift10(scoreClarity(transcript, fillerCount));
   const tm = scoreTextMatch(transcript, originalText);
-  const textMatch = tm.score;
+  const textMatch = kidLift10(tm.score);
   const textMatchRatio = tm.ratio;
-  const volume = scoreVolume(audioDurationSeconds, audioRms);
-  const confidence = scoreConfidence(fillerCount, audioDurationSeconds);
+  const volume = kidLift10(scoreVolume(audioDurationSeconds, audioRms));
+  const confidence = kidLift10(scoreConfidence(fillerCount, audioDurationSeconds));
 
   let overall: number;
   let logic = 0;
@@ -504,15 +507,21 @@ export async function analyzeSpeechPro(params: {
   moduleNumber?: number;
   lang?: Lang;
   durationSeconds?: number;
+  /** Reading levels: the original text, so the server can measure accuracy. */
+  scriptText?: string;
+  /** "reading" — accuracy is an extra parameter, expressiveness + volume lead. */
+  mode?: "reading";
+  /** Speech-to-text language when it differs from the UI language. */
+  sttLang?: Lang;
 }): Promise<SpeechAnalysis | null> {
-  const { audioBase64, title, moduleNumber, lang = "ru", durationSeconds } = params;
+  const { audioBase64, title, moduleNumber, lang = "ru", durationSeconds, scriptText, mode, sttLang } = params;
   if (!audioBase64 || audioBase64.length < 100) return null;
   try {
     const url = new URL("/api/analyze-speech", getApiUrl()).toString();
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ audioBase64, title, moduleNumber, durationSeconds, lang }),
+      body: JSON.stringify({ audioBase64, title, moduleNumber, durationSeconds, lang, scriptText, mode, sttLang, ageGroup: ageGroupParam(), gender: playerGender() }),
     });
     if (!res.ok) return null;
     const data: any = await res.json();
@@ -526,8 +535,19 @@ export async function analyzeSpeechPro(params: {
     const tempo = to10(m.tempo);
     const expressiveness = to10(m.expressiveness);
     const pauses = to10(m.pauses);
+    const textMatch =
+      typeof data.textMatch === "number" && Number.isFinite(data.textMatch) ? Math.max(0, Math.min(1, data.textMatch)) : null;
+    // Reading: expressiveness and volume weigh most, text accuracy is the extra
+    // parameter, the rest of the delivery shares what's left.
+    const rest = (clarity + confidence + tempo + pauses) / 4;
     const overall = round1(
-      clamp01to10((clarity + confidence + volume + tempo + expressiveness + pauses) / 6),
+      clamp01to10(
+        mode === "reading"
+          ? textMatch != null
+            ? expressiveness * 0.3 + volume * 0.3 + textMatch * 10 * 0.2 + rest * 0.2
+            : expressiveness * 0.375 + volume * 0.375 + rest * 0.25
+          : (clarity + confidence + volume + tempo + expressiveness + pauses) / 6,
+      ),
     );
 
     const transcript = typeof data.transcript === "string" ? data.transcript : "";
@@ -550,7 +570,7 @@ export async function analyzeSpeechPro(params: {
       tip,
       transcript,
       fillerCount,
-      textMatchRatio: null,
+      textMatchRatio: textMatch,
     };
   } catch {
     return null;

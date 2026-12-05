@@ -133,7 +133,7 @@ export default function CheatSheetScreen() {
           // Figma 12:202 / 12:203 — arc = getready/wheel-arc, gold dot,
           // gold "Начать" pill with the ctaStroke border.
           arcColor={isDark ? "rgba(240,238,233,0.16)" : "rgba(38,38,40,0.14)"}
-          markerColor={theme.accent}
+          markerColor={theme.text}
           startStyle={{ bg: theme.accent, border: theme.ctaStroke, ink: theme.accentText }}
           onStart={(route) => {
             haptic();
