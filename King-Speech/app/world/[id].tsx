@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useEffect, useRef, useState } from "react";
 import { appAlert } from "@/lib/appAlert";
+import StageGlassDialog, { DialogInput } from "@/components/showtime/StageGlassDialog";
 import {
   View,
   Text,
@@ -618,101 +619,30 @@ function RenameModal({
     onSubmit(text);
   }, [text, onSubmit]);
 
+  // The app's one dialog card with a text field.
   return (
-    <Modal
+    <StageGlassDialog
       visible={visible}
-      animationType="fade"
-      transparent
+      title={pickLang(lang, { ru: "Переименовать запись", en: "Rename recording", kk: "Жазбаның атын өзгерту" })}
+      message={pickLang(lang, { ru: "Оставь пустым, чтобы вернуть автоназвание.", en: "Leave empty to restore the auto label.", kk: "Автоатауды қайтару үшін бос қалдырыңыз." })}
       onRequestClose={onCancel}
+      buttons={[
+        { label: pickLang(lang, { ru: "Отмена", en: "Cancel", kk: "Болдырмау" }), onPress: onCancel, variant: "secondary" },
+        { label: pickLang(lang, { ru: "Сохранить", en: "Save", kk: "Сақтау" }), onPress: submit, variant: "primary" },
+      ]}
     >
-      <Pressable style={detailStyles.sheetBackdrop} onPress={onCancel}>
-        <Pressable
-          onPress={(e) => e.stopPropagation()}
-          style={[
-            detailStyles.renameCard,
-            { backgroundColor: theme.cardBg, borderColor: theme.borderColor },
-          ]}
-          testID="recording-rename-sheet"
-        >
-          <Text
-            style={[
-              detailStyles.sheetTitle,
-              { color: theme.textPrimary, fontFamily: theme.fontFamilyTitle, marginTop: 0 },
-            ]}
-          >
-            {pickLang(lang, { ru: "Переименовать запись", en: "Rename recording", kk: "Жазбаның атын өзгерту" })}
-          </Text>
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            placeholder={initial}
-            placeholderTextColor={theme.textMuted}
-            autoFocus
-            selectTextOnFocus
-            maxLength={60}
-            returnKeyType="done"
-            onSubmitEditing={submit}
-            style={[
-              detailStyles.renameInput,
-              {
-                color: theme.textPrimary,
-                borderColor: theme.borderColor,
-                fontFamily: theme.fontFamily,
-              },
-            ]}
-            testID="recording-rename-input"
-          />
-          <Text
-            style={[
-              detailStyles.renameHint,
-              { color: theme.textMuted, fontFamily: theme.fontFamily },
-            ]}
-          >
-            {pickLang(lang, { ru: "Оставь пустым, чтобы вернуть автоназвание.", en: "Leave empty to restore the auto label.", kk: "Автоатауды қайтару үшін бос қалдырыңыз." })}
-          </Text>
-          <View style={detailStyles.renameButtons}>
-            <Pressable
-              onPress={onCancel}
-              style={({ pressed }) => [
-                detailStyles.renameBtn,
-                { backgroundColor: theme.borderColor + "24", opacity: pressed ? 0.8 : 1 },
-              ]}
-              testID="recording-rename-cancel"
-            >
-              <Text
-                style={[
-                  detailStyles.renameBtnText,
-                  { color: theme.textSecondary, fontFamily: theme.fontFamily },
-                ]}
-              >
-                {pickLang(lang, { ru: "Отмена", en: "Cancel", kk: "Болдырмау" })}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={submit}
-              style={({ pressed }) => [
-                detailStyles.renameBtn,
-                {
-                  backgroundColor: theme.accent,
-                  borderColor: theme.accent,
-                  opacity: pressed ? 0.85 : 1,
-                },
-              ]}
-              testID="recording-rename-save"
-            >
-              <Text
-                style={[
-                  detailStyles.renameBtnText,
-                  { color: "#fff", fontFamily: "Geologica_600SemiBold" },
-                ]}
-              >
-                {pickLang(lang, { ru: "Сохранить", en: "Save", kk: "Сақтау" })}
-              </Text>
-            </Pressable>
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+      <DialogInput
+        value={text}
+        onChangeText={setText}
+        placeholder={initial}
+        autoFocus
+        selectTextOnFocus
+        maxLength={60}
+        returnKeyType="done"
+        onSubmitEditing={submit}
+        testID="recording-rename-input"
+      />
+    </StageGlassDialog>
   );
 }
 

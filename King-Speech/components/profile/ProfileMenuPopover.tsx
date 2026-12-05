@@ -8,6 +8,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { BlurView } from "expo-blur";
+import { dialogColors } from "@/components/showtime/StageGlassDialog";
 import { LinearGradient } from "expo-linear-gradient";
 import { SvgXml } from "react-native-svg";
 import type { Theme } from "@/context/ThemeContext";
@@ -120,7 +121,8 @@ export default function ProfileMenuPopover({
         style={[
           styles.popover,
           {
-            borderColor: isDark ? "rgba(240,238,233,0.4)" : "rgba(255,255,255,0.9)",
+            // Solid surface of the app's one dialog card — no glass rim.
+            backgroundColor: dialogColors(isDark).card,
           },
         ]}
       >
@@ -135,14 +137,14 @@ export default function ProfileMenuPopover({
         <View
           style={[
             StyleSheet.absoluteFill,
-            { backgroundColor: isDark ? "rgba(55,55,56,0.78)" : "rgba(250,249,246,0.82)" },
+            { backgroundColor: dialogColors(isDark).card },
           ]}
         />
         <LinearGradient
           colors={
             isDark
-              ? ["rgba(240,238,233,0.12)", "rgba(240,238,233,0)"]
-              : ["rgba(255,255,255,0.6)", "rgba(255,255,255,0)"]
+              ? ["rgba(240,238,233,0)", "rgba(240,238,233,0)"]
+              : ["rgba(255,255,255,0)", "rgba(255,255,255,0)"]
           }
           locations={[0, 0.6]}
           style={StyleSheet.absoluteFill}
@@ -220,7 +222,6 @@ const styles = StyleSheet.create({
   barV: { position: "absolute", width: 2.4, height: 16, borderRadius: 1.2 },
   popover: {
     borderRadius: 22,
-    borderWidth: 4,
     overflow: "hidden",
   },
   glass: {
@@ -229,7 +230,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    borderRadius: 18,
+    borderRadius: 22,
     overflow: "hidden",
   },
   popoverShadow: {

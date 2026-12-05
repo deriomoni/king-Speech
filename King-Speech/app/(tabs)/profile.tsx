@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { appAlert } from "@/lib/appAlert";
+import NameEditDialog from "@/components/account/NameEditDialog";
+import { dialogColors } from "@/components/showtime/StageGlassDialog";
 import {
   View,
   Text,
@@ -138,7 +140,7 @@ function Stat({
 }
 
 export default function ProfileScreen() {
-  const { theme } = useTheme();
+  const { theme, themeMode } = useTheme();
   const { t, lang } = useLang();
   const insets = useSafeAreaInsets();
   const { levels, coins, activityLog, currentRank } = useGame();
@@ -322,8 +324,8 @@ export default function ProfileScreen() {
     else AsyncStorage.removeItem(PROFILE_COVER_KEY).catch(() => {});
   };
 
-  const handleSaveName = async () => {
-    const trimmed = draftName.trim();
+  const handleSaveName = async (value: string) => {
+    const trimmed = value.trim();
     setNameEditOpen(false);
     if (!trimmed || trimmed === name) return;
     try {
@@ -589,56 +591,14 @@ export default function ProfileScreen() {
         onClosed={onMenuClosed}
       />
 
-      {/* Name editor */}
-      <Modal
+      {/* Name editor — the app's one dialog card */}
+      <NameEditDialog
         visible={nameEditOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setNameEditOpen(false)}
-      >
-        <Pressable style={styles.nameBackdrop} onPress={() => setNameEditOpen(false)}>
-          <Pressable
-            style={[
-              styles.nameSheet,
-              { backgroundColor: theme.card, borderColor: strokeShape(theme) },
-            ]}
-            onPress={(e) => e.stopPropagation()}
-          >
-            <Text style={[styles.sheetTitle, { color: theme.text }]}>
-              {pickLang(lang, { ru: "Изменить имя профиля", en: "Change profile name", kk: "Профиль атын өзгерту" })}
-            </Text>
-            <TextInput
-              value={draftName}
-              onChangeText={setDraftName}
-              placeholder={pickLang(lang, { ru: "Ваше имя", en: "Your name", kk: "Атыңыз" })}
-              placeholderTextColor={theme.textMuted}
-              style={[
-                styles.nameInput,
-                {
-                  color: theme.text,
-                  borderColor: theme.inputBorder,
-                  backgroundColor: theme.bg,
-                },
-              ]}
-              autoFocus
-              maxLength={40}
-              returnKeyType="done"
-              onSubmitEditing={handleSaveName}
-            />
-            <Pressable
-              onPress={handleSaveName}
-              style={[
-                styles.nameSaveBtn,
-                { backgroundColor: theme.accent, borderColor: theme.ctaStroke },
-              ]}
-            >
-              <Text style={[styles.nameSaveTxt, { color: theme.accentText }]}>
-                {pickLang(lang, { ru: "Сохранить", en: "Save", kk: "Сақтау" })}
-              </Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
+        initial={draftName}
+        title={pickLang(lang, { ru: "Изменить имя профиля", en: "Change profile name", kk: "Профиль атын өзгерту" })}
+        onCancel={() => setNameEditOpen(false)}
+        onSave={(v) => void handleSaveName(v)}
+      />
 
       {/* Plate background catalogue — 7 ornaments + the plain plate. */}
       <Modal
@@ -651,7 +611,7 @@ export default function ProfileScreen() {
           <Pressable
             style={[
               styles.nameSheet,
-              { backgroundColor: theme.card, borderColor: strokeShape(theme) },
+              { backgroundColor: dialogColors(themeMode === "dark").card },
             ]}
             onPress={(e) => e.stopPropagation()}
           >
@@ -822,8 +782,7 @@ const styles = StyleSheet.create({
   nameSheet: {
     width: "100%",
     maxWidth: 420,
-    borderRadius: 22,
-    borderWidth: 2,
+    borderRadius: 26,
     padding: 20,
     gap: 14,
   },

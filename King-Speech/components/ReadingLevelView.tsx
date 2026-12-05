@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { dialogColors } from "@/components/showtime/StageGlassDialog";
 import {
   View,
   Text,
@@ -673,7 +674,8 @@ export default function ReadingLevelView({
           onPress={() => setShowInfo(false)}
         >
           <Pressable onPress={() => {}} style={st.infoPress}>
-            <ReadingGlassCard isDark={dark} style={st.infoCard}>
+            {/* Same solid surface as the app's one dialog card */}
+            <View style={[st.infoCard, { backgroundColor: dialogColors(dark).card }]}>
               <Pressable
                 onPress={() => setShowInfo(false)}
                 hitSlop={12}
@@ -703,7 +705,7 @@ export default function ReadingLevelView({
               {about ? (
                 <Text style={[st.infoText, { color: infoBody }]}>{about}</Text>
               ) : null}
-            </ReadingGlassCard>
+            </View>
           </Pressable>
         </Pressable>
       </Modal>
@@ -783,7 +785,7 @@ const st = StyleSheet.create({
     paddingHorizontal: 28,
   },
   infoPress: { width: "100%", maxWidth: 346, alignItems: "center" },
-  infoCard: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 26 },
+  infoCard: { borderRadius: 26, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 26 },
   infoClose: { position: "absolute", top: 12, right: 12, padding: 4, zIndex: 2 },
   infoAuthor: { fontFamily: "Geologica_700Bold", fontSize: 28, letterSpacing: -0.28, paddingRight: 12 },
   infoLife: { fontFamily: "Geologica_700Bold", fontSize: 13, marginTop: 2 },

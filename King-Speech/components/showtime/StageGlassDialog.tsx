@@ -1,8 +1,34 @@
 import React from "react";
-import { View, Text, StyleSheet, Pressable, Modal, ViewStyle } from "react-native";
+import { View, Text, StyleSheet, Pressable, Modal, ViewStyle, TextInput, Platform, type TextInputProps } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useTheme } from "@/context/ThemeContext";
 import { rs } from "@/lib/responsive";
+
+/** Colours of the one dialog card — reuse them for any pop-up surface. */
+export function dialogColors(isDark: boolean) {
+  return {
+    card: isDark ? "#212123" : "#FFFFFF",
+    msg: isDark ? "rgba(240,238,233,0.6)" : "rgba(38,38,40,0.55)",
+    secondary: isDark ? "#3A3A3C" : "#EFEFEF",
+    primary: isDark ? "#F0EEE9" : "#262628",
+    primaryInk: isDark ? "#141416" : "#FFFFFF",
+    danger: "#E5483B",
+    field: isDark ? "#2C2C2E" : "#F4F4F4",
+  };
+}
+
+/** Text field for dialogs that ask for a value (rename, name, …). */
+export function DialogInput(props: TextInputProps) {
+  const { theme, themeMode } = useTheme();
+  const c = dialogColors(themeMode === "dark");
+  return (
+    <TextInput
+      placeholderTextColor={c.msg}
+      {...props}
+      style={[styles.input, { backgroundColor: c.field, color: theme.text }, props.style]}
+    />
+  );
+}
 
 /**
  * The app's one dialog card (Show Time pop-ups, AppDialog, appAlert): a solid
@@ -34,6 +60,7 @@ export default function StageGlassDialog({
   placement = "center",
   overlay = 0.78,
   children,
+  align = "center",
 }: {
   visible: boolean;
   title: string;
@@ -50,17 +77,19 @@ export default function StageGlassDialog({
   overlay?: number;
   /** Extra content between the message and the buttons (e.g. a cost row). */
   children?: React.ReactNode;
+  /** "left" for long help text (title stays centred). */
+  align?: "center" | "left";
 }) {
   const { theme, themeMode } = useTheme();
   const isDark = themeMode === "dark";
   // Reference style: a solid card, centred title + grey message, pill buttons
   // with no outlines — a light grey secondary next to a solid ink primary.
-  const cardFill = isDark ? "#242426" : "#FFFFFF";
-  const hairline = isDark ? "rgba(240,238,233,0.08)" : "rgba(38,38,40,0.08)";
-  const msgColor = isDark ? "rgba(240,238,233,0.6)" : "rgba(38,38,40,0.55)";
-  const secFill = isDark ? "rgba(240,238,233,0.09)" : "#F2F2F2";
-  const primFill = isDark ? "#F0EEE9" : "#0B0B0C";
-  const primInk = isDark ? "#141416" : "#FFFFFF";
+  const c = dialogColors(isDark);
+  const cardFill = c.card;
+  const msgColor = c.msg;
+  const secFill = c.secondary;
+  const primFill = c.primary;
+  const primInk = c.primaryInk;
 
   const wrapStyle: ViewStyle =
     placement === "lower"
@@ -75,10 +104,10 @@ export default function StageGlassDialog({
       >
         <Pressable style={StyleSheet.absoluteFill} onPress={dismissOnBackdrop ? onRequestClose : undefined} />
         <Animated.View entering={FadeIn.duration(180)} style={styles.shadowWrap}>
-          <View style={[styles.card, { backgroundColor: cardFill, borderColor: hairline }]}>
+          <View style={[styles.card, { backgroundColor: cardFill }]}>
             {icon ? <View style={{ marginBottom: rs(2) }}>{icon}</View> : null}
             <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
-            {message ? <Text style={[styles.message, { color: msgColor }]}>{message}</Text> : null}
+            {message ? <Text style={[styles.message, { color: msgColor }, align === "left" && styles.left]}>{message}</Text> : null}
             {children}
 
             <View style={[stacked ? styles.btnsStacked : styles.btnsRow]}>
@@ -102,7 +131,7 @@ export default function StageGlassDialog({
                     accessibilityState={{ disabled: !!b.disabled }}
                     style={({ pressed }) => [
                       stacked ? styles.btnFull : styles.btn,
-                      { backgroundColor: danger ? "#E5483B" : primary ? primFill : secFill },
+                      { backgroundColor: danger ? c.danger : primary ? primFill : secFill },
                       { opacity: b.disabled ? 0.5 : pressed ? 0.85 : 1 },
                     ]}
                   >
@@ -124,7 +153,7 @@ const styles = StyleSheet.create({
   shadowWrap: {
     width: "100%",
     maxWidth: 360,
-    borderRadius: 30,
+    borderRadius: 26,
     shadowColor: "#000",
     shadowOpacity: 0.18,
     shadowRadius: 24,
@@ -132,21 +161,31 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   card: {
-    borderRadius: 30,
-    borderWidth: 1,
-    paddingTop: 26,
-    paddingBottom: 18,
-    paddingHorizontal: 18,
+    borderRadius: 26,
+    paddingTop: 24,
+    paddingBottom: 16,
+    paddingHorizontal: 16,
     alignItems: "center",
     gap: 8,
   },
-  title: { fontFamily: "Geologica_700Bold", fontSize: 18, letterSpacing: -0.1, textAlign: "center", paddingHorizontal: 6 },
-  message: { fontFamily: "Geologica_500Medium", fontSize: 15, lineHeight: 21, textAlign: "center", paddingHorizontal: 6 },
-  btnsRow: { flexDirection: "row", gap: 10, alignSelf: "stretch", paddingTop: 16 },
-  btnsStacked: { alignSelf: "stretch", gap: 8, paddingTop: 16 },
-  btn: { flex: 1, minHeight: 48, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 24, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 },
-  btnFull: { alignSelf: "stretch", minHeight: 48, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 24, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 },
-  btnText: { fontFamily: "Geologica_700Bold", fontSize: 16, textAlign: "center" },
+  title: { fontFamily: "Geologica_700Bold", fontSize: 17, letterSpacing: -0.1, textAlign: "center", paddingHorizontal: 6 },
+  message: { fontFamily: "Geologica_500Medium", fontSize: 14, lineHeight: 20, textAlign: "center", paddingHorizontal: 6 },
+  left: { textAlign: "left", alignSelf: "stretch" },
+  input: {
+    alignSelf: "stretch",
+    height: 48,
+    borderRadius: 24,
+    paddingHorizontal: 18,
+    marginTop: 8,
+    fontSize: 16,
+    fontFamily: "Geologica_500Medium",
+    ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as any) : null),
+  },
+  btnsRow: { flexDirection: "row", gap: 10, alignSelf: "stretch", paddingTop: 14 },
+  btnsStacked: { alignSelf: "stretch", gap: 8, paddingTop: 14 },
+  btn: { flex: 1, minHeight: 46, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 24, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 },
+  btnFull: { alignSelf: "stretch", minHeight: 46, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 24, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 },
+  btnText: { fontFamily: "Geologica_700Bold", fontSize: 15, textAlign: "center" },
   link: { height: 40, paddingHorizontal: 20, alignItems: "center", justifyContent: "center", alignSelf: "center" },
   linkText: { fontFamily: "Geologica_500Medium", fontSize: 14 },
 });

@@ -272,54 +272,22 @@ function EmptyRecordingSheet({
   isDark: boolean;
   lang: Lang;
 }) {
-  const cardBg = isDark ? "#15151F" : "#FFFFFF";
-  const fg = isDark ? "#F8F8FB" : colors.text;
-  const muted = isDark ? "rgba(248,248,251,0.6)" : colors.textSecondary;
-  const accent = "#0EA5E9";
-  const btnBg = isDark ? "#FFFFFF" : "#0F0F1E";
-  const btnFg = isDark ? "#0A0A12" : "#FFFFFF";
+  // The app's one dialog card, Oscar on top.
   return (
-    <Modal visible={visible} animationType="fade" transparent presentationStyle="overFullScreen">
-      <View style={ers.overlay}>
-        <View style={[ers.card, { backgroundColor: cardBg }]}>
-          {/* Oscar is puzzled — we didn't hear anything */}
-          <OscarMascot emotion="notsure" size={rsz(110)} />
-          <View style={[ers.micBadge, { backgroundColor: accent + "1A" }]}>
-            <Ionicons name="mic-off-outline" size={rsz(18)} color={accent} />
-          </View>
-          <Text style={[ers.title, { color: fg, fontFamily: "Geologica_700Bold" }]}>
-            {pickLang(lang, { ru: "Кажется, мы тебя не услышали", en: "We didn't quite hear you", kk: "Сізді естімей қалған сияқтымыз" })}
-          </Text>
-          <Text style={[ers.body, { color: muted, fontFamily: "Geologica_400Regular" }]}>
-            {pickLang(lang, {
-              ru: "Чтобы пройти уровень, нужно говорить вслух. Ничего страшного — попробуй ещё раз, чуть увереннее и ближе к микрофону.",
-              en: "To pass this level you need to speak out loud. No worries — give it another go, a little louder and closer to the mic.",
-              kk: "Деңгейден өту үшін дауыстап сөйлеу керек. Ештеңе етпейді — тағы байқап көріңіз, сәл батылырақ және микрофонға жақынырақ.",
-            })}
-          </Text>
-          <Pressable
-            onPress={onRetry}
-            style={({ pressed }) => [ers.btn, { backgroundColor: btnBg, opacity: pressed ? 0.85 : 1 }]}
-          >
-            <Text style={[ers.btnText, { color: btnFg, fontFamily: "Geologica_700Bold" }]}>
-              {pickLang(lang, { ru: "Записать снова", en: "Record again", kk: "Қайта жазу" })}
-            </Text>
-          </Pressable>
-        </View>
-      </View>
-    </Modal>
+    <StageGlassDialog
+      visible={visible}
+      icon={<OscarMascot emotion="notsure" size={rsz(110)} />}
+      title={pickLang(lang, { ru: "Кажется, мы тебя не услышали", en: "We didn't quite hear you", kk: "Сізді естімей қалған сияқтымыз" })}
+      message={pickLang(lang, {
+        ru: "Чтобы пройти уровень, нужно говорить вслух. Ничего страшного — попробуй ещё раз, чуть увереннее и ближе к микрофону.",
+        en: "To pass this level you need to speak out loud. No worries — give it another go, a little louder and closer to the mic.",
+        kk: "Деңгейден өту үшін дауыстап сөйлеу керек. Ештеңе етпейді — тағы байқап көріңіз, сәл батылырақ және микрофонға жақынырақ.",
+      })}
+      buttons={[{ label: pickLang(lang, { ru: "Записать снова", en: "Record again", kk: "Қайта жазу" }), onPress: onRetry, variant: "primary" }]}
+      dismissOnBackdrop={false}
+    />
   );
 }
-
-const ers = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "center", alignItems: "center", padding: 28 },
-  card: { width: "100%", maxWidth: 380, borderRadius: 24, paddingVertical: 30, paddingHorizontal: 24, alignItems: "center", gap: 14 },
-  micBadge: { width: 36, height: 36, borderRadius: 18, justifyContent: "center", alignItems: "center", marginTop: -26 },
-  title: { fontSize: 19, textAlign: "center" },
-  body: { fontSize: 15, lineHeight: 22, textAlign: "center" },
-  btn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, alignSelf: "stretch", minHeight: 52, paddingHorizontal: 24, borderRadius: 16, marginTop: 6 },
-  btnText: { fontSize: 16 },
-});
 
 
 // Level complete window → components/LevelCompleteModal.tsx (Figma 37:5107).

@@ -31,6 +31,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "@/lib/haptics";
 import { useLang, pickLang, type Lang } from "@/context/LangContext";
 import { useTheme } from "@/context/ThemeContext";
+import StageGlassDialog from "@/components/showtime/StageGlassDialog";
 import AppDialog from "@/components/AppDialog";
 import Cassette, { useDiaryFonts } from "@/components/diary/Cassette";
 import { type DiaryEntry, loadDiary, deleteDiaryEntry, fmtClock } from "@/lib/diaryStorage";
@@ -347,33 +348,18 @@ export default function DiaryScreen() {
         </View>
       </ScrollView>
 
-      {/* Privacy sheet (06d) */}
-      <Modal visible={infoOpen} transparent animationType="none" onRequestClose={() => setInfoOpen(false)}>
-        <Animated.View entering={FadeIn.duration(200)} style={s.dim}>
-          <Pressable style={s.fill} onPress={() => setInfoOpen(false)} />
-          <Animated.View
-            entering={SlideInDown.duration(280)}
-            style={[s.sheet, { backgroundColor: c.bg, borderColor: c.panelStroke, paddingBottom: bottomPad + rs(22) + rs(SHEET_TUCK) }]}
-          >
-            <View style={[s.handle, { backgroundColor: c.textMuted }]} />
-            <Text style={[s.sheetTitle, { color: c.text }]}>{tr("Твой личный дневник", "Your private diary", "Сіздің жеке күнделігіңіз")}</Text>
-            <Text style={[s.sheetBody, { color: c.text }]}>
-              {tr(
-                "Это место, где можно поделиться своими мыслями и рассказать, как прошёл твой день. Так ты учишься говорить о себе свободно и честно — а это главное, когда хочешь научиться рассказывать.\n\nЗаписи хранятся только на твоём телефоне.",
-                "This is a place to share your thoughts and tell how your day went. It helps you learn to talk about yourself freely and honestly — and that's what matters most when you want to become a good storyteller.\n\nRecordings are stored only on your phone.",
-                "Бұл — ойыңызбен бөлісіп, күніңіз қалай өткенін айтып беретін орын. Осылай сіз өзіңіз туралы еркін әрі шынайы сөйлеуге үйренесіз — ал жақсы әңгімеші болғыңыз келсе, бұл ең бастысы.\n\nЖазбалар тек сіздің телефоныңызда сақталады.",
-              )}
-            </Text>
-            <Pressable
-              onPress={() => setInfoOpen(false)}
-              style={({ pressed }) => [s.sheetBtn, { opacity: pressed ? 0.85 : 1 }]}
-              accessibilityRole="button"
-            >
-              <Text style={s.pillText}>{tr("Понятно", "Got it", "Түсінікті")}</Text>
-            </Pressable>
-          </Animated.View>
-        </Animated.View>
-      </Modal>
+      {/* Privacy note — the app's one dialog card */}
+      <StageGlassDialog
+        visible={infoOpen}
+        title={tr("Твой личный дневник", "Your private diary", "Сіздің жеке күнделігіңіз")}
+        message={tr(
+          "Это место, где можно поделиться своими мыслями и рассказать, как прошёл твой день. Так ты учишься говорить о себе свободно и честно — а это главное, когда хочешь научиться рассказывать.\n\nЗаписи хранятся только на твоём телефоне.",
+          "This is a place to share your thoughts and tell how your day went. It helps you learn to talk about yourself freely and honestly — and that's what matters most when you want to become a good storyteller.\n\nRecordings are stored only on your phone.",
+          "Бұл — ойыңызбен бөлісіп, күніңіз қалай өткенін айтып беретін орын. Осылай сіз өзіңіз туралы еркін әрі шынайы сөйлеуге үйренесіз — ал жақсы әңгімеші болғыңыз келсе, бұл ең бастысы.\n\nЖазбалар тек сіздің телефоныңызда сақталады.",
+        )}
+        buttons={[{ label: tr("Понятно", "Got it", "Түсінікті"), onPress: () => setInfoOpen(false), variant: "primary" }]}
+        onRequestClose={() => setInfoOpen(false)}
+      />
 
       <AppDialog
         visible={!!toDelete}

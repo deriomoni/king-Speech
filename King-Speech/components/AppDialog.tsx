@@ -43,6 +43,8 @@ export default function AppDialog({
     onPress: b.onPress,
     variant: b.variant === "danger" ? "danger" : single || b.variant === "primary" ? "primary" : "secondary",
   }));
+  // Reference order: the neutral button on the left, the action on the right.
+  glassButtons.sort((a, b) => (a.variant === "secondary" ? -1 : 0) - (b.variant === "secondary" ? -1 : 0));
 
   return (
     <StageGlassDialog
