@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, Pressable, useWindowDimensions } from "react-native";
+import { View, Text, StyleSheet, Pressable, Image, useWindowDimensions } from "react-native";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -16,11 +16,11 @@ import Animated, {
   FadeInDown,
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
-import { SvgXml } from "react-native-svg";
+import Svg, { SvgXml, Defs, LinearGradient as SvgLinear, RadialGradient, Stop, Path, Ellipse, Mask, Rect } from "react-native-svg";
 import * as Haptics from "@/lib/haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import RiveAnim from "@/components/RiveAnim";
-import Trophy3D from "@/components/Trophy3D";
+import Trophy3D, { type Cube3D } from "@/components/Trophy3D";
 import CoinIcon from "@/components/CoinIcon";
 import NextChevron from "@/components/NextChevron";
 import { useGame } from "@/context/GameContext";
@@ -28,9 +28,7 @@ import { rs } from "@/lib/responsive";
 import { useScreenMusic } from "@/lib/music";
 import { pickLang, type Lang } from "@/context/LangContext";
 import {
-  RAYS_SVG,
   TROPHY_GLOW_SVG,
-  SWOOSH_SVG,
   PODIUM_SVG,
   TROPHY_SVG,
   STAR_ON_SVG,
@@ -40,15 +38,91 @@ import {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Level complete — Figma 510:3020 «Victory / Уровень пройден · v2».
-// A violet arena: slowly turning sunburst, a gold trophy on a podium, three
-// floating stars, falling confetti, a tilted white result card with a stamped
-// «ПРОЙДЕНО!» sticker and a chunky gold 3D «Далее» button.
+// Night sky (design edits, Dec 2026): a deep navy sky with twinkling stars, a
+// soft spotlight beam falling on the trophy, glossy 3D cubes drifting around
+// (drawn in Trophy3D's GL view), a little green planet with a glowing violet
+// path at the bottom (assets/figma/victory/hill.png), falling confetti, a
+// tilted white result card with a stamped verdict sticker and a gold «Далее».
 // Everything is laid out in artboard units (402×874) multiplied by `k` — real
 // layout sizes, never a scale transform, so text and vectors render sharp.
 // In-tree full-screen overlay (not a RN <Modal>) — see app/level/[id].tsx.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const CONFETTI_RIVE = require("@/assets/rive/confetti.riv");
+const HILL = require("@/assets/figma/victory/hill.png");
+const HILL_ASPECT = 1000 / 547;
+/** where the hill's crest sits (artboard y) and how far down its image the crest is */
+const HILL_CREST_Y = 588;
+const HILL_CREST_AT = 0.19;
+
+// sky: tiny stars (x, y, size) in artboard units, three twinkle groups
+const SKY_STARS: [number, number, number][][] = [
+  [[22, 40, 2], [140, 22, 1.5], [372, 110, 2], [58, 238, 1.5], [388, 300, 2.5], [18, 420, 2], [262, 448, 1.5], [366, 512, 2], [118, 352, 1.5]],
+  [[96, 130, 1.5], [214, 16, 2], [330, 214, 1.5], [36, 330, 2.5], [300, 380, 1.5], [180, 470, 2], [76, 512, 1.5], [394, 214, 1.5]],
+  [[260, 120, 1.5], [12, 160, 1.5], [350, 30, 2], [154, 250, 1.5], [394, 400, 1.5], [44, 470, 1.5], [230, 300, 1.5], [330, 470, 2.5]],
+];
+// glowing coloured motes, like distant lights
+const MOTES: [number, number, string][] = [[70, 330, "#FF5A5A"], [338, 300, "#9D7BFF"], [52, 500, "#C58BFF"], [370, 440, "#7FA8FF"]];
+
+// the 3D cubes: centre, edge, glass palette (deep, body, rim, under), when they appear
+const CUBES: Cube3D[] = [
+  { x: 26, y: 262, s: 44, pal: ["#2B2B33", "#6E6E78", "#C9C9D6", "#8C8C9C"], at: 0.3 },
+  { x: 66, y: 452, s: 22, pal: ["#8A5A00", "#F2B21B", "#FFE89A", "#FF9A1F"], at: 0.45 },
+  { x: 352, y: 452, s: 40, pal: ["#0C1C8A", "#2F55F0", "#9DB4FF", "#4F7BFF"], at: 0.4 },
+  { x: 380, y: 532, s: 14, pal: ["#0E5A2A", "#2FBF5E", "#A6F5BF", "#3FE07A"], at: 0.6 },
+  { x: 372, y: 372, s: 20, pal: ["#7A0F18", "#E0303D", "#FFB0B5", "#FF5A4F"], at: 0.55 },
+  { x: 30, y: 600, s: 30, pal: ["#3E1290", "#8C3CF0", "#D9B8FF", "#B06BFF"], at: 0.5 },
+  { x: 24, y: 742, s: 44, pal: ["#0B5560", "#1FB8C8", "#A8F4FF", "#3FE0F0"], at: 0.65 },
+];
+
+/** a group of sky stars that twinkle together */
+function StarGroup({ pts, i, u }: { pts: [number, number, number][]; i: number; u: (n: number) => number }) {
+  const p = useLoop(2600 + i * 700, (i * 0.37) % 1, Easing.inOut(Easing.sin));
+  const st = useAnimatedStyle(() => ({ opacity: 0.25 + 0.75 * Math.abs(Math.sin(p.value * Math.PI)) }));
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, st]} pointerEvents="none">
+      {pts.map(([x, y, r], j) => (
+        <View key={j} style={{ position: "absolute", left: u(x - r), top: u(y - r), width: u(r * 2), height: u(r * 2), borderRadius: u(r), backgroundColor: "#FFFFFF" }} />
+      ))}
+    </Animated.View>
+  );
+}
+
+/** the spotlight: a soft cone falling from the top of the screen onto the trophy, breathing */
+function Beam({ u }: { u: (n: number) => number }) {
+  const p = useLoop(4200, 0, Easing.inOut(Easing.sin));
+  const st = useAnimatedStyle(() => ({ opacity: 0.75 + 0.25 * Math.sin(p.value * Math.PI * 2) }));
+  const w = 402, h = 640;
+  return (
+    <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: u(w), height: u(h) }, st]} pointerEvents="none">
+      <Svg width={u(w)} height={u(h)} viewBox={`0 0 ${w} ${h}`}>
+        <Defs>
+          <SvgLinear id="beamX" x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor="#3D5BFF" stopOpacity={0} />
+            <Stop offset="0.5" stopColor="#5A78FF" stopOpacity={0.7} />
+            <Stop offset="1" stopColor="#3D5BFF" stopOpacity={0} />
+          </SvgLinear>
+          <SvgLinear id="beamY" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.15} />
+            <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity={1} />
+            <Stop offset="0.85" stopColor="#FFFFFF" stopOpacity={0.6} />
+            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+          </SvgLinear>
+          <Mask id="beamFade" x="0" y="0" width={w} height={h} maskUnits="userSpaceOnUse">
+            <Rect x="0" y="0" width={w} height={h} fill="url(#beamY)" />
+          </Mask>
+          <RadialGradient id="beamPool" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor="#6C86FF" stopOpacity={0.45} />
+            <Stop offset="1" stopColor="#6C86FF" stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Path d={`M146 0 L256 0 L330 ${h} L72 ${h} Z`} fill="url(#beamX)" mask="url(#beamFade)" />
+        <Path d={`M176 0 L226 0 L270 ${h} L132 ${h} Z`} fill="url(#beamX)" mask="url(#beamFade)" opacity={0.7} />
+        <Ellipse cx={201} cy={400} rx={170} ry={150} fill="url(#beamPool)" />
+      </Svg>
+    </Animated.View>
+  );
+}
 
 const ART_W = 402;
 const ART_H = 874;
@@ -231,12 +305,10 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
   const offX = (W - ART_W * k) / 2;
   const offY = (H - ART_H * k) / 2;
 
-  // the sunburst turns very slowly; the sticker gives a little wiggle now and then
-  const spin = useSharedValue(0);
+  // the sticker gives a little wiggle now and then
   const wiggle = useSharedValue(0);
   useEffect(() => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    spin.value = withRepeat(withTiming(360, { duration: 90000, easing: Easing.linear }), -1, false);
     wiggle.value = withDelay(
       2200,
       withRepeat(
@@ -251,7 +323,7 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
         false,
       ),
     );
-    return () => { cancelAnimation(spin); cancelAnimation(wiggle); };
+    return () => { cancelAnimation(wiggle); };
   }, []);
   const [flatStars, setFlatStars] = useState(false);
   // balance counter: starts at what the player had before this level and
@@ -281,7 +353,6 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
   const pillShow = useAnimatedStyle(() => ({ opacity: pillVis.value, transform: [{ translateY: (1 - pillVis.value) * -14 * k }] }));
   const pillBump = useAnimatedStyle(() => ({ transform: [{ translateY: -bump.value * 3 * k }] }));
   const pillGlow = useAnimatedStyle(() => ({ opacity: bump.value }));
-  const raysSpin = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));
   const badgeWiggle = useAnimatedStyle(() => ({ transform: [{ rotate: `${-3 + wiggle.value}deg` }] }));
 
   const score = Math.max(0, Math.min(10, bestScore || 0));
@@ -298,8 +369,6 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
           ? pickLang(lang, { ru: "ХОРОШО!", en: "GOOD!", kk: "ЖАҚСЫ!" })
           : pickLang(lang, { ru: "ПРОЙДЕНО!", en: "PASSED!", kk: "ӨТІЛДІ!" });
 
-  // the swoosh stretches sideways to the screen edges (no gaps on wide phones)
-  const SWOOSH_WIDE = SWOOSH_SVG.replace("<svg ", '<svg preserveAspectRatio="none" ');
   const at = (x: number, y: number) => ({ position: "absolute" as const, left: u(x), top: u(y) });
   // the result card and its sticker sit a little smaller than in the artboard
   const uc = (n: number) => u(n * 0.86);
@@ -323,24 +392,40 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
   };
 
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: "#220862" }]}>
-      <LinearGradient colors={["#5E1C9E", "#3E1288", "#220862"]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
-      {/* below the artboard the dark swoosh runs on to the screen edge */}
-      <View style={{ position: "absolute", left: 0, right: 0, top: offY + u(ART_H) - 2, bottom: 0, backgroundColor: "#1C0552" }} />
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: "#070A26" }]}>
+      <LinearGradient colors={["#05071C", "#0C1240", "#141A5A", "#0A0D2E"]} locations={[0, 0.35, 0.62, 1]} style={StyleSheet.absoluteFill} />
 
       <View style={{ position: "absolute", left: offX, top: offY, width: u(ART_W), height: u(ART_H) }}>
-        {/* Background · sunburst, glow, swoosh */}
+        {/* Background · starry sky, spotlight beam, glow behind the trophy */}
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <Animated.View style={[{ ...at(-899, -770), width: u(2200), height: u(2200) }, raysSpin]}>
-            <SvgXml xml={RAYS_SVG} width={u(2200)} height={u(2200)} />
-          </Animated.View>
-          <View style={at(31, 190)}>
+          {SKY_STARS.map((pts, i) => <StarGroup key={i} pts={pts} i={i} u={u} />)}
+          {MOTES.map(([x, y, c], i) => (
+            <View key={`m${i}`} style={{ position: "absolute", left: u(x - 3), top: u(y - 3), width: u(6), height: u(6), borderRadius: u(3), backgroundColor: c, shadowColor: c, shadowOpacity: 1, shadowRadius: u(6), shadowOffset: { width: 0, height: 0 } }} />
+          ))}
+          <Beam u={u} />
+          <View style={[at(31, 190), { opacity: 0.55 }]}>
             <SvgXml xml={TROPHY_GLOW_SVG} width={u(340)} height={u(340)} />
           </View>
-          <View style={{ position: "absolute", top: 0, left: -offX, width: W, height: u(ART_H) }}>
-            <SvgXml xml={SWOOSH_WIDE} width={W} height={u(ART_H)} />
-          </View>
         </View>
+      </View>
+
+      {/* the little planet: crest just under the stars, always reaching the screen bottom */}
+      {(() => {
+        const top = offY + u(HILL_CREST_Y) - 0; // crest line on screen
+        const hh = Math.max(H - top, 1) / (1 - HILL_CREST_AT);
+        const hw = hh * HILL_ASPECT;
+        return (
+          <Animated.View
+            entering={FadeIn.delay(200).duration(700)}
+            pointerEvents="none"
+            style={{ position: "absolute", top: top - hh * HILL_CREST_AT, left: (W - hw) / 2, width: hw, height: hh }}
+          >
+            <Image source={HILL} style={{ width: hw, height: hh }} resizeMode="stretch" />
+          </Animated.View>
+        );
+      })()}
+
+      <View style={{ position: "absolute", left: offX, top: offY, width: u(ART_W), height: u(ART_H) }}>
 
         {/* Confetti · falling, tumbling, swinging, twinkling */}
         <Animated.View entering={FadeIn.duration(600)} style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -416,6 +501,7 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
             trophyRect={[31, 200, 340, 340]}
             delayMs={150}
             onFail={() => { setFlatStars(true); setLanded(COIN_N); }}
+            cubes={CUBES}
             stars={[
               { x: 123, y: 561, r: 25, rot: -10, on: stars >= 1, at: 0.5 },
               { x: 201, y: 543, r: 33, rot: 0, on: stars >= 2, at: 0.64 },
@@ -542,5 +628,5 @@ const s = StyleSheet.create({
   badgeText: { fontFamily: "Geologica_900Black", color: INK },
   ctaText: { fontFamily: "Geologica_800ExtraBold", color: INK },
   balance: { fontFamily: "Geologica_900Black", color: "#FFFFFF", fontVariant: ["tabular-nums"] },
-  exit: { fontFamily: "Geologica_700Bold", color: "rgba(255,255,255,0.6)" },
+  exit: { fontFamily: "Geologica_700Bold", color: "rgba(255,255,255,0.9)", textShadowColor: "rgba(10,6,40,0.85)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8 },
 });

@@ -114,6 +114,33 @@ function starShape() {
   return g;
 }
 
+export type Cube3D = {
+  /** centre, artboard units */
+  x: number; y: number;
+  /** edge length, artboard units */
+  s: number;
+  /** glass palette: deep shade, body, rim, under-glow */
+  pal: [string, string, string, string];
+  /** seconds after mount when it fades in */
+  at: number;
+}
+
+/** a unit cube with rounded edges and corners (radius r), normals pointing out of the rounding */
+function roundedCube(r = 0.16, seg = 7) {
+  const g = new THREE.BoxGeometry(1, 1, 1, seg, seg, seg);
+  const pos = g.attributes.position, nor = g.attributes.normal;
+  const inner = 0.5 - r, p = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i);
+    c.set(Math.max(-inner, Math.min(inner, p.x)), Math.max(-inner, Math.min(inner, p.y)), Math.max(-inner, Math.min(inner, p.z)));
+    n.subVectors(p, c).normalize();
+    p.copy(c).addScaledVector(n, r);
+    pos.setXYZ(i, p.x, p.y, p.z);
+    nor.setXYZ(i, n.x, n.y, n.z);
+  }
+  return g;
+}
+
 export type CoinFlight = {
   /** where they burst from and where they land (artboard units) */
   from: [number, number];
@@ -175,7 +202,7 @@ function parseGlb(buf: ArrayBuffer): THREE.BufferGeometry {
 }
 
 export default function Trophy3D({
-  style, k, art, trophyRect, delayMs = 0, fallback, stars = [], coins, onFail,
+  style, k, art, trophyRect, delayMs = 0, fallback, stars = [], cubes = [], coins, onFail,
 }: {
   style?: ViewStyle;
   /** points per artboard unit */
@@ -187,6 +214,8 @@ export default function Trophy3D({
   delayMs?: number;
   fallback?: React.ReactNode;
   stars?: Star3D[];
+  /** glossy rounded cubes drifting in the background (drawn behind the stars) */
+  cubes?: Cube3D[];
   coins?: CoinFlight;
   /** called if 3D can't run here (the caller can show its flat stars) */
   onFail?: () => void;
@@ -291,6 +320,13 @@ export default function Trophy3D({
         starScene.add(m);
         return m;
       });
+      const cubeGeo = cubes.length ? roundedCube() : null;
+      const cubeMeshes = cubes.map((c) => {
+        const m = new THREE.Mesh(cubeGeo!, glass(...c.pal));
+        m.visible = false;
+        starScene.add(m);
+        return m;
+      });
       // coins: one instanced mesh, parked at scale 0 until they fly
       const flight = coins && coins.count > 0 ? coins : null;
       const coinMesh = flight ? new THREE.InstancedMesh(coinGeometry(), coinMaterial(rgb), flight.count) : null;
@@ -367,6 +403,18 @@ export default function Trophy3D({
           const spinIn = p < 1 ? (1 - easeOutCubic(p)) * Math.PI * 2 : 0;
           m.rotation.set(Math.sin(ph * 0.7) * 0.18, spinIn + Math.sin(ph + 0.6) * 0.42, (-st.rot * Math.PI) / 180 + Math.sin(ph + 0.8) * (st.on ? 0.12 : 0.07));
         });
+        cubes.forEach((c, i) => {
+          const m = cubeMeshes[i];
+          const p = (tm - c.at) / 0.9;
+          if (p <= 0) { m.visible = false; return; }
+          m.visible = true;
+          // grows in from nothing, then drifts: a slow bob and a lazy tumble
+          const sc = c.s * (p >= 1 ? 1 : easeOutBack(p));
+          m.scale.set(sc, sc, sc);
+          const ph = tm * (0.5 + (i % 3) * 0.12) + i * 1.7;
+          m.position.set(c.x + Math.sin(ph * 0.6) * 4, -c.y + Math.sin(ph) * 7, -600);
+          m.rotation.set(0.55 + i * 0.7 + tm * 0.18 * (i % 2 ? 1 : -1), 0.6 + i * 1.1 + tm * 0.23, 0.2 * Math.sin(ph * 0.8));
+        });
         if (coinMesh && flight) {
           const [fx, fy] = flight.from, [tx, ty] = flight.to;
           for (let i = 0; i < flight.count; i++) {
@@ -404,7 +452,7 @@ export default function Trophy3D({
           renderer.clear();
           renderer.setViewport(rx * px, h - (ry + rh) * px, rw * px, rh * px);
           renderer.render(scene, camera);
-          if (stars.length || coinMesh) {
+          if (stars.length || coinMesh || cubes.length) {
             renderer.setViewport(0, 0, w, h);
             renderer.clearDepth();
             renderer.render(starScene, ortho);
