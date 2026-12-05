@@ -112,9 +112,9 @@ export function IconClapperboard({ size = 30, color = "#FCF6E6" }: IconProps) {
         strokeLinejoin="round"
         fill="none"
       />
-      {/* Tilted top arm */}
+      {/* Tilted top arm — as long as the body is wide, a touch thicker */}
       <Path
-        d="M3.36 9.89 L25.97 3.83 L27.39 9.14 L4.78 15.20 Z"
+        d="M2.17 9.11 L27.28 2.38 L28.91 8.47 L3.80 15.20 Z"
         stroke={color}
         strokeWidth={STROKE}
         strokeLinejoin="round"
@@ -122,8 +122,8 @@ export function IconClapperboard({ size = 30, color = "#FCF6E6" }: IconProps) {
         fill="none"
       />
       {/* Two diagonal stripes crossing the arm */}
-      <Line x1={16.93} y1={6.25} x2={23.77} y2={10.11} stroke={color} strokeWidth={STROKE} strokeLinecap="round" />
-      <Line x1={9.01} y1={8.37} x2={15.86} y2={12.23} stroke={color} strokeWidth={STROKE} strokeLinecap="round" />
+      <Line x1={17.25} y1={5.07} x2={24.9} y2={9.55} stroke={color} strokeWidth={STROKE} strokeLinecap="round" />
+      <Line x1={8.45} y1={7.43} x2={16.11} y2={11.9} stroke={color} strokeWidth={STROKE} strokeLinecap="round" />
     </Svg>
   );
 }

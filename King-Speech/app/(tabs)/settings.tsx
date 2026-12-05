@@ -504,12 +504,11 @@ export default function SettingsScreen() {
             <Text style={[styles.creditsLabel, { color: theme.textMuted }]}>
               DEVELOPED BY
             </Text>
-            <View style={{ opacity: 0.7 }}>
-              <ThemedSvg xml={bekWaveLogoXml} width={rs(150)} height={rs(20)} fg={theme.text} />
+            <View style={styles.creditsRow}>
+              <ThemedSvg xml={bekWaveLogoXml} width={rs(127)} height={rs(17)} fg={theme.text} />
+              <Text style={[styles.creditsAmp, { color: theme.textMuted }]}>&</Text>
+              <Text style={[styles.creditsName, { color: theme.text }]}>Allkey service</Text>
             </View>
-            <Text style={[styles.version, { color: theme.textMuted }]}>
-              {pickLang(appLang, { ru: "Версия 1.0.0", en: "Version 1.0.0", kk: "Нұсқа 1.0.0" })}
-            </Text>
           </View>
           </EdgeScale>
         </View>
@@ -584,5 +583,7 @@ const styles = StyleSheet.create({
   segLabel: { fontSize: 13, fontFamily: "Geologica_500Medium" },
   credits: { alignItems: "center", paddingTop: 8, gap: 8 },
   creditsLabel: { fontSize: 10, fontFamily: "Geologica_600SemiBold", letterSpacing: 0.8 },
-  version: { fontSize: 12, fontFamily: "Geologica_400Regular" },
+  creditsRow: { flexDirection: "row", alignItems: "center", gap: 10, opacity: 0.7 },
+  creditsAmp: { fontSize: 14, fontFamily: "Geologica_500Medium" },
+  creditsName: { fontSize: 17, lineHeight: 20, fontFamily: "Geologica_800ExtraBold", letterSpacing: -0.2 },
 });

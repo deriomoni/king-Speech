@@ -68,7 +68,6 @@ const TAB_TOKENS = {
   dark: {
     barBg: "#18181A", // tab/bg (matches the darker app background)
     gradient: ["#2A2A2C", "#18181A"] as const, // tab/glass-top → glass-bottom
-    topHighlight: "rgba(240,238,233,0.14)", // tab/highlight
     border: "rgba(240,238,233,0.06)", // tab/border
     inactive: "#81807F", // tab/icon-inactive
     active: "#F0EEE9", // active tab = white ink (was gold)
@@ -77,7 +76,6 @@ const TAB_TOKENS = {
   light: {
     barBg: "#FAF9F6",
     gradient: ["#FAF9F6", "#F4F3F0"] as const,
-    topHighlight: "rgba(250,249,246,0.9)",
     border: "rgba(38,38,40,0.08)",
     inactive: "#A5A5A4",
     active: "#262628",
@@ -151,11 +149,6 @@ function SonicTabBar({ state, emitter, navigateToTab, descriptors }: BottomTabBa
           end={{ x: 0, y: 1 }}
           style={[StyleSheet.absoluteFill, styles.barFill]}
           pointerEvents="none"
-        />
-        {/* Top inner highlight line */}
-        <View
-          pointerEvents="none"
-          style={[styles.topHighlight, { backgroundColor: tk.topHighlight }]}
         />
 
 
@@ -274,13 +267,6 @@ const styles = StyleSheet.create({
     elevation: 14,
   },
   barFill: { borderRadius: TAB_HEIGHT / 2 },
-  topHighlight: {
-    position: "absolute",
-    top: 0,
-    left: 24,
-    right: 24,
-    height: 1,
-  },
   row: {
     flex: 1,
     flexDirection: "row",
