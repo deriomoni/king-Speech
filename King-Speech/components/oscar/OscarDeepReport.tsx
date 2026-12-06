@@ -18,6 +18,7 @@ import Animated, { FadeIn, FadeInDown, ZoomIn, useSharedValue, useAnimatedStyle,
 import { LinearGradient } from "expo-linear-gradient";
 import OscarMascot from "@/components/OscarMascot";
 import NextChevron from "@/components/NextChevron";
+import { Ionicons } from "@expo/vector-icons";
 import SpeechAnalyzingLoader from "@/components/SpeechAnalyzingLoader";
 import * as Haptics from "@/lib/haptics";
 import { useTheme } from "@/context/ThemeContext";
@@ -44,13 +45,13 @@ const fmtT = (sec: number) => {
 };
 
 /** a marker dot; a missed accent is a hollow ring */
-function Dot({ color, hollow, ring }: { color: string; hollow?: boolean; ring: string }) {
+function Dot({ color, hollow }: { color: string; hollow?: boolean }) {
   return (
     <View
       style={{
         width: DOT, height: DOT, borderRadius: DOT / 2,
-        backgroundColor: hollow ? ring : color,
-        borderWidth: hollow ? rs(3) : rs(2), borderColor: hollow ? color : ring,
+        backgroundColor: hollow ? "transparent" : color,
+        borderWidth: hollow ? rs(3) : 0, borderColor: color,
       }}
     />
   );
@@ -233,7 +234,7 @@ function Timeline({ report, clip, pos, live, lang }: { report: OscarReport; clip
             >
               <View style={{ position: "absolute", top: DOT / 2, bottom: 0, width: 2, borderRadius: 1, backgroundColor: color, opacity: 0.9 }} />
               <Animated.View entering={ZoomIn.springify().damping(11)}>
-                <Dot color={color} hollow={e.kind === "accent" && e.good === false} ring={dark ? theme.bg : "#FFFFFF"} />
+                <Dot color={color} hollow={e.kind === "accent" && e.good === false} />
               </Animated.View>
             </Animated.View>
           );
@@ -301,7 +302,6 @@ export default function OscarDeepReport({ clips, lang, kind, topPad, bottomPad, 
   const [report, setReport] = useState<OscarReport | null>(null);
   const [error, setError] = useState(false);
   const [stage, setStage] = useState<Stage>("intro");
-  const [replays, setReplays] = useState(0);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
 
@@ -343,7 +343,7 @@ export default function OscarDeepReport({ clips, lang, kind, topPad, bottomPad, 
       // once the task card has faded in, bring it fully above the button
       setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 1700);
     }
-  }, [stage, replays]);
+  }, [stage]);
 
   // a light tick when a drop lands
   const landed = useRef(0);
@@ -359,10 +359,12 @@ export default function OscarDeepReport({ clips, lang, kind, topPad, bottomPad, 
     introOp.value = withTiming(0, { duration: 300 });
     setStage("advice");
   };
-  const replay = () => {
-    landed.current = 0;
-    setStage("listen");
-    setReplays((n) => n + 1);
+  /** after the first run: play / stop the take shown, the review stays on screen */
+  const togglePlay = () => {
+    Haptics.selectionAsync().catch(() => {});
+    if (stage !== "advice") return skip();
+    if (player.playing) player.show(clipNow);
+    else player.playClip(clipNow);
   };
 
   const steps = [
@@ -376,7 +378,7 @@ export default function OscarDeepReport({ clips, lang, kind, topPad, bottomPad, 
     pickLang(lang, { ru: "Готовлю совет и задание…", en: "Preparing advice and a task…", kk: "Кеңес пен тапсырма дайындаймын…" }),
   ];
 
-  const live = stage === "listen";
+  const live = stage === "listen" || player.playing;
   const clipNow = report ? Math.min(player.clip, report.clips.length - 1) : 0;
   const shownUpTo = (clipIdx: number, t: number) => !live || clipIdx < player.clip || (clipIdx === player.clip && t <= player.pos);
   const dark = themeMode === "dark";
@@ -437,6 +439,25 @@ export default function OscarDeepReport({ clips, lang, kind, topPad, bottomPad, 
                     {report.clips.length > 1 ? `  ·  ${report.clips[clipNow].label}` : ""}
                   </Text>
                   <View style={[st.card, { backgroundColor: cardBg, marginTop: rs(12) }]}>
+                    {/* play / stop: during the first run it stops and jumps to the review */}
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: rs(8), marginBottom: rs(6) }}>
+                      <Pressable
+                        onPress={togglePlay}
+                        hitSlop={8}
+                        accessibilityLabel={player.playing ? pickLang(lang, { ru: "Стоп", en: "Stop", kk: "Тоқтату" }) : pickLang(lang, { ru: "Слушать запись", en: "Play the take", kk: "Жазбаны тыңдау" })}
+                        style={({ pressed }) => [st.play, { backgroundColor: theme.accent, transform: [{ scale: pressed ? 0.92 : 1 }] }]}
+                      >
+                        <Ionicons name={player.playing ? "pause" : "play"} size={rs(18)} color="#262628" style={player.playing ? null : { marginLeft: rs(3) }} />
+                      </Pressable>
+                      <View style={{ flex: 1 }} />
+                      {stage === "advice" && report.clips.length > 1
+                        ? report.clips.map((_, i) => (
+                            <Pressable key={i} onPress={() => player.playClip(i)} style={[st.chip, { backgroundColor: i === clipNow ? theme.text : "transparent", borderWidth: i === clipNow ? 0 : 1.5, borderColor: dark ? "rgba(240,238,233,0.2)" : "rgba(38,38,40,0.15)" }]}>
+                              <Text style={[st.chipText, { color: i === clipNow ? theme.bg : theme.text }]}>{String(i + 1)}</Text>
+                            </Pressable>
+                          ))
+                        : null}
+                    </View>
                     <Timeline report={report} clip={clipNow} pos={player.pos} live={live} lang={lang} />
                   </View>
 
@@ -448,7 +469,7 @@ export default function OscarDeepReport({ clips, lang, kind, topPad, bottomPad, 
                       const total = k === "accent" ? report.events.filter((e) => e.kind === "accent").length : null;
                       return (
                         <View key={k} style={[st.legendItem, { backgroundColor: cardBg }]}>
-                          <Dot color={META[k].color} ring={dark ? theme.bg : "#FFFFFF"} />
+                          <Dot color={META[k].color} />
                           <Text style={[st.legendText, { color: theme.text }]} numberOfLines={1}>{pickLang(lang, META[k])}</Text>
                           <Text style={[st.legendCount, { color: theme.text }]}>{total != null && !live ? `${n}/${total}` : String(n)}</Text>
                         </View>
@@ -456,21 +477,6 @@ export default function OscarDeepReport({ clips, lang, kind, topPad, bottomPad, 
                     })}
                   </View>
 
-                  {/* after the playback: switch between takes, play again */}
-                  {stage === "advice" ? (
-                    <Animated.View entering={FadeIn.duration(400)} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: rs(8), marginTop: rs(14) }}>
-                      {report.clips.length > 1
-                        ? report.clips.map((_, i) => (
-                            <Pressable key={i} onPress={() => player.show(i)} style={[st.chip, { backgroundColor: i === clipNow ? theme.text : cardBg }]}>
-                              <Text style={[st.chipText, { color: i === clipNow ? theme.bg : theme.text }]}>{String(i + 1)}</Text>
-                            </Pressable>
-                          ))
-                        : null}
-                      <Pressable onPress={replay} hitSlop={8} style={{ marginLeft: "auto" }}>
-                        <Text style={[st.link, { color: theme.textMuted }]}>{pickLang(lang, { ru: "Прослушать ещё раз", en: "Play again", kk: "Қайта тыңдау" })}</Text>
-                      </Pressable>
-                    </Animated.View>
-                  ) : null}
                 </Animated.View>
               ) : null}
             </View>
@@ -479,11 +485,11 @@ export default function OscarDeepReport({ clips, lang, kind, topPad, bottomPad, 
             <View onLayout={(e) => { adviceY.current = e.nativeEvent.layout.y; }}>
               {stage === "advice" ? (
                 <>
-                  <Animated.View entering={FadeInDown.delay(250).duration(550)} style={{ marginTop: rs(8) }}>
-                    <Text style={[st.kicker, { color: theme.textMuted }]}>{pickLang(lang, { ru: "СОВЕТ ОСКАРА", en: "OSCAR'S ADVICE", kk: "ОСКАРДЫҢ КЕҢЕСІ" })}</Text>
+                  <Animated.View entering={FadeInDown.delay(250).duration(550)} style={[st.card, { backgroundColor: cardBg, marginTop: rs(8) }]}>
+                    <Text style={[st.kicker, { color: theme.textMuted }]}>{pickLang(lang, { ru: "СОВЕТ", en: "ADVICE", kk: "КЕҢЕС" })}</Text>
                     <Text style={[st.advice, { color: theme.text }]}>{report.advice}</Text>
                   </Animated.View>
-                  <Animated.View entering={FadeInDown.delay(1050).duration(550)} style={[st.card, { backgroundColor: cardBg, marginTop: rs(22) }]}>
+                  <Animated.View entering={FadeInDown.delay(1050).duration(550)} style={[st.card, { backgroundColor: cardBg, marginTop: rs(12) }]}>
                     <Text style={[st.kicker, { color: theme.textMuted }]}>{pickLang(lang, { ru: "ЗАДАНИЕ", en: "TASK", kk: "ТАПСЫРМА" })}</Text>
                     {report.task.title ? <Text style={[st.taskTitle, { color: theme.text }]}>{report.task.title}</Text> : null}
                     <Text style={[st.body, { color: theme.text, marginTop: rs(8) }]}>{report.task.text}</Text>
@@ -535,7 +541,8 @@ const st = StyleSheet.create({
   chip: { width: rs(34), height: rs(34), borderRadius: rs(17), alignItems: "center", justifyContent: "center" },
   chipText: { fontFamily: "Geologica_700Bold", fontSize: rs(14) },
   link: { fontFamily: "Geologica_600SemiBold", fontSize: rs(14) },
-  advice: { fontFamily: "Geologica_600SemiBold", fontSize: rs(18), lineHeight: rs(26), marginTop: rs(10) },
+  advice: { fontFamily: "Geologica_700Bold", fontSize: rs(17), lineHeight: rs(24), marginTop: rs(8) },
+  play: { width: rs(40), height: rs(40), borderRadius: rs(20), alignItems: "center", justifyContent: "center" },
   taskTitle: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(18), marginTop: rs(8) },
   skip: { position: "absolute", right: rs(16), width: rs(42), height: rs(42), borderRadius: rs(21), alignItems: "center", justifyContent: "center", paddingLeft: rs(2) },
   footer: { position: "absolute", left: 0, right: 0, bottom: 0, paddingTop: rs(40), paddingHorizontal: rs(20) },
