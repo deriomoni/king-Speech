@@ -428,7 +428,7 @@ async function writeReview(args: {
 }): Promise<{ summary: string; advice: string; task: { title: string; text: string }; keyWords: number[][] } | null> {
   const { lang, kind, kid } = args;
   const accents = KIND_SETS[kind].includes("accent");
-  const outLang = lang === "ru" ? "Russian" : lang === "kk" ? "Kazakh (respectful «сіз» form)" : "English";
+  const outLang = lang === "ru" ? "Russian (address the player informally with «ты», never «вы»)" : lang === "kk" ? "Kazakh (respectful «сіз» form)" : "English";
   const genderLine = lang === "ru"
     ? args.gender === "female" ? "Address the player in the feminine gender." : args.gender === "male" ? "Address the player in the masculine gender." : "Gender unknown: avoid past-tense forms about the player."
     : "";
@@ -438,7 +438,7 @@ async function writeReview(args: {
 Level type: ${kind}. ${kind === "interview" ? "Free speech answering a question." : kind === "tongue" ? "A tongue twister — reading a fixed text fast and clearly." : "The player reads a prepared text, so filler words are not judged."}
 ${accents ? `ACCENTS: the words are listed as "index:word", with * after words the player stressed by sound (louder / higher). Pick the words that carry the meaning of each sentence and must be stressed — about one per sentence, 3–10 in total — and return their indices in "keyWords" (per clip). Take the stressing into account in your advice.` : ""}
 Write in ${outLang}. ${genderLine} ${kid ? "The speaker is a CHILD under 14: simple short words, start with praise." : ""}
-Rules: plain text only — NO emoji, no lists, no markdown, no symbols. Be concrete and brief. Never invent problems that are not in the data.
+Rules: plain text only — NO emoji, no lists, no markdown, no symbols. Never use the internal labels (slip, rush, filler, pause, quiet, accent, clip) or English words — say it in plain everyday words of the output language (e.g. «оговорка», «спешка», «слово-паразит»). Be concrete and brief. Never invent problems that are not in the data.
 - "summary": 1–2 short sentences about the performance as a whole.
 - "advice": 2–3 short sentences on the ONE most important thing to fix, referring to a time (e.g. «на 0:14») when it helps.
 - "task": one practical exercise that really helps with that problem. Strict and to the point: what exactly to do, how many times, and the goal — end the text with «Цель: …» (ru) / «Goal: …» (en) / «Мақсаты: …» (kk). Only things an adult can do without embarrassment: reading aloud, recording on a phone, marking up a text, timed answers. NO yawning, massaging, funny sounds, body tricks or odd words. Title 2–4 words; text ≤ 300 characters. Guide:
