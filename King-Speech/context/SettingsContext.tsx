@@ -15,6 +15,8 @@ export interface AppSettings {
   /** Local reminders to practise / take the daily reward. */
   notifications: boolean;
   notifyTime: NotifyTime;
+  /** "HH:MM" used when notifyTime is «custom» */
+  notifyCustom: string;
   /** Royal / Emperor only: skip the quote corridors before levels. */
   hideCorridors: boolean;
 }
@@ -25,6 +27,7 @@ const DEFAULTS: AppSettings = {
   vibration: true,
   notifications: true,
   notifyTime: "evening",
+  notifyCustom: "20:00",
   hideCorridors: false,
 };
 

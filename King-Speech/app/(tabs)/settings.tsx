@@ -37,7 +37,6 @@ import RoundStar from "@/components/RoundStar";
 import { rs } from "@/lib/responsive";
 import { useRoyalAccess } from "@/lib/subscription";
 import { CROWN_ICON_SVG } from "@/assets/figma/new/svgs";
-import { NOTIFY_NAMES, clockLabel } from "@/lib/notifications";
 
 // The subscription crown — the paywall's hand-built logo, in the theme ink
 // (__FG__ is swapped for theme.text).
@@ -237,11 +236,6 @@ export default function SettingsScreen() {
                 theme={theme}
                 icon={icon("notifications-outline")}
                 label={t("pushNotifications")}
-                value={
-                  settings.notifications
-                    ? `${pickLang(appLang, NOTIFY_NAMES[settings.notifyTime])} · ${clockLabel(settings.notifyTime)}`
-                    : pickLang(appLang, { ru: "Выкл", en: "Off", kk: "Өшірулі" })
-                }
                 onPress={() => router.push("/notifications" as any)}
               />
             </Card>

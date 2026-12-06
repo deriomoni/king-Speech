@@ -11,10 +11,12 @@
 import { Platform, Linking } from "react-native";
 import type { Lang } from "@/context/LangContext";
 
-export type NotifyTime = "morning" | "day" | "evening";
-export const NOTIFY_TIMES: NotifyTime[] = ["morning", "day", "evening"];
+export type NotifyTime = "morning" | "day" | "evening" | "custom";
+/** The ready-made choices; «custom» is the player's own HH:MM. */
+export const NOTIFY_TIMES: Exclude<NotifyTime, "custom">[] = ["morning", "day", "evening"];
+export const DEFAULT_CUSTOM_TIME = "20:00";
 /** Local clock time of each choice. */
-export const NOTIFY_CLOCK: Record<NotifyTime, { hour: number; minute: number }> = {
+export const NOTIFY_CLOCK: Record<Exclude<NotifyTime, "custom">, { hour: number; minute: number }> = {
   morning: { hour: 9, minute: 0 },
   day: { hour: 14, minute: 0 },
   evening: { hour: 19, minute: 30 },
@@ -24,9 +26,21 @@ export const NOTIFY_NAMES: Record<NotifyTime, { ru: string; en: string; kk: stri
   morning: { ru: "Утро", en: "Morning", kk: "Таң" },
   day: { ru: "День", en: "Day", kk: "Күндіз" },
   evening: { ru: "Вечер", en: "Evening", kk: "Кеш" },
+  custom: { ru: "Своё время", en: "Custom time", kk: "Өз уақытым" },
 };
-export function clockLabel(t: NotifyTime) {
-  const { hour, minute } = NOTIFY_CLOCK[t];
+/** "HH:MM" → hour/minute, or null if it isn't a real time. */
+export function parseClock(v: string | undefined): { hour: number; minute: number } | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(v ?? "");
+  if (!m) return null;
+  const hour = +m[1], minute = +m[2];
+  return hour < 24 && minute < 60 ? { hour, minute } : null;
+}
+export function clockOf(t: NotifyTime, custom?: string) {
+  if (t === "custom") return parseClock(custom) ?? parseClock(DEFAULT_CUSTOM_TIME)!;
+  return NOTIFY_CLOCK[t];
+}
+export function clockLabel(t: NotifyTime, custom?: string) {
+  const { hour, minute } = clockOf(t, custom);
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
 
@@ -154,6 +168,8 @@ export async function cancelReminders() {
 export async function scheduleReminders(opts: {
   enabled: boolean;
   time: NotifyTime;
+  /** the player's own "HH:MM" when time is «custom» */
+  customTime?: string;
   lang: Lang;
   practicedToday: boolean;
   rewardClaimedToday: boolean;
@@ -167,7 +183,7 @@ export async function scheduleReminders(opts: {
     await ensureChannel(n);
 
     const texts = TEXTS[opts.lang] ?? TEXTS.ru;
-    const { hour, minute } = NOTIFY_CLOCK[opts.time];
+    const { hour, minute } = clockOf(opts.time, opts.customTime);
     const now = new Date();
     // A different starting line each day of the year, so the order shifts.
     const seed = Math.floor(now.getTime() / 86400000);

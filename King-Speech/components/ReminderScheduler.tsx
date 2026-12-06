@@ -37,6 +37,7 @@ export default function ReminderScheduler() {
     await scheduleReminders({
       enabled: s.notifications,
       time: s.notifyTime,
+      customTime: s.notifyCustom,
       lang: l,
       practicedToday: log.some((e) => isToday(e.t)),
       rewardClaimedToday: await isDailyClaimedToday(),
@@ -57,7 +58,7 @@ export default function ReminderScheduler() {
 
   useEffect(() => {
     if (ready) plan();
-  }, [ready, settings.notifyTime, lang, activityLog.length]);
+  }, [ready, settings.notifyTime, settings.notifyCustom, lang, activityLog.length]);
 
   useEffect(() => {
     if (!ready) return;
