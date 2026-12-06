@@ -51,6 +51,7 @@ const BRAND = {
 import { APRICOT, FreePlanRow, GlassPlanCard } from "@/components/subscription/GlassPlan";
 import { useLang, pickLang } from "@/context/LangContext";
 import AppDialog from "@/components/AppDialog";
+import Coronation from "@/components/subscription/Coronation";
 import CoinIcon from "@/components/CoinIcon";
 import {
   CLOSE_SVG,
@@ -317,6 +318,8 @@ export default function SubscriptionScreen() {
   const plan = usePlan();
   const [products, setProducts] = useState<Record<string, PurchasesStoreProduct>>({});
   const [busy, setBusy] = useState(false);
+  // the ceremony after a successful purchase
+  const [crowned, setCrowned] = useState<Exclude<Plan, "free"> | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -360,7 +363,10 @@ export default function SubscriptionScreen() {
     setBusy(true);
     const r = await buy(products[SUB_PRODUCTS[tier][period]]);
     setBusy(false);
-    report(r, { title: tr(STR.welcomeTitle), message: tr(STR.welcome) });
+    if (r.ok) return setCrowned(tier);
+    // Dev builds and web have no store: show the ceremony as a preview (the plan stays as it is)
+    if (__DEV__ && r.reason === "unavailable") return setCrowned(tier);
+    report(r, null);
   };
 
   const onRestore = async () => {
@@ -555,6 +561,18 @@ export default function SubscriptionScreen() {
           </Text>
         </Text>
       </ScrollView>
+
+      {crowned ? (
+        <Coronation
+          tier={crowned}
+          lang={lang}
+          items={tr(crowned === "royal" ? STR.royalItems : STR.emperorItems)}
+          onDone={() => {
+            setCrowned(null);
+            close();
+          }}
+        />
+      ) : null}
 
       <AppDialog
         visible={!!soon}
