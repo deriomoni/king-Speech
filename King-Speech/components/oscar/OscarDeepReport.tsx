@@ -15,7 +15,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, StyleSheet, Pressable, ScrollView, Platform, useWindowDimensions } from "react-native";
 import Animated, { FadeIn, FadeInDown, ZoomIn, useSharedValue, useAnimatedStyle, withTiming, Easing } from "react-native-reanimated";
-import Svg, { Path } from "react-native-svg";
 import { LinearGradient } from "expo-linear-gradient";
 import OscarMascot from "@/components/OscarMascot";
 import NextChevron from "@/components/NextChevron";
@@ -36,25 +35,24 @@ const META: Record<OscarEventKind, { color: string; ru: string; en: string; kk: 
 };
 
 const INTRO_MS = 3400;
-const DROP_W = rs(18);
-const DROP_H = rs(23);
+const DOT = rs(14);
+const MARK_H = DOT * 2 + rs(6);
 
 const fmtT = (sec: number) => {
   const s = Math.max(0, Math.floor(sec));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-/** an upside-down drop: round top, the tip points down at the timeline */
-function Drop({ color, hollow }: { color: string; hollow?: boolean }) {
+/** a marker dot; a missed accent is a hollow ring */
+function Dot({ color, hollow, ring }: { color: string; hollow?: boolean; ring: string }) {
   return (
-    <Svg width={DROP_W} height={DROP_H} viewBox="0 0 24 30">
-      <Path
-        d="M12 29 C 9.5 24.5, 2 18.5, 2 11.5 A 10 10 0 1 1 22 11.5 C 22 18.5, 14.5 24.5, 12 29 Z"
-        fill={hollow ? "none" : color}
-        stroke={color}
-        strokeWidth={hollow ? 2.6 : 0}
-      />
-    </Svg>
+    <View
+      style={{
+        width: DOT, height: DOT, borderRadius: DOT / 2,
+        backgroundColor: hollow ? ring : color,
+        borderWidth: hollow ? rs(3) : rs(2), borderColor: hollow ? color : ring,
+      }}
+    />
   );
 }
 
@@ -189,14 +187,14 @@ function Timeline({ report, clip, pos, live, lang }: { report: OscarReport; clip
   const [w, setW] = useState(0);
   const H = rs(70);
 
-  // drops: one row, a second row when two would overlap
+  // markers: one row, a second row when two would overlap
   const drops = useMemo(() => {
     const lastX = [-99, -99];
     return report.events
       .filter((e) => e.clip === clip && report.kinds.includes(e.kind))
       .map((e) => {
         const x = (Math.min(e.t, dur) / dur) * w;
-        const row = x - lastX[0] >= DROP_W + 2 ? 0 : x - lastX[1] >= DROP_W + 2 ? 1 : 0;
+        const row = x - lastX[0] >= DOT + 3 ? 0 : x - lastX[1] >= DOT + 3 ? 1 : 0;
         lastX[row] = x;
         return { e, x, row };
       });
@@ -205,32 +203,41 @@ function Timeline({ report, clip, pos, live, lang }: { report: OscarReport; clip
   const played = Math.min(1, pos / dur);
   return (
     <View>
-      <View style={{ height: DROP_H * 2 + rs(2) }} onLayout={(ev) => setW(ev.nativeEvent.layout.width)}>
-        {w > 0 && drops.map(({ e, x, row }, i) =>
-          pos >= e.t ? (
+      <View onLayout={(ev) => setW(ev.nativeEvent.layout.width)}>
+        <View style={{ height: MARK_H }} />
+        <View style={{ height: H, flexDirection: "row", alignItems: "center", gap: 2 }}>
+          {c.envelope.map((v, i) => (
+            <View
+              key={i}
+              style={{
+                flex: 1, height: Math.max(3, v * H), borderRadius: 2,
+                backgroundColor: i / c.envelope.length <= played ? theme.text : dark ? "rgba(240,238,233,0.18)" : "rgba(38,38,40,0.14)",
+              }}
+            />
+          ))}
+          {live ? (
+            <View style={{ position: "absolute", top: -rs(4), bottom: -rs(4), left: `${played * 100}%`, width: 2, borderRadius: 1, backgroundColor: theme.accent }} />
+          ) : null}
+        </View>
+        {/* a dot on a line that runs down through the wave to the exact moment */}
+        {w > 0 && drops.map(({ e, x, row }, i) => {
+          if (pos < e.t) return null;
+          const color = META[e.kind].color;
+          const top = row === 0 ? MARK_H - DOT : 0;
+          return (
             <Animated.View
               key={`${clip}-${i}`}
-              entering={ZoomIn.springify().damping(11)}
-              style={{ position: "absolute", left: x - DROP_W / 2, bottom: row * (DROP_H - rs(4)) }}
+              entering={FadeIn.duration(220)}
+              pointerEvents="none"
+              style={{ position: "absolute", left: x - DOT / 2, width: DOT, top, bottom: -rs(4), alignItems: "center" }}
             >
-              <Drop color={META[e.kind].color} hollow={e.kind === "accent" && e.good === false} />
+              <View style={{ position: "absolute", top: DOT / 2, bottom: 0, width: 2, borderRadius: 1, backgroundColor: color, opacity: 0.9 }} />
+              <Animated.View entering={ZoomIn.springify().damping(11)}>
+                <Dot color={color} hollow={e.kind === "accent" && e.good === false} ring={dark ? theme.bg : "#FFFFFF"} />
+              </Animated.View>
             </Animated.View>
-          ) : null,
-        )}
-      </View>
-      <View style={{ height: H, flexDirection: "row", alignItems: "center", gap: 2 }}>
-        {c.envelope.map((v, i) => (
-          <View
-            key={i}
-            style={{
-              flex: 1, height: Math.max(3, v * H), borderRadius: 2,
-              backgroundColor: i / c.envelope.length <= played ? theme.text : dark ? "rgba(240,238,233,0.18)" : "rgba(38,38,40,0.14)",
-            }}
-          />
-        ))}
-        {live ? (
-          <View style={{ position: "absolute", top: -rs(4), bottom: -rs(4), left: `${played * 100}%`, width: 2, borderRadius: 1, backgroundColor: theme.accent }} />
-        ) : null}
+          );
+        })}
       </View>
       <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: rs(6) }}>
         <Text style={[st.axis, { color: theme.textMuted }]}>{live ? fmtT(pos) : "0:00"}</Text>
@@ -333,6 +340,8 @@ export default function OscarDeepReport({ clips, lang, kind, topPad, bottomPad, 
       player.playClip(0);
     } else if (stage === "advice") {
       setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, adviceY.current - screenH * 0.42), animated: true }), 150);
+      // once the task card has faded in, bring it fully above the button
+      setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 1700);
     }
   }, [stage, replays]);
 
@@ -439,7 +448,7 @@ export default function OscarDeepReport({ clips, lang, kind, topPad, bottomPad, 
                       const total = k === "accent" ? report.events.filter((e) => e.kind === "accent").length : null;
                       return (
                         <View key={k} style={[st.legendItem, { backgroundColor: cardBg }]}>
-                          <Drop color={META[k].color} />
+                          <Dot color={META[k].color} ring={dark ? theme.bg : "#FFFFFF"} />
                           <Text style={[st.legendText, { color: theme.text }]} numberOfLines={1}>{pickLang(lang, META[k])}</Text>
                           <Text style={[st.legendCount, { color: theme.text }]}>{total != null && !live ? `${n}/${total}` : String(n)}</Text>
                         </View>
@@ -485,8 +494,13 @@ export default function OscarDeepReport({ clips, lang, kind, topPad, bottomPad, 
           </ScrollView>
 
           {stage !== "advice" ? (
-            <Pressable onPress={skip} hitSlop={12} style={[st.skip, { top: topPad + rs(10) }]}>
-              <Text style={[st.link, { color: theme.textMuted }]}>{pickLang(lang, { ru: "Пропустить", en: "Skip", kk: "Өткізу" })}</Text>
+            <Pressable
+              onPress={skip}
+              hitSlop={10}
+              accessibilityLabel={pickLang(lang, { ru: "Дальше", en: "Next", kk: "Әрі қарай" })}
+              style={({ pressed }) => [st.skip, { top: topPad + rs(8), backgroundColor: cardBg, transform: [{ scale: pressed ? 0.92 : 1 }] }]}
+            >
+              <NextChevron size={rs(15)} color={theme.text} />
             </Pressable>
           ) : (
             <Animated.View entering={FadeIn.delay(1500).duration(400)} style={[st.footer, { paddingBottom: bottomPad + rs(14) }]}>
@@ -523,7 +537,7 @@ const st = StyleSheet.create({
   link: { fontFamily: "Geologica_600SemiBold", fontSize: rs(14) },
   advice: { fontFamily: "Geologica_600SemiBold", fontSize: rs(18), lineHeight: rs(26), marginTop: rs(10) },
   taskTitle: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(18), marginTop: rs(8) },
-  skip: { position: "absolute", right: rs(20) },
+  skip: { position: "absolute", right: rs(16), width: rs(42), height: rs(42), borderRadius: rs(21), alignItems: "center", justifyContent: "center", paddingLeft: rs(2) },
   footer: { position: "absolute", left: 0, right: 0, bottom: 0, paddingTop: rs(40), paddingHorizontal: rs(20) },
   cta: { height: rs(54), borderRadius: rs(27), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: rs(6) },
   ctaText: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(16), color: "#262628" },

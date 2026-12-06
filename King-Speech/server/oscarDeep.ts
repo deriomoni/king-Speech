@@ -376,56 +376,47 @@ const fmtT = (sec: number) => {
 type Worst = OscarEventKind | "accentMiss" | "none";
 
 function fallbackText(lang: Lang, worst: Worst): Pick<OscarReport, "summary" | "advice" | "task"> {
-  const T: Record<Worst, Record<Lang, [string, string, string]>> = {
+  // [summary, advice, task title, task text]. Tasks: what to do, how many times, what for.
+  const T: Record<Worst, Record<Lang, [string, string, string, string]>> = {
     quiet: {
-      ru: ["Голос местами садился — к концу фраз тебя хуже слышно.", "Зажимы в горле и челюсти гасят звук. Говори на выдохе и держи опору до последнего слова.", "Расслабь горло: сладко зевни 3 раза, помассируй челюсть, затем прочитай вслух абзац текста в своей комнате в полный голос, обращаясь к дальней стене."],
-      en: ["Your voice dropped in places — the ends of phrases were hard to hear.", "Tension in the throat and jaw kills the sound. Speak on the out-breath and keep support to the last word.", "Relax your throat: yawn three times, massage your jaw, then read a paragraph aloud in your room at full voice, aiming at the far wall."],
-      kk: ["Дауыс кей жерде бәсеңдеді — сөйлем соңы нашар естілді.", "Тамақ пен жақтағы қысылу дыбысты басады. Дем шығарғанда сөйлеп, тіректі соңғы сөзге дейін ұстаңыз.", "Тамақты босатыңыз: үш рет есінеп, жақты уқалаңыз, содан кейін бөлмеңізде мәтіннің бір абзацын қарсы қабырғаға қарап толық дауыспен оқыңыз."],
+      ru: ["Голос местами садился — к концу фраз тебя хуже слышно.", "Голос теряется, когда к концу фразы заканчивается воздух. Делай вдох перед каждой фразой и держи громкость до последнего слова.", "Громкость до конца фразы", "Встань, выпрями спину и прочитай вслух один абзац так, чтобы тебя было слышно в другом конце комнаты. Повтори 3 раза, следя, чтобы последние слова звучали так же громко, как первые. Цель: говорить громко без напряжения."],
+      en: ["Your voice dropped in places — the ends of phrases were hard to hear.", "Your voice fades when you run out of air at the end of a phrase. Breathe in before each phrase and keep the volume to the last word.", "Volume to the end", "Stand up straight and read one paragraph aloud so you could be heard across the room. Repeat 3 times, making the last words as loud as the first. Goal: speak loudly without strain."],
+      kk: ["Дауыс кей жерде бәсеңдеді — сөйлем соңы нашар естілді.", "Сөйлем соңында ауа таусылғанда дауыс әлсірейді. Әр сөйлем алдында дем алып, дауысты соңғы сөзге дейін ұстаңыз.", "Соңына дейін қатты", "Тік тұрып, бір абзацты бөлменің ар жағына естілетіндей дауыстап оқыңыз. Соңғы сөздер алғашқыдай қатты естілуін қадағалап, 3 рет қайталаңыз. Мақсаты: қиналмай қатты сөйлеу."],
     },
     rush: {
-      ru: ["Местами ты разгонялся, и слова начинали сливаться.", "Скорость съедает окончания слов. Делай осознанную паузу после каждой мысли.", "Возьми любой текст и поставь карандашом паузу после каждой мысли. Прочитай его вслух, выдерживая паузы и чётко проговаривая окончания слов."],
-      en: ["You sped up in places and words started to blur.", "Speed swallows word endings. Make a conscious pause after each thought.", "Take any text and pencil a pause after each thought. Read it aloud, holding the pauses and pronouncing word endings clearly."],
-      kk: ["Кей жерде жылдамдап кеттіңіз, сөздер бір-біріне жабысты.", "Жылдамдық сөз соңын жұтады. Әр ойдан кейін саналы үзіліс жасаңыз.", "Кез келген мәтінді алып, әр ойдан кейін қарындашпен үзіліс белгілеңіз. Үзілістерді сақтап, сөз соңын анық айтып дауыстап оқыңыз."],
+      ru: ["Местами ты разгонялся, и слова начинали сливаться.", "На высокой скорости теряются окончания слов. Делай короткую паузу после каждой законченной мысли.", "Паузы и окончания", "Возьми текст на 5–6 предложений и отметь паузу после каждой мысли. Прочитай вслух, выдерживая секунду в каждой отметке и проговаривая окончания слов до конца. Повтори 2 раза. Цель: темп, при котором тебя успевают понять."],
+      en: ["You sped up in places and words started to blur.", "At high speed word endings get lost. Make a short pause after each complete thought.", "Pauses and endings", "Take a 5–6 sentence text and mark a pause after each thought. Read it aloud, holding a second at each mark and finishing every word ending. Repeat twice. Goal: a pace listeners can follow."],
+      kk: ["Кей жерде жылдамдап кеттіңіз, сөздер бір-біріне жабысты.", "Жылдам сөйлегенде сөз соңы жоғалады. Әр аяқталған ойдан кейін қысқа үзіліс жасаңыз.", "Үзіліс және сөз соңы", "5–6 сөйлемдік мәтін алып, әр ойдан кейін үзіліс белгілеңіз. Әр белгіде бір секунд тоқтап, сөз соңын толық айтып дауыстап оқыңыз. 2 рет қайталаңыз. Мақсаты: тыңдаушы үлгеретін қарқын."],
     },
     filler: {
-      ru: ["В речи проскакивали слова-паразиты.", "Слово-паразит появляется, когда мысль ещё не готова. Вместо него делай короткую паузу — тишина звучит увереннее.", "Запиши минуту рассказа о своём дне. Прослушай и посчитай паразиты. Повтори, заменяя каждый на короткую паузу."],
-      en: ["Filler words slipped into your speech.", "A filler shows up when the thought isn't ready yet. Pause instead — silence sounds more confident.", "Record one minute about your day. Listen back and count the fillers. Repeat, replacing each with a short pause."],
-      kk: ["Сөзіңізде арам сөздер кездесті.", "Арам сөз ой әлі дайын болмағанда шығады. Оның орнына қысқа үзіліс жасаңыз — үнсіздік сенімдірек естіледі.", "Күніңіз туралы бір минут әңгімені жазып алыңыз. Тыңдап, арам сөздерді санаңыз. Әрқайсысын қысқа үзіліспен алмастырып қайталаңыз."],
+      ru: ["В речи проскакивали слова-паразиты.", "Слово-паразит появляется, когда следующая мысль ещё не готова. Вместо него делай короткую паузу — она звучит увереннее.", "Пауза вместо паразита", "Запиши на диктофон рассказ на одну минуту на любую тему. Прослушай и выпиши все слова-паразиты. Расскажи ещё раз, заменяя каждое короткой паузой. Цель: убрать паразиты из привычки."],
+      en: ["Filler words slipped into your speech.", "A filler appears when the next thought isn't ready. Pause instead — it sounds more confident.", "A pause, not a filler", "Record a one-minute talk on any topic. Listen back and write down every filler. Tell it again, replacing each with a short pause. Goal: break the filler habit."],
+      kk: ["Сөзіңізде арам сөздер кездесті.", "Келесі ой дайын болмағанда арам сөз шығады. Оның орнына қысқа үзіліс жасаңыз — ол сенімдірек естіледі.", "Арам сөздің орнына үзіліс", "Кез келген тақырыпта бір минуттық әңгімені диктофонға жазыңыз. Тыңдап, барлық арам сөзді жазып алыңыз. Әрқайсысын қысқа үзіліспен алмастырып қайта айтыңыз. Мақсаты: әдеттен арылу."],
     },
     pause: {
-      ru: ["Были долгие паузы, где мысль терялась.", "Паузы длиной в несколько секунд звучат как растерянность. Держи в голове план: тезис, пример, вывод.", "Выбери простую тему и ответь на неё тремя фразами: тезис, пример, вывод. Повтори с тремя разными темами без остановок."],
-      en: ["There were long pauses where the thought got lost.", "Pauses of several seconds sound like hesitation. Keep a plan in mind: point, example, conclusion.", "Pick a simple topic and answer it in three sentences: point, example, conclusion. Repeat with three different topics without stopping."],
-      kk: ["Ой үзілген ұзақ үзілістер болды.", "Бірнеше секундтық үзіліс абдырау сияқты естіледі. Ойда жоспар ұстаңыз: тезис, мысал, қорытынды.", "Қарапайым тақырып таңдап, оған үш сөйлеммен жауап беріңіз: тезис, мысал, қорытынды. Үш түрлі тақырыппен тоқтамай қайталаңыз."],
+      ru: ["Были долгие паузы, где мысль терялась.", "Паузы в несколько секунд звучат как растерянность. Держи в голове план ответа: мысль, пример, вывод.", "Структура ответа", "Выбери 3 простые темы. На каждую ответь вслух тремя предложениями: мысль, пример, вывод — без остановок дольше секунды. Цель: держать нить ответа без долгих пауз."],
+      en: ["There were long pauses where the thought got lost.", "Pauses of several seconds sound like hesitation. Keep a plan in mind: point, example, conclusion.", "Answer structure", "Pick 3 simple topics. Answer each aloud in three sentences: point, example, conclusion — no stops longer than a second. Goal: keep the thread without long pauses."],
+      kk: ["Ой үзілген ұзақ үзілістер болды.", "Бірнеше секундтық үзіліс абдырау сияқты естіледі. Жауап жоспарын ұстаңыз: ой, мысал, қорытынды.", "Жауап құрылымы", "3 қарапайым тақырып таңдаңыз. Әрқайсысына үш сөйлеммен дауыстап жауап беріңіз: ой, мысал, қорытынды — бір секундтан ұзақ тоқтамай. Мақсаты: ойды ұзақ үзіліссіз ұстау."],
     },
-    accent: { ru: ["", "", ""], en: ["", "", ""], kk: ["", "", ""] },
+    accent: { ru: ["", "", "", ""], en: ["", "", "", ""], kk: ["", "", "", ""] },
     accentMiss: {
-      ru: ["Главные слова звучали так же, как остальные, — мысль терялась.", "Слушатель понимает смысл по ударным словам. Выделяй голосом слово, ради которого сказана фраза.", "Возьми текст выступления, подчеркни в каждой фразе одно главное слово и прочитай вслух, произнося его чуть громче и медленнее остальных."],
-      en: ["The key words sounded like all the others, so the meaning got lost.", "Listeners get the meaning from stressed words. Lift the word each sentence exists for.", "Take your text, underline one key word in each sentence and read it aloud, saying that word a little louder and slower."],
-      kk: ["Негізгі сөздер басқалармен бірдей естілді — ой жоғалды.", "Тыңдаушы мағынаны екпінді сөздерден түсінеді. Сөйлемнің негізгі сөзін дауыспен ерекшелеңіз.", "Мәтінді алып, әр сөйлемдегі бір негізгі сөздің астын сызыңыз да, оны сәл қаттырақ әрі баяуырақ айтып оқыңыз."],
+      ru: ["Главные слова звучали так же, как остальные, и мысль терялась.", "Слушатель понимает смысл по выделенным словам. Выделяй голосом то слово, ради которого сказана фраза.", "Главное слово", "Возьми текст выступления и подчеркни в каждом предложении одно главное слово. Прочитай вслух, произнося эти слова чуть громче и медленнее остальных. Повтори 2 раза. Цель: чтобы мысль была понятна с первого раза."],
+      en: ["The key words sounded like all the others, so the meaning got lost.", "Listeners get the meaning from stressed words. Lift the word each sentence exists for.", "The key word", "Take your text and underline one key word in each sentence. Read it aloud, saying those words a little louder and slower. Repeat twice. Goal: your point is clear the first time."],
+      kk: ["Негізгі сөздер басқалармен бірдей естілді, ой жоғалды.", "Тыңдаушы мағынаны ерекшеленген сөздерден түсінеді. Сөйлемнің негізгі сөзін дауыспен ерекшелеңіз.", "Негізгі сөз", "Мәтінді алып, әр сөйлемдегі бір негізгі сөздің астын сызыңыз. Сол сөздерді сәл қаттырақ әрі баяуырақ айтып, дауыстап оқыңыз. 2 рет қайталаңыз. Мақсаты: ой бірден түсінікті болсын."],
     },
     slip: {
-      ru: ["Некоторые слова сбивались и звучали не так.", "Оговорки появляются, когда язык не успевает за темпом. Сначала медленно и чётко, потом быстрее.", "Прочитай скороговорку три раза шёпотом, чётко артикулируя, потом три раза в полный голос медленно и только затем в своём темпе."],
-      en: ["Some words tripped and came out wrong.", "Slips happen when the tongue can't keep up. Slow and clear first, then faster.", "Read the tongue twister three times in a whisper, articulating clearly, then three times slowly at full voice, and only then at your own pace."],
-      kk: ["Кейбір сөздер шатасып, дұрыс шықпады.", "Тіл қарқынға үлгермегенде шатасу болады. Алдымен баяу әрі анық, содан кейін жылдамырақ.", "Тіл бұрауышты үш рет сыбырлап анық айтыңыз, үш рет толық дауыспен баяу, содан кейін ғана өз қарқыныңызбен."],
+      ru: ["Некоторые слова сбивались и звучали не так.", "Оговорки появляются, когда речь обгоняет артикуляцию. Сначала добейся точности, потом добавляй скорость.", "Медленно, потом в темпе", "Прочитай скороговорку 3 раза медленно и чётко, затем 3 раза в среднем темпе и только потом быстро. Если сбился — вернись к медленному темпу. Цель: точное произношение на скорости."],
+      en: ["Some words tripped and came out wrong.", "Slips happen when speech outruns articulation. Get it accurate first, then add speed.", "Slow, then at pace", "Read the tongue twister 3 times slowly and clearly, then 3 times at medium pace, and only then fast. If you trip, go back to slow. Goal: accurate pronunciation at speed."],
+      kk: ["Кейбір сөздер шатасып, дұрыс шықпады.", "Сөз артикуляциядан озып кеткенде шатасу болады. Алдымен дәлдікке, содан кейін жылдамдыққа жетіңіз.", "Алдымен баяу", "Тіл бұрауышты 3 рет баяу әрі анық, содан кейін 3 рет орташа қарқынмен, тек соңында жылдам оқыңыз. Шатассаңыз — баяу қарқынға қайтыңыз. Мақсаты: жылдамдықта дәл айту."],
     },
     none: {
-      ru: ["Ровное, уверенное выступление без явных провалов.", "Ты держишь голос и темп. Следующий шаг — сделать речь ярче: больше контраста между громким и тихим.", "Прочитай тот же текст ещё раз, специально чередуя: одну фразу громче и быстрее, следующую тише и медленнее."],
-      en: ["A steady, confident performance with no clear weak spots.", "You hold your voice and pace. Next step: more contrast between loud and soft.", "Read the same text again, alternating: one sentence louder and faster, the next softer and slower."],
-      kk: ["Айқын кемшіліксіз біркелкі, сенімді сөз.", "Дауыс пен қарқынды ұстап тұрсыз. Келесі қадам — қатты мен ақырынның арасындағы контрастты күшейту.", "Сол мәтінді қайта оқыңыз: бір сөйлемді қаттырақ әрі жылдамырақ, келесісін ақырынырақ әрі баяуырақ."],
+      ru: ["Ровное, уверенное выступление без явных провалов.", "Голос и темп под контролем. Следующий шаг — сделать речь выразительнее за счёт контраста громкости и темпа.", "Контраст голоса", "Прочитай тот же текст ещё раз, чередуя: одно предложение громче и быстрее, следующее тише и медленнее. Повтори 2 раза. Цель: живая, выразительная речь."],
+      en: ["A steady, confident performance with no clear weak spots.", "Voice and pace are under control. Next step: more expression through contrast in volume and pace.", "Vocal contrast", "Read the same text again, alternating: one sentence louder and faster, the next softer and slower. Repeat twice. Goal: lively, expressive speech."],
+      kk: ["Айқын кемшіліксіз біркелкі, сенімді сөз.", "Дауыс пен қарқын бақылауда. Келесі қадам — дауыс пен қарқын контрасты арқылы мәнерлірек сөйлеу.", "Дауыс контрасты", "Сол мәтінді қайта оқыңыз: бір сөйлемді қаттырақ әрі жылдамырақ, келесісін ақырынырақ әрі баяуырақ. 2 рет қайталаңыз. Мақсаты: мәнерлі сөз."],
     },
   };
-  const [summary, advice, task] = T[worst][lang] ?? T[worst].ru;
-  const titles: Record<Worst, Record<Lang, string>> = {
-    quiet: { ru: "Свободное горло", en: "Free throat", kk: "Еркін тамақ" },
-    rush: { ru: "Осознанные паузы", en: "Conscious pauses", kk: "Саналы үзілістер" },
-    filler: { ru: "Пауза вместо паразита", en: "A pause, not a filler", kk: "Арам сөздің орнына үзіліс" },
-    pause: { ru: "Три фразы", en: "Three sentences", kk: "Үш сөйлем" },
-    accent: { ru: "", en: "", kk: "" },
-    accentMiss: { ru: "Главное слово", en: "The key word", kk: "Негізгі сөз" },
-    slip: { ru: "Медленно, потом быстро", en: "Slow, then fast", kk: "Алдымен баяу" },
-    none: { ru: "Контраст", en: "Contrast", kk: "Контраст" },
-  };
-  return { summary, advice, task: { title: titles[worst][lang], text: task } };
+  const [summary, advice, title, text] = T[worst][lang] ?? T[worst].ru;
+  return { summary, advice, task: { title, text } };
 }
 
 const stripEmoji = (s: string) => s.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "").replace(/\s{2,}/g, " ").trim();
@@ -450,14 +441,14 @@ Write in ${outLang}. ${genderLine} ${kid ? "The speaker is a CHILD under 14: sim
 Rules: plain text only — NO emoji, no lists, no markdown, no symbols. Be concrete and brief. Never invent problems that are not in the data.
 - "summary": 1–2 short sentences about the performance as a whole.
 - "advice": 2–3 short sentences on the ONE most important thing to fix, referring to a time (e.g. «на 0:14») when it helps.
-- "task": one practical exercise that really helps with that problem. Title 2–4 words; text ≤ 280 characters with exactly what to do. Use this guide:
-  quiet → relax the throat and jaw, release tension (yawning, jaw massage), then speak aloud at full voice in a safe place such as their own room;
-  rush → conscious pauses after each thought and clearly pronouncing word endings;
-  a sound that fails (slips) → a short NEW tongue twister in ${outLang} on exactly those sounds, written out in the text;
-  fillers → replace each filler with a short silent pause, practise on a one-minute story;
-  long pauses → plan the answer as point, example, conclusion;
-  missed accents → mark the key word of each sentence and say it louder and slower;
-  nothing wrong → a next-step challenge (contrast of loud and soft, tempo).
+- "task": one practical exercise that really helps with that problem. Strict and to the point: what exactly to do, how many times, and the goal — end the text with «Цель: …» (ru) / «Goal: …» (en) / «Мақсаты: …» (kk). Only things an adult can do without embarrassment: reading aloud, recording on a phone, marking up a text, timed answers. NO yawning, massaging, funny sounds, body tricks or odd words. Title 2–4 words; text ≤ 300 characters. Guide:
+  quiet → stand straight and read a paragraph aloud so they are heard across the room, keeping the volume to the last word, 3 times;
+  rush → mark a pause after each thought in a 5–6 sentence text and read it aloud, holding the pauses and finishing word endings;
+  a sound that fails (slips) → a short NEW tongue twister in ${outLang} on exactly those sounds, written out, read 3 times slowly, then faster;
+  fillers → record a one-minute talk on the phone, write down the fillers, retell replacing each with a short pause;
+  long pauses → answer 3 simple topics in three sentences each: point, example, conclusion;
+  missed accents → underline one key word per sentence and read it a little louder and slower;
+  nothing wrong → read the text alternating loud/fast and soft/slow sentences.
 Return STRICTLY JSON: {"summary":"","advice":"","task":{"title":"","text":""}${accents ? ',"keyWords":[[indices of clip 1],[indices of clip 2]]' : ""}}`;
   const user = JSON.stringify({
     counts: args.counts,
