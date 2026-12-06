@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "node:http";
 import * as fs from "node:fs";
+import { spawnSync } from "node:child_process";
 import * as path from "node:path";
 import { speechToTextFast, computeLoudness, detectAudioFormat, STT_MODEL } from "./replit_integrations/audio/client";
 import { chatComplete, CLAUDE_MODEL } from "./llm";
@@ -223,6 +224,10 @@ function textCoverage(scriptText: string, transcript: string): number {
   return hit / scriptWords.length;
 }
 
+const hasFfmpeg = (() => {
+  try { return spawnSync("ffmpeg", ["-version"]).status === 0; } catch { return false; }
+})();
+
 export async function registerRoutes(app: Express): Promise<Server> {
 
   // Lightweight health probe. Used by start-expo-dev.ps1 to detect whether the
@@ -230,7 +235,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // even when this process runs as a pure API server (KS_EXTERNAL_METRO=1) and
   // doesn't serve the web landing page at "/".
   app.get("/api/health", (_req: Request, res: Response) => {
-    res.json({ ok: true });
+    // presence only, never values: lets you check a deploy in the browser
+    res.json({ ok: true, anthropic: !!process.env.ANTHROPIC_API_KEY, openai: !!(process.env.OPENAI_API_KEY || process.env.AI_INTEGRATIONS_OPENAI_API_KEY), ffmpeg: hasFfmpeg });
   });
 
   // Vocabulary level — synonym checker. Used by the native fallback path of

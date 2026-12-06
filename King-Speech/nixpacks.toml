@@ -1,0 +1,3 @@
+# Railway build: Node + ffmpeg (Oscar v6.7 decodes the recordings with ffmpeg)
+[phases.setup]
+nixPkgs = ["...", "ffmpeg"]
