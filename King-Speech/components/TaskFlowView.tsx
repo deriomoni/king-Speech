@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, StyleSheet, Pressable, Platform, ActivityIndicator, ScrollView } from "react-native";
 import Animated, {
   FadeIn,
@@ -32,6 +32,9 @@ import { aggregateAnalyses } from "@/services/analyzeGenericTask";
 import RoundStar from "@/components/RoundStar";
 import OscarMascot from "@/components/OscarMascot";
 import LevelCorridor, { useCorridor } from "@/components/LevelCorridor";
+import OscarDeepReport from "@/components/oscar/OscarDeepReport";
+import { useRoyalAccess } from "@/lib/subscription";
+import type { OscarClip } from "@/services/oscarDeep";
 import { rs } from "@/lib/responsive";
 
 
@@ -250,6 +253,23 @@ export default function TaskFlowView({
     return () => clearTimeout(id);
   }, [corridor, deferred]);
   const [devRows, setDevRows] = useState<DevRow[] | null>(null);
+  // Oscar v6.7 (Royal / Emperor): the deep review replaces the breakdown.
+  const { hasRoyal } = useRoyalAccess();
+  const oscarClips = useMemo<OscarClip[]>(() => {
+    if (!devRows || !hasRoyal) return [];
+    const out: OscarClip[] = [];
+    audioRef.current.forEach((a, i) => {
+      if (!a?.base64) return;
+      out.push({
+        base64: a.base64,
+        label: isTongue
+          ? pickLang(lang, { ru: `Скороговорка ${i + 1}`, en: `Tongue twister ${i + 1}`, kk: `Тіл бұрауыш ${i + 1}` })
+          : pickLang(lang, { ru: `Вопрос ${i + 1}`, en: `Question ${i + 1}`, kk: `Сұрақ ${i + 1}` }),
+        text: questionAt(i) || undefined,
+      });
+    });
+    return out;
+  }, [devRows, hasRoyal]);
   const [playingIndex, setPlayingIndex] = useState<number | null>(null);
   // Replay progress (0..1) of the answer currently playing — drives the
   // playhead of the Figma "Recorder bar · Playback" in the breakdown.
@@ -739,7 +759,16 @@ export default function TaskFlowView({
       ) : null}
 
       {/* Answer / tongue-twister breakdown (Figma 205:2052 / 208:2157) */}
-      {devRows ? (
+      {devRows && oscarClips.length ? (
+        <OscarDeepReport
+          clips={oscarClips}
+          lang={lang}
+          kind={isTongue ? "tongue" : "interview"}
+          topPad={topPad}
+          bottomPad={bottomPad}
+          onContinue={finishFromDev}
+        />
+      ) : devRows ? (
         <DevReport
           rows={devRows}
           waves={waveRef.current}

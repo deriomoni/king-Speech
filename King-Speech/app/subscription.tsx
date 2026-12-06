@@ -214,19 +214,19 @@ const STR = {
   royalItems: {
     ru: [
       { title: "Весь путь — 67 модулей", detail: "От первой уверенной фразы до выступления без бумажки" },
-      { title: "Разбор от Оскара", detail: "Подробный анализ речи и полезная обратная связь после каждой записи" },
+      { title: "Разбор Oscar v6.7", detail: "Таймлайн голоса: где он сорвался, стал тише или дрогнул, слова-паразиты и упражнения под твои слабые места" },
       { title: "Все темы Show Time", detail: "Репетируй выступление перед залом" },
       { title: "Королевские уровни открыты", detail: "И никакой рекламы" },
     ],
     en: [
       { title: "The whole path — 67 modules", detail: "From your first confident line to speaking without notes" },
-      { title: "Oscar's review", detail: "In-depth speech analysis and useful feedback after every recording" },
+      { title: "Oscar v6.7 review", detail: "A voice timeline: where it cracked, faded or wavered, filler words and drills for your weak spots" },
       { title: "Every Show Time topic", detail: "Rehearse your talk in front of an audience" },
       { title: "Royal levels unlocked", detail: "And no ads at all" },
     ],
     kk: [
       { title: "Бүкіл жол — 67 модуль", detail: "Алғашқы сенімді сөйлемнен қағазсыз сөйлеуге дейін" },
-      { title: "Оскардың талдауы", detail: "Әр жазбадан кейін сөйлеуді терең талдау және пайдалы кері байланыс" },
+      { title: "Oscar v6.7 талдауы", detail: "Дауыс таймлайны: қай жерде үзілді, бәсеңдеді не дірілдеді, арам сөздер және әлсіз тұстарға жаттығулар" },
       { title: "Show Time-ның барлық тақырыбы", detail: "Сөзіңізді залдың алдында қайталаңыз" },
       { title: "Корольдік деңгейлер ашық", detail: "Жарнама мүлде жоқ" },
     ],

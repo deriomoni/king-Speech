@@ -42,6 +42,7 @@ import OscarMascot from "@/components/OscarMascot";
 import CoinIcon from "@/components/CoinIcon";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRoyalAccess } from "@/lib/subscription";
+import OscarDeepReport from "@/components/oscar/OscarDeepReport";
 import { useStudioTrials } from "@/lib/studioTrials";
 import { showtimeHeadline } from "@/constants/showtimeHeadlines";
 import { aspectsFromMetrics5 } from "@/components/ScoreFlower";
@@ -378,6 +379,9 @@ export default function ShowtimePlaybackScreen() {
 
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
+  // Oscar v6.7 (Royal / Emperor): once the take is scored, the deep review
+  // opens first; «Продолжить» reveals the usual review underneath.
+  const [oscarSeen, setOscarSeen] = useState(false);
   // Owner: right after the stage, go straight to Oscar "thinking" — the loader
   // is shown from the first frame while the audio session settles (the real
   // analysis still starts after a short delay).
@@ -1016,6 +1020,17 @@ export default function ShowtimePlaybackScreen() {
           { label: pickLang(lang, { ru: "Пропустить", en: "Skip", kk: "Өткізіп жіберу" }), variant: "link", onPress: skipListening },
         ]}
       />
+
+      {hasRoyal && !oscarSeen && !demoParam && !!recordingUri && !!analysisResult && !isSilent ? (
+        <OscarDeepReport
+          clips={[{ uri: recordingUri, label: String(title || "Show Time"), text: typeof scriptTextParam === "string" ? scriptTextParam.slice(0, 2000) : undefined }]}
+          lang={lang}
+          kind={isAuthorRun ? "studio" : "showtime"}
+          topPad={topPad}
+          bottomPad={bottomPad}
+          onContinue={() => setOscarSeen(true)}
+        />
+      ) : null}
     </View>
   );
 }

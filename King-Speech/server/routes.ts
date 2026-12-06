@@ -4,6 +4,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { speechToTextFast, computeLoudness, detectAudioFormat, STT_MODEL } from "./replit_integrations/audio/client";
 import { chatComplete, CLAUDE_MODEL } from "./llm";
+import { analyzeOscarDeep } from "./oscarDeep";
 
 // ── speech-analysis speed helpers ────────────────────────────────────────────
 
@@ -458,6 +459,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ONLY metrics + short worst-case quotes (never audio or the full transcript).
   // Claude acts strictly as an EDITOR: it turns numbers into supportive prose,
   // it does NOT analyze. On any failure the client falls back to templates.
+  // Oscar v6.7 (Royal / Emperor): the deep review of one level's takes —
+  // loudness + pitch over time from the real wave, word timestamps, fillers,
+  // a timeline of breaks / quiet spots / wobbles / pauses, tips and drills.
+  // Contract: { clips: [{ audioBase64, label, text? }] (1..8), lang, kind,
+  //   ageGroup?, gender? } → OscarReport (server/oscarDeep.ts).
+  app.post("/api/oscar/deep", async (req: Request, res: Response) => {
+    try {
+      const lang = getLang(req.body);
+      const raw = Array.isArray(req.body?.clips) ? req.body.clips : [];
+      const clips = raw
+        .filter((c: any) => c && typeof c.audioBase64 === "string" && c.audioBase64.length > 300)
+        .slice(0, 8)
+        .map((c: any, i: number) => ({
+          audio: Buffer.from(c.audioBase64, "base64"),
+          label: typeof c.label === "string" ? c.label.slice(0, 80) : String(i + 1),
+          text: typeof c.text === "string" ? c.text.slice(0, 2000) : undefined,
+        }));
+      if (!clips.length) return res.status(400).json({ error: "clips required" });
+      const t = stageTimer();
+      const report = await analyzeOscarDeep({
+        clips,
+        lang,
+        kind: typeof req.body?.kind === "string" ? req.body.kind : "level",
+        kid: isKidReq(req.body),
+        gender: typeof req.body?.gender === "string" ? req.body.gender : undefined,
+      });
+      t.mark("deep");
+      t.log("oscar-deep", `clips=${clips.length} events=${report.events.length}`);
+      return res.json(report);
+    } catch (err) {
+      console.error("oscar/deep error:", err);
+      return res.status(500).json({ error: "Deep analysis failed" });
+    }
+  });
+
   app.post("/api/feedback/showtime", async (req: Request, res: Response) => {
     try {
       const { metrics, worstQuotes, rank } = req.body ?? {};

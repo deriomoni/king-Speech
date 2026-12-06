@@ -47,6 +47,8 @@ import OscarMascot from "@/components/OscarMascot";
 import { useTheme } from "@/context/ThemeContext";
 
 import TaskFlowView from "@/components/TaskFlowView";
+import OscarDeepReport from "@/components/oscar/OscarDeepReport";
+import { useRoyalAccess } from "@/lib/subscription";
 import WarmupLevelView from "@/components/warmup/WarmupLevelView";
 import DevSkipButton from "@/components/DevSkipButton";
 import { getModuleFromLevelId, getInterviewVariantsForLevel } from "@/constants/contentLoader";
@@ -364,6 +366,9 @@ export default function LevelScreen() {
   // private library.
   const [showReadingReview, setShowReadingReview] = useState(false);
   const [readingAudioUri, setReadingAudioUri] = useState<string | null>(null);
+  // Oscar v6.7 (Royal / Emperor): the deep review opens over the reading review.
+  const { hasRoyal } = useRoyalAccess();
+  const [oscarReading, setOscarReading] = useState<{ base64?: string; uri?: string } | null>(null);
   const [readingWaveform, setReadingWaveform] = useState<number[] | null>(null);
   // When each line lit up during the capture — replays the karaoke on listen-back.
   const [readingLineTimes, setReadingLineTimes] = useState<number[] | null>(null);
@@ -583,6 +588,7 @@ export default function LevelScreen() {
       }
       setCurrentAnalysis(null);
       setShowReadingReview(true);
+      if (hasRoyal && (audioBase64 || audioUri)) setOscarReading({ base64: audioBase64, uri: audioUri });
       setAnalyzing(true);
     } else {
       setAnalyzing(true);
@@ -769,6 +775,7 @@ export default function LevelScreen() {
     setEmptyRecording(false);
     setShowReadingReview(false);
     setReadingAudioUri(null);
+    setOscarReading(null);
     if (isReadingLevel) setReadingResetSignal((n) => n + 1);
   };
 
@@ -835,6 +842,7 @@ export default function LevelScreen() {
   const handleReadingFinish = () => {
     setShowReadingReview(false);
     setReadingAudioUri(null);
+    setOscarReading(null);
     setCurrentAnalysis(null);
     setActiveTaskIndex(null);
     setTimeout(() => setShowLevelComplete(true), 400);
@@ -848,6 +856,7 @@ export default function LevelScreen() {
     setEmptyRecording(false);
     if (isReadingLevel) {
       setReadingAudioUri(null);
+    setOscarReading(null);
       setReadingDurationSec(0);
       setShowReadingReview(true);
     } else {
@@ -1015,6 +1024,17 @@ export default function LevelScreen() {
             />
           </View>
         )}
+
+        {showReadingReview && oscarReading ? (
+          <OscarDeepReport
+            clips={[{ ...oscarReading, label: workTitle || level.title, text: fullText.slice(0, 2000) }]}
+            lang={lang}
+            kind="reading"
+            topPad={topPad}
+            bottomPad={bottomPad}
+            onContinue={() => setOscarReading(null)}
+          />
+        ) : null}
 
         <EmptyRecordingSheet
           visible={emptyRecording}
