@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import type { PurchasesStoreProduct } from "react-native-purchases";
 import { SUB_PRODUCTS, buy, loadProducts, redeemCode, restore, type BuyResult } from "@/lib/purchases";
-import { usePlan, type Plan } from "@/lib/subscription";
+import { usePlan, setPlan, type Plan } from "@/lib/subscription";
 import { MANAGE_SUBSCRIPTIONS_URL, PRIVACY_URL, TERMS_URL } from "@/lib/legal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -364,8 +364,12 @@ export default function SubscriptionScreen() {
     const r = await buy(products[SUB_PRODUCTS[tier][period]]);
     setBusy(false);
     if (r.ok) return setCrowned(tier);
-    // Dev builds and web have no store: show the ceremony as a preview (the plan stays as it is)
-    if (__DEV__ && r.reason === "unavailable") return setCrowned(tier);
+    // Dev builds and web have no store: switch the plan locally so the whole
+    // game can be tested on it (release builds never get here without a store)
+    if (__DEV__ && r.reason === "unavailable") {
+      await setPlan(tier);
+      return setCrowned(tier);
+    }
     report(r, null);
   };
 

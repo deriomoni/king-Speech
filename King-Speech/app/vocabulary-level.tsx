@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
+import { useRoyalAccess } from "@/lib/subscription";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { leaveTo } from "@/lib/nav";
@@ -706,6 +707,16 @@ function PlayPhase({
   const [modal, setModal] = useState<VocabModal>(null);
   // A simulated rewarded-ad flow. `adFor` remembers what the ad unlocks.
   const [adFor, setAdFor] = useState<VocabAdFor>(null);
+  // Royal and Emperor have no ads: what the ad would unlock is simply granted
+  const { hasRoyal } = useRoyalAccess();
+  const adOrFree = (target: Exclude<VocabAdFor, null>) => {
+    if (!hasRoyal) return setAdFor(target);
+    if (target === "replace") {
+      stopRecognition();
+      onReplace();
+    } else if (target === "hint") revealHint();
+    else grantExtraTime();
+  };
   // Once revealed, the hint stays on screen for the rest of the round.
   const [hintRevealed, setHintRevealed] = useState(false);
   // Extra time (×2 the word's allotted time) — one grant per round.
@@ -1104,7 +1115,7 @@ function PlayPhase({
         onReplace();
       }
     } else {
-      setAdFor("replace");
+      adOrFree("replace");
     }
   };
 
@@ -1115,7 +1126,7 @@ function PlayPhase({
     if (coins >= HINT_COST) {
       if (spendCoins(HINT_COST)) revealHint();
     } else {
-      setAdFor("hint");
+      adOrFree("hint");
     }
   };
 
@@ -1135,7 +1146,7 @@ function PlayPhase({
     if (coins >= EXTRA_TIME_COST) {
       if (spendCoins(EXTRA_TIME_COST)) grantExtraTime();
     } else {
-      setAdFor("time");
+      adOrFree("time");
     }
   };
 

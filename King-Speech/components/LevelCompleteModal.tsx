@@ -24,6 +24,7 @@ import Trophy3D, { type Cube3D } from "@/components/Trophy3D";
 import CoinIcon from "@/components/CoinIcon";
 import NextChevron from "@/components/NextChevron";
 import { useGame } from "@/context/GameContext";
+import { coinsLabel } from "@/lib/subscription";
 import { rs } from "@/lib/responsive";
 import { useScreenMusic } from "@/lib/music";
 import { pickLang, type Lang } from "@/context/LangContext";
@@ -612,7 +613,7 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
               }}
             >
               <CoinIcon size={u(22)} color="#FFCF34" />
-              <Text style={[s.balance, { fontSize: u(16), marginLeft: u(7) }]} numberOfLines={1}>{shownBalance}</Text>
+              <Text style={[s.balance, { fontSize: u(16), marginLeft: u(7) }]} numberOfLines={1}>{coinsLabel(shownBalance)}</Text>
             </View>
           </Animated.View>
         </Animated.View>

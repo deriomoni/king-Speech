@@ -12,6 +12,7 @@ import { MODULE_QUOTES } from "@/constants/gameContent";
 import { useLang, type Lang } from "@/context/LangContext";
 import { useDevTools } from "@/context/DevToolsContext";
 import { auth as fbAuth, db as fbDb, firebaseConfigured } from "@/lib/firebase";
+import { usePlan } from "@/lib/subscription";
 import { registerGameResetter } from "@/lib/gameResetRegistry";
 import { resetMannersProgress } from "@/lib/mannersProgress";
 import { colors as brandColors, LEVEL_PALETTE_ORDER, darkenHex } from "@/theme/tokens";
@@ -313,6 +314,8 @@ interface GameContextValue {
   claimLevelReward: (levelId: string, score10: number) => number;
   /** Has this level's completion reward already been paid? */
   isLevelRewarded: (levelId: string) => boolean;
+  /** Emperor plan: the balance is unlimited (coins === Infinity). */
+  coinsUnlimited: boolean;
   /** Spend coins; returns false (and changes nothing) if the balance is short. */
   spendCoins: (amount: number) => boolean;
   /** True if the player still has today's one free Show Time entry available. */
@@ -373,6 +376,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [savedProgress, setSavedProgress] = useState<SavedProgress[] | null>(null);
   const [totalXp, setTotalXp] = useState(0);
   const [coins, setCoins] = useState(START_COINS);
+  // Emperor: unlimited coins — the stored balance stays, the game sees Infinity
+  const coinsUnlimited = usePlan() === "emperor";
   const [isLoaded, setIsLoaded] = useState(false);
   const [currentRank, setCurrentRankState] = useState(1);
   const [showTimeRecordings, setShowTimeRecordings] = useState<Record<number, ShowTimeRecording[]>>({});
@@ -716,6 +721,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const spendCoins = (amount: number): boolean => {
     const cost = Math.floor(amount);
     if (!Number.isFinite(cost) || cost <= 0) return true;
+    if (coinsUnlimited) return true;
     if (coins < cost) return false;
     setCoins((prev) => {
       const n = Math.max(0, prev - cost);
@@ -1365,7 +1371,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     () => ({
       levels,
       totalXp,
-      coins,
+      coins: coinsUnlimited ? Infinity : coins,
+      coinsUnlimited,
       addCoins,
       claimLevelReward,
       isLevelRewarded,
@@ -1399,7 +1406,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       addReadingRecording,
       removeReadingRecording,
     }),
-    [levels, totalXp, coins, showTimeLastFree, isLoaded, currentRank, showTimeRecordings, metricScores, metricSeries, portalCompleted, readingRecordings, activityLog]
+    [levels, totalXp, coins, coinsUnlimited, showTimeLastFree, isLoaded, currentRank, showTimeRecordings, metricScores, metricSeries, portalCompleted, readingRecordings, activityLog]
   );
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

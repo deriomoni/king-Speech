@@ -35,7 +35,7 @@ import { bekWaveLogoXml } from "@/assets/figma/settings/bekwave";
 import { allkeyLogoXml } from "@/assets/figma/settings/allkey";
 import RoundStar from "@/components/RoundStar";
 import { rs } from "@/lib/responsive";
-import { useRoyalAccess } from "@/lib/subscription";
+import { usePlan } from "@/lib/subscription";
 import { CROWN_ICON_SVG } from "@/assets/figma/new/svgs";
 
 // The subscription crown — the paywall's hand-built logo, in the theme ink
@@ -106,7 +106,8 @@ export default function SettingsScreen() {
   // effects gate lib/sfx app-wide.
   const { settings, setSetting } = useSettings();
   // Royal / Emperor can switch off the quote corridors before levels.
-  const { hasRoyal } = useRoyalAccess();
+  const plan = usePlan();
+  const hasRoyal = plan === "royal" || plan === "emperor";
   const [showLangs, setShowLangs] = useState(false);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -195,9 +196,20 @@ export default function SettingsScreen() {
               <ListRow
                 theme={theme}
                 icon={<ThemedSvg xml={CROWN_ICON} width={rs(24)} height={rs(18.5)} fg={theme.text} />}
-                label={pickLang(appLang, { ru: "Бесплатный план", en: "Free plan", kk: "Тегін жоспар" })}
-                // Only the «Улучшить» pill opens the paywall — the row itself is inert.
+                label={pickLang(
+                  appLang,
+                  plan === "emperor"
+                    ? { ru: "Императорский план", en: "Emperor plan", kk: "Император жоспары" }
+                    : plan === "royal"
+                      ? { ru: "Королевский план", en: "Royal plan", kk: "Патша жоспары" }
+                      : { ru: "Бесплатный план", en: "Free plan", kk: "Тегін жоспар" },
+                )}
+                // Free: only the «Улучшить» pill opens the paywall. Paid: the whole row does.
+                onPress={hasRoyal ? () => router.push("/subscription" as any) : undefined}
                 right={
+                  hasRoyal ? (
+                    <Chevron theme={theme} />
+                  ) : (
                   <PressScale
                     accessibilityRole="button"
                     onPress={() => router.push("/subscription" as any)}
@@ -207,6 +219,7 @@ export default function SettingsScreen() {
                       {pickLang(appLang, { ru: "Улучшить", en: "Upgrade", kk: "Жаңарту" })}
                     </Text>
                   </PressScale>
+                  )
                 }
               />
             </Card>

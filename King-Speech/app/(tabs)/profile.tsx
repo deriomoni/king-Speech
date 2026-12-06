@@ -28,6 +28,7 @@ import * as Haptics from "@/lib/haptics";
 import * as ImagePicker from "expo-image-picker";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { useGame } from "@/context/GameContext";
+import { coinsLabel } from "@/lib/subscription";
 import CoinIcon from "@/components/CoinIcon";
 import { useAuth } from "@/context/AuthContext";
 import { useLang, pickLang } from "@/context/LangContext";
@@ -144,7 +145,7 @@ export default function ProfileScreen() {
   const { theme, themeMode } = useTheme();
   const { t, lang } = useLang();
   const insets = useSafeAreaInsets();
-  const { levels, coins, activityLog, currentRank } = useGame();
+  const { levels, coins, coinsUnlimited, activityLog, currentRank } = useGame();
   // «Получите бесплатные монеты» (hidden once) today’s daily bonus is taken (on /coins).
   const [dailyClaimed, setDailyClaimed] = useState(false);
   useFocusEffect(
@@ -493,7 +494,7 @@ export default function ProfileScreen() {
             />
             <Stat
               theme={theme}
-              value={`${coins}`}
+              value={coinsLabel(coins)}
               label={pickLang(lang, { ru: "Монеты", en: "Coins", kk: "Монеталар" })}
               right={<CoinIcon size={rs(22)} color={theme.text} />}
             />
@@ -550,9 +551,11 @@ export default function ProfileScreen() {
             />
           </EdgeScale>
 
+          {!coinsUnlimited ? (
           <EdgeScale entering={FadeInDown.delay(300).duration(400)} style={{ marginTop: rs(12) }}>
             <BuyCoinsCard lang={lang} onPress={() => router.push("/coins")} />
           </EdgeScale>
+          ) : null}
         </View>
       </Animated.ScrollView>
 

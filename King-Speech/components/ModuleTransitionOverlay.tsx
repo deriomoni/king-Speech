@@ -40,6 +40,7 @@ import * as Haptics from "@/lib/haptics";
 import { useLang, pickLang, type Lang } from "@/context/LangContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useGame, getModuleQuote, getRankForSection } from "@/context/GameContext";
+import { coinsLabel } from "@/lib/subscription";
 import RankProgressPill, { ModuleTopGlow } from "@/components/path/RankProgressPill";
 import { getPathBrickColor, darkenHex, readableText } from "@/constants/pathPalette";
 import { lightenHex } from "@/components/path/BrickStroke";
@@ -708,7 +709,7 @@ export default function ModuleTransitionOverlay({
         >
           <GoldCoin size={rs(24)} />
           <Text style={[styles.pillText, { color: theme.text }]} numberOfLines={1}>
-            {shownBalance}
+            {coinsLabel(shownBalance)}
           </Text>
         </View>
       </Animated.View>

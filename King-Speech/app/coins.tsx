@@ -18,6 +18,7 @@ import GoldCoin from "@/components/GoldCoin";
 import { rs } from "@/lib/responsive";
 import DailyRewards from "@/components/DailyRewards";
 import { useGame } from "@/context/GameContext";
+import { coinsLabel } from "@/lib/subscription";
 import { useLang, pickLang, type Lang } from "@/context/LangContext";
 import { useTheme } from "@/context/ThemeContext";
 import { ADS_ENABLED } from "@/lib/payments";
@@ -221,7 +222,7 @@ export default function CoinsScreen() {
           <Animated.View entering={FadeInDown.delay(110).duration(420)} style={[s.wallet, { borderColor: c.tileStroke }]}>
             <Text style={[s.balanceLbl, { color: c.textMuted }]}>{pickLang(lang, { ru: "Баланс", en: "Balance", kk: "Баланс" })}</Text>
             <View style={s.balanceRow}>
-              <Text style={[s.balance, { color: c.text }]}>{coins}</Text>
+              <Text style={[s.balance, { color: c.text }]}>{coinsLabel(coins)}</Text>
               <View>
                 <Coin size={rs(30)} />
               </View>

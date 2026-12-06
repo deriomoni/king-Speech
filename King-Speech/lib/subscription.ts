@@ -41,6 +41,11 @@ export function usePlan(): Plan | null {
   return plan;
 }
 
+/** Emperor: coins are unlimited (spending never lowers the balance). */
+export function coinsLabel(n: number): string {
+  return Number.isFinite(n) ? String(n) : "∞";
+}
+
 /** Royal or higher (Emperor includes everything Royal has). */
 export function useRoyalAccess(): { hasRoyal: boolean; loaded: boolean } {
   const plan = usePlan();
