@@ -255,7 +255,7 @@ export const MODULE_QUOTES: Record<string, Record<number, string>> = {
 };
 
 const LEVELS_RU: Omit<LevelData, "color" | "colorDark" | "module" | "icon">[] = [
-  { id: "warmup", levelNumber: 1, title: "Разогрев", subtitle: "Подготовь голос", description: "Разминка голоса - основа любого выступления. Три простых задания помогут снять зажатость и раскрыть голос.", philosophyQuote: "" },
+  { id: "warmup", levelNumber: 1, title: "Разогрев", subtitle: "Подготовь голос", description: "Разминка голоса - основа любого выступления. Два простых задания помогут снять зажатость и раскрыть голос.", philosophyQuote: "" },
   { id: "interview", levelNumber: 2, title: "Интервью", subtitle: "Практика живой речи", description: "Виртуальный интервьюер задает тебе вопросы. Отвечай только голосом, уверенно и развернуто.", philosophyQuote: "" },
   { id: "tonguetwister", levelNumber: 3, title: "Скороговорки", subtitle: "Тренировка дикции", description: "Скороговорки - классический инструмент постановки дикции. Начинай медленно - скорость придет сама.", philosophyQuote: "" },
   { id: "showtime", levelNumber: 4, title: "Show Time", subtitle: "Сцена и публика", description: "Ты на сцене перед залом. Это самый атмосферный режим - читай текст выразительно, почувствуй присутствие публики.", philosophyQuote: "" },
@@ -667,7 +667,7 @@ const LEVELS_RU: Omit<LevelData, "color" | "colorDark" | "module" | "icon">[] = 
 ];
 
 const LEVELS_EN: Omit<LevelData, "color" | "colorDark" | "module" | "icon">[] = [
-  { id: "warmup", levelNumber: 1, title: "Warm-Up", subtitle: "Prepare your voice", description: "Voice warm-up is the foundation of any performance. Three simple exercises will help you relax and open up your voice.", philosophyQuote: "" },
+  { id: "warmup", levelNumber: 1, title: "Warm-Up", subtitle: "Prepare your voice", description: "Voice warm-up is the foundation of any performance. Two simple exercises will help you relax and open up your voice.", philosophyQuote: "" },
   { id: "interview", levelNumber: 2, title: "Interview", subtitle: "Live speech practice", description: "A virtual interviewer asks you questions. Answer with your voice only - confidently and in detail.", philosophyQuote: "" },
   { id: "tonguetwister", levelNumber: 3, title: "Tongue Twisters", subtitle: "Diction training", description: "Tongue twisters are a classic tool for perfecting diction. Start slow - speed will come naturally.", philosophyQuote: "" },
   { id: "showtime", levelNumber: 4, title: "Show Time", subtitle: "Stage and audience", description: "You're on stage before an audience. This is the most immersive mode - read expressively and feel the audience's presence.", philosophyQuote: "" },

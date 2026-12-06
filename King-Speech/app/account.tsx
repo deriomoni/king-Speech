@@ -34,7 +34,14 @@ export default function AccountScreen() {
   const isDark = themeMode === "dark";
   const { lang } = useLang();
   const insets = useSafeAreaInsets();
-  const { user, signOut, saveProfile, setPhotoURL, deleteAccount } = useAuth();
+  const { user, signOut, saveProfile, setPhotoURL, deleteAccount, setGender } = useAuth();
+  const [showGender, setShowGender] = useState(false);
+  const GENDER_OPTS = [
+    { id: "female" as const, label: pickLang(lang, { ru: "Женский", en: "Female", kk: "Әйел" }) },
+    { id: "male" as const, label: pickLang(lang, { ru: "Мужской", en: "Male", kk: "Ер" }) },
+    { id: "unspecified" as const, label: pickLang(lang, { ru: "Не указывать", en: "Prefer not to say", kk: "Көрсетпеймін" }) },
+  ];
+  const genderNow = GENDER_OPTS.find((g) => g.id === (user?.gender ?? "unspecified")) ?? GENDER_OPTS[2];
   const { resetProgress } = useGame();
 
   const [dialog, setDialog] = useState<DialogState>(null);
@@ -251,23 +258,51 @@ export default function AccountScreen() {
               <Chevron />
             </View>
           </Pressable>
+          <View style={[styles.divider, { backgroundColor: theme.divider }]} />
+          {/* how Oscar addresses the player (gendered Russian forms) */}
+          <Pressable
+            onPress={() => setShowGender(!showGender)}
+            style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.rowPressed }]}
+          >
+            <Text style={[styles.rowLabel, { color: theme.text }]}>{pickLang(lang, { ru: "Обращение", en: "Address me as", kk: "Жүгіну" })}</Text>
+            <View style={styles.rowRight}>
+              <Text style={[styles.rowValue, { color: ink(0.5) }]} numberOfLines={1}>
+                {genderNow.label}
+              </Text>
+              <Ionicons name={showGender ? "chevron-down" : "chevron-forward"} size={rs(17)} color={ink(0.5)} />
+            </View>
+          </Pressable>
+          {showGender
+            ? GENDER_OPTS.map((g) => (
+                <React.Fragment key={g.id}>
+                  <View style={[styles.divider, { backgroundColor: theme.divider }]} />
+                  <Pressable
+                    onPress={() => {
+                      setShowGender(false);
+                      if (g.id !== user?.gender) setGender(g.id);
+                    }}
+                    style={({ pressed }) => [styles.row, { paddingLeft: rs(32) }, pressed && { backgroundColor: theme.rowPressed }]}
+                  >
+                    <Text style={[styles.rowLabel, { color: theme.text }]}>{g.label}</Text>
+                    {genderNow.id === g.id ? <Ionicons name="checkmark" size={rs(18)} color={theme.text} /> : null}
+                  </Pressable>
+                </React.Fragment>
+              ))
+            : null}
         </View>
 
-        {/* Session */}
-        <View style={[styles.card, { backgroundColor: theme.card, borderColor: stroke, marginTop: rs(20) }]}>
+        {/* Sign out and the irreversible two, side by side on one plaque */}
+        <View style={[styles.card, styles.dangerCard, { backgroundColor: theme.card, borderColor: stroke }]}>
           <Pressable
             onPress={confirmSignOut}
-            style={({ pressed }) => [styles.row, styles.rowIcon, pressed && { backgroundColor: theme.rowPressed }]}
+            style={({ pressed }) => [styles.dangerHalf, pressed && { backgroundColor: theme.rowPressed }]}
           >
             <Ionicons name="log-out-outline" size={rs(22)} color={theme.accentInk} />
-            <Text style={[styles.rowLabel, { color: theme.accentInk, flex: 1, marginLeft: rs(12) }]}>
+            <Text style={[styles.dangerLabel, { color: theme.accentInk }]}>
               {pickLang(lang, { ru: "Выйти из аккаунта", en: "Sign out", kk: "Аккаунттан шығу" })}
             </Text>
           </Pressable>
-        </View>
-
-        {/* The irreversible two, side by side on their own plaque */}
-        <View style={[styles.card, styles.dangerCard, { backgroundColor: theme.card, borderColor: stroke }]}>
+          <View style={[styles.dangerDivider, { backgroundColor: theme.divider }]} />
           <Pressable
             onPress={confirmReset}
             style={({ pressed }) => [styles.dangerHalf, pressed && { backgroundColor: theme.rowPressed }]}
@@ -366,7 +401,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  rowIcon: { justifyContent: "flex-start" },
   rowRight: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1, marginLeft: 16 },
   rowLabel: { fontSize: 15, fontFamily: "Geologica_400Regular" },
   rowValue: { fontSize: 14, fontFamily: "Geologica_400Regular", flexShrink: 1 },

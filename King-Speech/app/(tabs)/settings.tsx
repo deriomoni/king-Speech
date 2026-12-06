@@ -32,9 +32,9 @@ import {
 } from "@/components/settings/SettingsParts";
 import { kingSpeechLogoXml } from "@/assets/figma/settings/logo";
 import { bekWaveLogoXml } from "@/assets/figma/settings/bekwave";
+import { allkeyLogoXml } from "@/assets/figma/settings/allkey";
 import RoundStar from "@/components/RoundStar";
 import { rs } from "@/lib/responsive";
-import { ageSummary } from "@/lib/ageLabels";
 import { useRoyalAccess } from "@/lib/subscription";
 import { CROWN_ICON_SVG } from "@/assets/figma/new/svgs";
 import {
@@ -143,14 +143,7 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const { theme, themeMode, setTheme } = useTheme();
   const { lang: appLang, setLang: setAppLang, t } = useLang();
-  const { user, setGender } = useAuth();
-  const [showGender, setShowGender] = useState(false);
-  const GENDER_OPTS = [
-    { id: "female" as const, label: pickLang(appLang, { ru: "Женский", en: "Female", kk: "Әйел" }) },
-    { id: "male" as const, label: pickLang(appLang, { ru: "Мужской", en: "Male", kk: "Ер" }) },
-    { id: "unspecified" as const, label: pickLang(appLang, { ru: "Не указывать", en: "Prefer not to say", kk: "Көрсетпеймін" }) },
-  ];
-  const genderNow = GENDER_OPTS.find((g) => g.id === (user?.gender ?? "unspecified")) ?? GENDER_OPTS[2];
+  const { user } = useAuth();
   const { isOpenTestingEnabled, setOpenTestingEnabled, isDevSkipEnabled, setDevSkipEnabled } =
     useDevTools();
   const router = useRouter();
@@ -258,45 +251,6 @@ export default function SettingsScreen() {
                   style={[styles.inset, { left: rs(16), backgroundColor: theme.divider }]}
                 />
               </Pressable>
-              <ListRow
-                theme={theme}
-                icon={icon("calendar-outline")}
-                label={pickLang(appLang, { ru: "Возраст", en: "Age", kk: "Жас" })}
-                value={ageSummary(user, appLang)}
-                divider
-                onPress={() => router.push("/age" as any)}
-                right={<Chevron theme={theme} />}
-              />
-              <ListRow
-                theme={theme}
-                icon={icon("person-outline")}
-                label={pickLang(appLang, { ru: "Обращение", en: "Address me as", kk: "Жүгіну" })}
-                value={genderNow.label}
-                divider
-                onPress={() => setShowGender(!showGender)}
-                right={
-                  <Ionicons name={showGender ? "chevron-down" : "chevron-forward"} size={rs(16)} color={theme.textMuted} />
-                }
-              />
-              {showGender &&
-                GENDER_OPTS.map((g) => (
-                  <ListRow
-                    key={g.id}
-                    theme={theme}
-                    icon={null}
-                    label={g.label}
-                    divider
-                    onPress={() => {
-                      setShowGender(false);
-                      if (g.id !== user?.gender) setGender(g.id);
-                    }}
-                    right={user?.gender === g.id || (!user?.gender && g.id === "unspecified") ? (
-                      <Ionicons name="checkmark" size={rs(18)} color={theme.text} />
-                    ) : (
-                      <View />
-                    )}
-                  />
-                ))}
               <ListRow
                 theme={theme}
                 icon={<ThemedSvg xml={CROWN_ICON} width={rs(24)} height={rs(18.5)} fg={theme.text} />}
@@ -507,7 +461,7 @@ export default function SettingsScreen() {
             <View style={styles.creditsRow}>
               <ThemedSvg xml={bekWaveLogoXml} width={rs(127)} height={rs(17)} fg={theme.text} />
               <Text style={[styles.creditsAmp, { color: theme.textMuted }]}>&</Text>
-              <Text style={[styles.creditsName, { color: theme.text }]}>Allkey service</Text>
+              <ThemedSvg xml={allkeyLogoXml} width={rs(54)} height={rs(19)} fg={theme.text} />
             </View>
           </View>
           </EdgeScale>

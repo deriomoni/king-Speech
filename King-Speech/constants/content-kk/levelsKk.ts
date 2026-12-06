@@ -3,7 +3,7 @@
 import type { LevelData } from "@/constants/gameContent";
 
 export const LEVELS_KK: Omit<LevelData, "color" | "colorDark" | "module" | "icon">[] = [
-  { id: "warmup", levelNumber: 1, title: "Дайындық", subtitle: "Дауысыңызды дайындаңыз", description: "Дауыс жаттығуы — кез келген сөз сөйлеудің негізі. Үш қарапайым тапсырма қысылуды басып, дауысыңызды ашуға көмектеседі.", philosophyQuote: "" },
+  { id: "warmup", levelNumber: 1, title: "Дайындық", subtitle: "Дауысыңызды дайындаңыз", description: "Дауыс жаттығуы — кез келген сөз сөйлеудің негізі. Екі қарапайым тапсырма қысылуды басып, дауысыңызды ашуға көмектеседі.", philosophyQuote: "" },
   { id: "interview", levelNumber: 2, title: "Сұхбат", subtitle: "Жанды сөйлеу жаттығуы", description: "Виртуал сұхбат алушы сізге сұрақтар қояды. Тек дауыспен — сенімді әрі толық жауап беріңіз.", philosophyQuote: "" },
   { id: "tonguetwister", levelNumber: 3, title: "Тіл бұрауыштар", subtitle: "Дикция жаттығуы", description: "Тіл бұрауыш — дикцияны жөндейтін классикалық құрал. Баяу бастаңыз — жылдамдық өзі келеді.", philosophyQuote: "" },
   { id: "showtime", levelNumber: 4, title: "Сахна уақыты", subtitle: "Сахна және көрермен", description: "Сіз сахнадасыз, алдыңызда — толы зал. Бұл ең әсерлі режим: мәтінді мәнерлеп оқыңыз, көрермендердің барын сезініңіз.", philosophyQuote: "" },
