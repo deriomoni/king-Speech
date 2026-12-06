@@ -1,7 +1,9 @@
 // «Настройки → Политика конфиденциальности» — the policy lives inside the app,
-// no external link. Keep it in step with what the app really collects:
-// AuthContext (profile, Firestore, avatar in Storage), the speech server
-// (audio → transcript → feedback), RevenueCat purchases, local reminders.
+// no external link. Formal tone, no names of providers (owner's decision,
+// 07.12.2026). Keep it true to what the app does: profile and progress in the
+// cloud account, voice sent to our server for analysis and not kept, own
+// recordings on the device, camera only for an optional profile selfie,
+// store purchases, local reminders. The update date goes at the very end.
 import React from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,190 +14,306 @@ import { useTheme } from "@/context/ThemeContext";
 import { useLang, pickLang, type Lang } from "@/context/LangContext";
 import { rs } from "@/lib/responsive";
 
-const UPDATED = { ru: "Обновлено 6 декабря 2026", en: "Updated December 6, 2026", kk: "Жаңартылған күні: 2026 жылғы 6 желтоқсан" };
+const UPDATED: Record<Lang, string> = {
+  ru: "Дата последнего обновления: 7 декабря 2026 г.",
+  en: "Last updated: December 7, 2026",
+  kk: "Соңғы жаңартылған күні: 2026 жылғы 7 желтоқсан",
+};
 
 type Section = { h: string; p: string[] };
 
 const POLICY: Record<Lang, { intro: string; sections: Section[] }> = {
   ru: {
     intro:
-      "King Speech — приложение для тренировки речи. Здесь коротко и честно рассказано, какие данные мы собираем, зачем и как ими можно управлять.",
+      "Настоящая Политика конфиденциальности определяет порядок обработки и защиты данных пользователей мобильного приложения King Speech (далее — «Приложение»). Используя Приложение, вы подтверждаете, что ознакомились с настоящей Политикой и принимаете её условия.",
     sections: [
       {
-        h: "Какие данные мы собираем",
+        h: "1. Общие положения",
         p: [
-          "Аккаунт: имя, email и способ входа (почта, Google или Apple).",
-          "Профиль: возраст или дата рождения, обращение (мужской / женский / не указано) и ответы анкеты при регистрации. Они нужны, чтобы подобрать тексты, вопросы и мягкость оценок под тебя.",
-          "Прогресс: пройденные уровни, оценки, монеты, серия занятий.",
-          "Фото профиля — только если ты сам его загрузишь.",
+          "Приложение предназначено для развития навыков устной речи и публичных выступлений.",
+          "Мы обрабатываем только те данные, которые необходимы для работы Приложения, и не используем их в целях, не указанных в настоящей Политике.",
         ],
       },
       {
-        h: "Голос и камера",
+        h: "2. Состав обрабатываемых данных",
         p: [
-          "Чтобы оценить речь, запись голоса отправляется на наш сервер. Там она превращается в текст и анализируется ИИ, после чего отзыв возвращается в приложение. Мы не храним записи после обработки и не используем их для рекламы.",
-          "Записи, которые ты сохраняешь сам (дневник, библиотека чтения, выступления), хранятся только на твоём телефоне.",
-          "Камера используется в упражнениях «Роли», чтобы подсказать, как встать в кадр. Видео остаётся на телефоне и никуда не отправляется.",
+          "Данные учётной записи: имя, адрес электронной почты и способ входа (электронная почта, Google или Apple).",
+          "Данные профиля: возраст или дата рождения, форма обращения и ответы на вопросы анкеты при регистрации.",
+          "Данные об использовании: пройденные уровни, оценки, внутриигровые монеты, серия занятий и настройки Приложения.",
+          "Голосовые записи, сделанные во время выполнения заданий.",
+          "Фотография профиля — только в случае, если вы самостоятельно её загрузите.",
         ],
       },
       {
-        h: "Покупки",
+        h: "3. Цели обработки",
         p: [
-          "Подписки и монеты оплачиваются через App Store или Google Play. Данные карты мы не видим и не храним — мы получаем только подтверждение покупки через сервис RevenueCat.",
+          "Предоставление доступа к учётной записи и сохранение прогресса на разных устройствах.",
+          "Анализ речи и формирование персональных рекомендаций и заданий.",
+          "Подбор содержания и уровня сложности в соответствии с возрастом пользователя.",
+          "Обеспечение работы подписок и внутриигровых покупок.",
+          "Отправка напоминаний о занятиях, если вы их включили.",
         ],
       },
       {
-        h: "Уведомления",
+        h: "4. Голосовые записи",
         p: [
-          "Напоминания о занятиях и ежедневной награде создаются прямо на телефоне. Их можно выключить или выбрать время в Настройках.",
+          "Для оценки выступления запись голоса передаётся на сервер Приложения по защищённому соединению. Запись автоматически преобразуется в текст и анализируется, после чего результат возвращается в Приложение.",
+          "Записи не хранятся на сервере после завершения анализа, не прослушиваются сотрудниками и не используются в рекламных целях.",
+          "Записи, которые вы сохраняете самостоятельно (дневник, библиотека, выступления), хранятся только в памяти вашего устройства.",
         ],
       },
       {
-        h: "Кто обрабатывает данные",
+        h: "5. Камера и фотографии",
         p: [
-          "Google Firebase — вход и хранение профиля и прогресса.",
-          "OpenAI — распознавание речи в текст.",
-          "Anthropic — анализ речи и советы.",
-          "RevenueCat — проверка покупок.",
-          "Мы не продаём данные и не передаём их рекламодателям.",
+          "Доступ к камере или фотогалерее запрашивается только при смене фотографии профиля и только с вашего разрешения. Приложение не ведёт видеозапись и не использует камеру в упражнениях.",
         ],
       },
       {
-        h: "Дети",
+        h: "6. Хранение и защита данных",
         p: [
-          "Для игроков младше 14 лет приложение показывает отдельные детские тексты и задания. Мы собираем только то, что нужно для работы приложения. Если ты родитель и хочешь удалить данные ребёнка — удали аккаунт в Настройках.",
+          "Данные передаются только по зашифрованным каналам связи и хранятся в защищённой инфраструктуре с ограниченным доступом.",
+          "Доступ к данным вашей учётной записи есть только у вас.",
+          "Данные хранятся до удаления учётной записи. После удаления они уничтожаются без возможности восстановления.",
         ],
       },
       {
-        h: "Твои права",
+        h: "7. Передача данных",
         p: [
-          "Имя, возраст и обращение можно изменить в Настройках.",
-          "Аккаунт и все связанные данные можно удалить: Настройки → Аккаунт → Удалить аккаунт. Удаление необратимо.",
+          "Мы не продаём, не сдаём в аренду и не передаём персональные данные третьим лицам в коммерческих или рекламных целях.",
+          "Для выполнения отдельных технических функций — входа в учётную запись, хранения данных, распознавания речи и проверки покупок — используются доверенные технические сервисы, связанные обязательствами о конфиденциальности. Они получают только данные, необходимые для выполнения конкретной функции.",
+          "Данные могут быть раскрыты только в случаях, прямо предусмотренных законом.",
         ],
       },
       {
-        h: "Изменения",
-        p: ["Если политика изменится, обновлённая версия появится здесь, в приложении."],
+        h: "8. Покупки",
+        p: [
+          "Оплата подписок и монет производится через App Store или Google Play. Приложение не получает и не хранит данные банковских карт — мы получаем только подтверждение совершённой покупки.",
+        ],
+      },
+      {
+        h: "9. Уведомления",
+        p: [
+          "Напоминания формируются непосредственно на вашем устройстве и не требуют передачи данных. Вы можете выключить их или изменить время в Настройках.",
+        ],
+      },
+      {
+        h: "10. Права пользователя",
+        p: [
+          "Вы вправе в любой момент изменить имя, возраст и форму обращения: Настройки → Аккаунт.",
+          "Вы вправе удалить учётную запись и все связанные с ней данные: Настройки → Аккаунт → Удалить аккаунт. Удаление является необратимым.",
+          "Вы вправе отозвать доступ к микрофону, камере и уведомлениям в настройках устройства.",
+        ],
+      },
+      {
+        h: "11. Изменение Политики",
+        p: [
+          "Мы вправе вносить изменения в настоящую Политику. Актуальная редакция всегда доступна в Приложении. Продолжение использования Приложения после изменений означает согласие с новой редакцией.",
+        ],
+      },
+      {
+        h: "12. Детям и родителям",
+        p: [
+          "King Speech безопасен для детей. В Приложении нет переписки и общения с другими пользователями, публичных профилей и материалов, не предназначенных для детской аудитории.",
+          "Для игроков младше 14 лет Приложение автоматически включает детский режим: тексты, вопросы и задания подобраны по возрасту, а оценки становятся мягче и начинаются с поддержки.",
+          "Приложение помогает ребёнку с раннего возраста развивать навыки общения: говорить чётко и уверенно, не бояться выступать перед людьми, ясно выражать мысли и расширять словарный запас. Эти навыки пригодятся в учёбе, дружбе и будущей профессии.",
+          "У детей мы обрабатываем только данные, необходимые для работы Приложения. Родитель может в любой момент удалить учётную запись ребёнка и все связанные с ней данные в Настройках.",
+        ],
       },
     ],
   },
   en: {
     intro:
-      "King Speech is an app for practising speech. This page explains, briefly and honestly, what data we collect, why, and how you can control it.",
+      "This Privacy Policy sets out how the data of users of the King Speech mobile application (the “App”) is processed and protected. By using the App you confirm that you have read this Policy and accept its terms.",
     sections: [
       {
-        h: "What we collect",
+        h: "1. General",
         p: [
-          "Account: name, email and how you sign in (email, Google or Apple).",
-          "Profile: age or date of birth, form of address (male / female / not specified) and your sign-up survey answers. We use them to pick texts, questions and how gently to grade.",
-          "Progress: finished levels, scores, coins and your practice streak.",
-          "Profile photo — only if you upload one.",
+          "The App is designed to develop spoken communication and public speaking skills.",
+          "We process only the data needed for the App to work and do not use it for any purpose not stated in this Policy.",
         ],
       },
       {
-        h: "Voice and camera",
+        h: "2. Data we process",
         p: [
-          "To grade your speech, the voice recording is sent to our server, turned into text and analysed by AI; the feedback comes back to the app. We don't keep recordings after processing and never use them for advertising.",
-          "Recordings you choose to save (diary, reading library, performances) stay on your phone only.",
-          "The camera is used in the «Roles» exercises to help you stay in frame. The video stays on your phone and is never uploaded.",
+          "Account data: name, email address and sign-in method (email, Google or Apple).",
+          "Profile data: age or date of birth, form of address and your sign-up survey answers.",
+          "Usage data: completed levels, scores, in-game coins, practice streak and App settings.",
+          "Voice recordings made while completing tasks.",
+          "Profile photo — only if you upload one yourself.",
         ],
       },
       {
-        h: "Purchases",
+        h: "3. Purposes",
         p: [
-          "Subscriptions and coins are paid through the App Store or Google Play. We never see or store your card details — we only receive a purchase confirmation via RevenueCat.",
+          "Providing access to your account and keeping your progress across devices.",
+          "Analysing your speech and preparing personal advice and tasks.",
+          "Matching content and difficulty to the user's age.",
+          "Running subscriptions and in-app purchases.",
+          "Sending practice reminders if you have turned them on.",
         ],
       },
       {
-        h: "Notifications",
-        p: ["Practice and daily-reward reminders are created on your phone. You can turn them off or pick the time in Settings."],
-      },
-      {
-        h: "Who processes data",
+        h: "4. Voice recordings",
         p: [
-          "Google Firebase — sign-in and storing your profile and progress.",
-          "OpenAI — speech-to-text.",
-          "Anthropic — speech analysis and tips.",
-          "RevenueCat — purchase validation.",
-          "We don't sell your data or share it with advertisers.",
+          "To grade a performance, the voice recording is sent to the App's server over a secure connection. It is automatically converted to text and analysed, and the result is returned to the App.",
+          "Recordings are not kept on the server after the analysis, are not listened to by staff and are never used for advertising.",
+          "Recordings you choose to save (diary, library, performances) are stored only on your device.",
         ],
       },
       {
-        h: "Children",
+        h: "5. Camera and photos",
         p: [
-          "Players under 14 get separate kids' texts and tasks. We only collect what the app needs to work. If you are a parent and want your child's data removed, delete the account in Settings.",
+          "Access to the camera or photo library is requested only when you change your profile photo and only with your permission. The App does not record video and does not use the camera in exercises.",
         ],
       },
       {
-        h: "Your rights",
+        h: "6. Storage and security",
         p: [
-          "You can change your name, age and form of address in Settings.",
-          "You can delete your account and all related data: Settings → Account → Delete account. This can't be undone.",
+          "Data is transmitted only over encrypted connections and stored in a secure infrastructure with restricted access.",
+          "Only you have access to the data in your account.",
+          "Data is kept until you delete your account. After deletion it is destroyed and cannot be recovered.",
         ],
       },
       {
-        h: "Changes",
-        p: ["If this policy changes, the updated version will appear here in the app."],
+        h: "7. Sharing",
+        p: [
+          "We do not sell, rent or share personal data with third parties for commercial or advertising purposes.",
+          "Certain technical functions — sign-in, data storage, speech recognition and purchase validation — rely on trusted technical services bound by confidentiality obligations. They receive only the data needed for that specific function.",
+          "Data may be disclosed only where expressly required by law.",
+        ],
+      },
+      {
+        h: "8. Purchases",
+        p: [
+          "Subscriptions and coins are paid through the App Store or Google Play. The App never receives or stores card details — we only receive a confirmation of the purchase.",
+        ],
+      },
+      {
+        h: "9. Notifications",
+        p: [
+          "Reminders are created directly on your device and require no data transfer. You can turn them off or change the time in Settings.",
+        ],
+      },
+      {
+        h: "10. Your rights",
+        p: [
+          "You may change your name, age and form of address at any time: Settings → Account.",
+          "You may delete your account and all related data: Settings → Account → Delete account. Deletion is permanent.",
+          "You may revoke access to the microphone, camera and notifications in your device settings.",
+        ],
+      },
+      {
+        h: "11. Changes to this Policy",
+        p: [
+          "We may update this Policy. The current version is always available in the App. Continuing to use the App after changes means you accept the updated version.",
+        ],
+      },
+      {
+        h: "12. For children and parents",
+        p: [
+          "King Speech is safe for children. The App has no messaging or contact with other users, no public profiles and no content unsuitable for young audiences.",
+          "For players under 14 the App switches on a kids' mode: texts, questions and tasks are matched to their age, and grading is gentler and always starts with encouragement.",
+          "The App helps children build communication skills from an early age: speaking clearly and confidently, not being afraid to perform in front of others, expressing their thoughts and growing their vocabulary — skills that help at school, with friends and in their future careers.",
+          "For children we process only the data the App needs to work. A parent can delete the child's account and all related data at any time in Settings.",
+        ],
       },
     ],
   },
   kk: {
     intro:
-      "King Speech — сөйлеуді жаттықтыруға арналған қосымша. Мұнда қандай деректер жинайтынымыз, не үшін екені және оларды қалай басқаруға болатыны қысқа әрі ашық айтылған.",
+      "Осы Құпиялылық саясаты King Speech мобильді қосымшасы (бұдан әрі — «Қосымша») пайдаланушыларының деректерін өңдеу және қорғау тәртібін белгілейді. Қосымшаны пайдалана отырып, сіз осы Саясатпен танысқаныңызды және оның шарттарын қабылдайтыныңызды растайсыз.",
     sections: [
       {
-        h: "Қандай деректер жинаймыз",
+        h: "1. Жалпы ережелер",
         p: [
-          "Аккаунт: аты, email және кіру тәсілі (пошта, Google немесе Apple).",
-          "Профиль: жасы немесе туған күні, қаратпа (ер / әйел / көрсетілмеген) және тіркелу кезіндегі сауалнама жауаптары. Олар мәтіндерді, сұрақтарды және бағалаудың жұмсақтығын саған лайықтап таңдау үшін қажет.",
-          "Прогресс: өтілген деңгейлер, бағалар, тиындар, сабақ сериясы.",
-          "Профиль фотосы — тек өзің жүктесең ғана.",
+          "Қосымша ауызша сөйлеу және көпшілік алдында сөз сөйлеу дағдыларын дамытуға арналған.",
+          "Біз тек Қосымшаның жұмысына қажетті деректерді өңдейміз және оларды осы Саясатта көрсетілмеген мақсаттарға пайдаланбаймыз.",
         ],
       },
       {
-        h: "Дауыс және камера",
+        h: "2. Өңделетін деректер",
         p: [
-          "Сөйлеуді бағалау үшін дауыс жазбасы біздің серверге жіберіледі: ол мәтінге айналып, ЖИ арқылы талданады, содан кейін пікір қосымшаға қайтады. Өңдеуден кейін жазбаларды сақтамаймыз және жарнамаға пайдаланбаймыз.",
-          "Өзің сақтаған жазбалар (күнделік, оқу кітапханасы, сөз сөйлеулер) тек телефоныңда сақталады.",
-          "Камера «Рөлдер» жаттығуларында кадрға қалай тұру керегін көрсету үшін қолданылады. Бейне телефонда қалады және ешқайда жіберілмейді.",
+          "Есептік жазба деректері: аты, электрондық пошта мекенжайы және кіру тәсілі (электрондық пошта, Google немесе Apple).",
+          "Профиль деректері: жасы немесе туған күні, қаратпа түрі және тіркелу кезіндегі сауалнама жауаптары.",
+          "Пайдалану деректері: өтілген деңгейлер, бағалар, ойын ішіндегі тиындар, сабақ сериясы және Қосымша баптаулары.",
+          "Тапсырмаларды орындау кезінде жасалған дауыс жазбалары.",
+          "Профиль фотосы — тек өзіңіз жүктеген жағдайда.",
         ],
       },
       {
-        h: "Сатып алулар",
+        h: "3. Өңдеу мақсаттары",
         p: [
-          "Жазылымдар мен тиындар App Store немесе Google Play арқылы төленеді. Карта деректерін көрмейміз және сақтамаймыз — RevenueCat қызметі арқылы тек сатып алу растамасын аламыз.",
+          "Есептік жазбаға кіруді қамтамасыз ету және прогресті әртүрлі құрылғыларда сақтау.",
+          "Сөйлеуді талдау және жеке кеңестер мен тапсырмалар дайындау.",
+          "Мазмұн мен күрделілік деңгейін пайдаланушының жасына сәйкес таңдау.",
+          "Жазылымдар мен ойын ішіндегі сатып алулардың жұмысын қамтамасыз ету.",
+          "Егер қосқан болсаңыз, сабақ туралы еске салғыштар жіберу.",
         ],
       },
       {
-        h: "Хабарландырулар",
-        p: ["Сабақ пен күнделікті сыйлық туралы еске салғыштар тікелей телефонда жасалады. Оларды Баптауларда өшіруге немесе уақытын таңдауға болады."],
-      },
-      {
-        h: "Деректерді кім өңдейді",
+        h: "4. Дауыс жазбалары",
         p: [
-          "Google Firebase — кіру, профиль мен прогресті сақтау.",
-          "OpenAI — сөйлеуді мәтінге айналдыру.",
-          "Anthropic — сөйлеуді талдау және кеңестер.",
-          "RevenueCat — сатып алуларды тексеру.",
-          "Деректерді сатпаймыз және жарнама берушілерге бермейміз.",
+          "Сөзді бағалау үшін дауыс жазбасы қорғалған байланыс арқылы Қосымша серверіне жіберіледі. Жазба автоматты түрде мәтінге айналып, талданады, содан кейін нәтиже Қосымшаға қайтарылады.",
+          "Талдау аяқталғаннан кейін жазбалар серверде сақталмайды, қызметкерлер оларды тыңдамайды және жарнамаға пайдаланылмайды.",
+          "Өзіңіз сақтаған жазбалар (күнделік, кітапхана, сөз сөйлеулер) тек құрылғыңыздың жадында сақталады.",
         ],
       },
       {
-        h: "Балалар",
+        h: "5. Камера және фотосуреттер",
         p: [
-          "14 жасқа толмаған ойыншыларға жеке балалар мәтіндері мен тапсырмалары көрсетіледі. Тек қосымшаның жұмысына қажетті деректерді жинаймыз. Ата-ана болсаңыз және баланың деректерін жойғыңыз келсе, Баптауларда аккаунтты жойыңыз.",
+          "Камераға немесе фотогалереяға рұқсат тек профиль фотосын өзгерткенде және тек сіздің келісіміңізбен сұралады. Қосымша бейнежазба жүргізбейді және жаттығуларда камераны пайдаланбайды.",
         ],
       },
       {
-        h: "Сенің құқықтарың",
+        h: "6. Деректерді сақтау және қорғау",
         p: [
-          "Атыңды, жасыңды және қаратпаны Баптауларда өзгертуге болады.",
-          "Аккаунтты және оған байланысты барлық деректерді жоюға болады: Баптаулар → Аккаунт → Аккаунтты жою. Бұл әрекетті қайтару мүмкін емес.",
+          "Деректер тек шифрланған байланыс арналары арқылы беріледі және қолжетімділігі шектеулі қорғалған инфрақұрылымда сақталады.",
+          "Есептік жазбаңыздың деректеріне тек сізде ғана қолжетімділік бар.",
+          "Деректер есептік жазба жойылғанға дейін сақталады. Жойылғаннан кейін олар қалпына келтіру мүмкіндігінсіз жойылады.",
         ],
       },
       {
-        h: "Өзгерістер",
-        p: ["Саясат өзгерсе, жаңартылған нұсқасы осында, қосымшада пайда болады."],
+        h: "7. Деректерді беру",
+        p: [
+          "Біз жеке деректерді сатпаймыз, жалға бермейміз және коммерциялық немесе жарнамалық мақсатта үшінші тұлғаларға бермейміз.",
+          "Жекелеген техникалық функцияларды — есептік жазбаға кіруді, деректерді сақтауды, сөйлеуді тануды және сатып алуларды тексеруді — орындау үшін құпиялылық міндеттемелерімен байланысты сенімді техникалық сервистер пайдаланылады. Олар тек нақты функцияға қажетті деректерді ғана алады.",
+          "Деректер тек заңда тікелей көзделген жағдайларда ғана ашылуы мүмкін.",
+        ],
+      },
+      {
+        h: "8. Сатып алулар",
+        p: [
+          "Жазылымдар мен тиындар App Store немесе Google Play арқылы төленеді. Қосымша банк картасының деректерін алмайды және сақтамайды — біз тек сатып алу расталғаны туралы хабар аламыз.",
+        ],
+      },
+      {
+        h: "9. Хабарландырулар",
+        p: [
+          "Еске салғыштар тікелей құрылғыңызда жасалады және деректерді беруді қажет етпейді. Оларды Баптауларда өшіруге немесе уақытын өзгертуге болады.",
+        ],
+      },
+      {
+        h: "10. Пайдаланушы құқықтары",
+        p: [
+          "Сіз кез келген уақытта атыңызды, жасыңызды және қаратпа түрін өзгерте аласыз: Баптаулар → Аккаунт.",
+          "Сіз есептік жазбаны және оған байланысты барлық деректерді жоя аласыз: Баптаулар → Аккаунт → Аккаунтты жою. Жою қайтарылмайды.",
+          "Сіз микрофонға, камераға және хабарландыруларға рұқсатты құрылғы баптауларында қайтарып ала аласыз.",
+        ],
+      },
+      {
+        h: "11. Саясатты өзгерту",
+        p: [
+          "Біз осы Саясатқа өзгерістер енгізуге құқылымыз. Өзекті нұсқасы әрқашан Қосымшада қолжетімді. Өзгерістерден кейін Қосымшаны пайдалануды жалғастыру жаңа нұсқамен келісетініңізді білдіреді.",
+        ],
+      },
+      {
+        h: "12. Балалар мен ата-аналарға",
+        p: [
+          "King Speech балалар үшін қауіпсіз. Қосымшада басқа пайдаланушылармен хат алмасу немесе байланыс, жария профильдер және балаларға арналмаған материалдар жоқ.",
+          "14 жасқа толмаған ойыншылар үшін Қосымша балалар режимін автоматты түрде қосады: мәтіндер, сұрақтар мен тапсырмалар жасына қарай таңдалады, ал бағалау жұмсағырақ болып, әрқашан қолдау сөзінен басталады.",
+          "Қосымша балаға ерте жастан қарым-қатынас дағдыларын дамытуға көмектеседі: анық әрі сенімді сөйлеуге, адамдар алдында сөйлеуден қорықпауға, ойын айқын жеткізуге және сөздік қорын байытуға. Бұл дағдылар оқуда, достықта және болашақ мамандықта пайдалы.",
+          "Балалардан біз тек Қосымшаның жұмысына қажетті деректерді өңдейміз. Ата-ана кез келген уақытта Баптауларда баланың есептік жазбасын және оған байланысты барлық деректерді жоя алады.",
+        ],
       },
     ],
   },
@@ -226,16 +344,13 @@ export default function PrivacyScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Animated.Text entering={FadeInDown.duration(400)} style={[styles.title, { color: theme.text }]}>
-          {pickLang(lang, { ru: "Политика конфиденциальности", en: "Privacy policy", kk: "Құпиялылық саясаты" })}
+          {pickLang(lang, { ru: "Политика\nконфиденциальности", en: "Privacy policy", kk: "Құпиялылық\nсаясаты" })}
         </Animated.Text>
-        <Animated.Text entering={FadeInDown.delay(60).duration(400)} style={[styles.updated, { color: theme.textMuted }]}>
-          {pickLang(lang, UPDATED)}
-        </Animated.Text>
-        <Animated.Text entering={FadeInDown.delay(100).duration(400)} style={[styles.intro, { color: theme.text }]}>
+        <Animated.Text entering={FadeInDown.delay(80).duration(400)} style={[styles.intro, { color: theme.text }]}>
           {doc.intro}
         </Animated.Text>
         {doc.sections.map((s, i) => (
-          <Animated.View key={s.h} entering={FadeInDown.delay(140 + i * 40).duration(400)} style={styles.section}>
+          <Animated.View key={s.h} entering={FadeInDown.delay(120 + i * 30).duration(400)} style={styles.section}>
             <Text style={[styles.h, { color: theme.text }]}>{s.h}</Text>
             {s.p.map((line) => (
               <Text key={line} style={[styles.p, { color: theme.textMuted }]}>
@@ -244,6 +359,7 @@ export default function PrivacyScreen() {
             ))}
           </Animated.View>
         ))}
+        <Text style={[styles.updated, { color: theme.textMuted }]}>{UPDATED[lang] ?? UPDATED.ru}</Text>
       </ScrollView>
     </View>
   );
@@ -253,10 +369,11 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { height: 44, justifyContent: "center" },
   backBtn: { position: "absolute", left: 14, top: 6, width: 32, height: 32, justifyContent: "center" },
-  title: { fontSize: rs(30), lineHeight: rs(36), fontFamily: "Geologica_800ExtraBold", marginTop: rs(8), maxWidth: 520 },
-  updated: { fontSize: rs(13), fontFamily: "Geologica_400Regular", marginTop: rs(8) },
-  intro: { fontSize: rs(16), lineHeight: rs(24), fontFamily: "Geologica_500Medium", marginTop: rs(24), maxWidth: 560 },
-  section: { marginTop: rs(32), maxWidth: 560 },
-  h: { fontSize: rs(17), fontFamily: "Geologica_700Bold", marginBottom: rs(8) },
-  p: { fontSize: rs(15), lineHeight: rs(22), fontFamily: "Geologica_400Regular", marginTop: rs(6) },
+  // two lines on purpose: «конфиденциальности» alone is wider than a phone at 30pt
+  title: { fontSize: rs(26), lineHeight: rs(32), fontFamily: "Geologica_800ExtraBold", marginTop: rs(8), maxWidth: 520 },
+  intro: { fontSize: rs(15), lineHeight: rs(23), fontFamily: "Geologica_500Medium", marginTop: rs(20), maxWidth: 560 },
+  section: { marginTop: rs(28), maxWidth: 560 },
+  h: { fontSize: rs(16), fontFamily: "Geologica_700Bold", marginBottom: rs(6) },
+  p: { fontSize: rs(14), lineHeight: rs(21), fontFamily: "Geologica_400Regular", marginTop: rs(6) },
+  updated: { fontSize: rs(13), fontFamily: "Geologica_500Medium", marginTop: rs(36), maxWidth: 560 },
 });

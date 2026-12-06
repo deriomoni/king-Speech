@@ -37,14 +37,7 @@ import RoundStar from "@/components/RoundStar";
 import { rs } from "@/lib/responsive";
 import { useRoyalAccess } from "@/lib/subscription";
 import { CROWN_ICON_SVG } from "@/assets/figma/new/svgs";
-import {
-  NOTIFY_TIMES,
-  clockLabel,
-  notificationPermission,
-  openSystemNotificationSettings,
-  requestNotificationPermission,
-  type NotifyTime,
-} from "@/lib/notifications";
+import { NOTIFY_NAMES, clockLabel } from "@/lib/notifications";
 
 // The subscription crown — the paywall's hand-built logo, in the theme ink
 // (__FG__ is swapped for theme.text).
@@ -100,44 +93,6 @@ function ThemeSegment({
   );
 }
 
-/** Утро / День / Вечер — same muted chips as the theme switch. */
-function TimeSegment({
-  theme,
-  themeMode,
-  value,
-  labels,
-  onSelect,
-}: {
-  theme: Theme;
-  themeMode: ThemeMode;
-  value: NotifyTime;
-  labels: Record<NotifyTime, string>;
-  onSelect: (t: NotifyTime) => void;
-}) {
-  const s = SEG[themeMode];
-  return (
-    <View style={[styles.segTrack, { backgroundColor: s.track }]}>
-      {NOTIFY_TIMES.map((t) => {
-        const selected = value === t;
-        return (
-          <Pressable
-            key={t}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
-            onPress={() => {
-              if (selected) return;
-              tapHaptic();
-              onSelect(t);
-            }}
-            style={[styles.seg, selected && { backgroundColor: s.chip }]}
-          >
-            <Text style={[styles.segLabel, { color: selected ? theme.text : theme.textMuted }]}>{labels[t]}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
@@ -154,19 +109,6 @@ export default function SettingsScreen() {
   // Royal / Emperor can switch off the quote corridors before levels.
   const { hasRoyal } = useRoyalAccess();
   const [showLangs, setShowLangs] = useState(false);
-
-  // Turning reminders on asks for the system permission; if the player said
-  // no before, only the iOS/Android settings can change that.
-  const toggleNotifications = async (on: boolean) => {
-    if (!on) return setSetting("notifications", false);
-    const perm = await notificationPermission();
-    if (perm === "denied") {
-      openSystemNotificationSettings();
-      return;
-    }
-    if (perm === "undetermined" && !(await requestNotificationPermission())) return;
-    setSetting("notifications", true);
-  };
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
@@ -295,29 +237,13 @@ export default function SettingsScreen() {
                 theme={theme}
                 icon={icon("notifications-outline")}
                 label={t("pushNotifications")}
-                divider={settings.notifications}
-                right={sw(settings.notifications, toggleNotifications)}
+                value={
+                  settings.notifications
+                    ? `${pickLang(appLang, NOTIFY_NAMES[settings.notifyTime])} · ${clockLabel(settings.notifyTime)}`
+                    : pickLang(appLang, { ru: "Выкл", en: "Off", kk: "Өшірулі" })
+                }
+                onPress={() => router.push("/notifications" as any)}
               />
-              {settings.notifications && (
-                <ListRow
-                  theme={theme}
-                  icon={icon("alarm-outline")}
-                  label={clockLabel(settings.notifyTime)}
-                  right={
-                    <TimeSegment
-                      theme={theme}
-                      themeMode={themeMode}
-                      value={settings.notifyTime}
-                      labels={{
-                        morning: pickLang(appLang, { ru: "Утро", en: "Morning", kk: "Таң" }),
-                        day: pickLang(appLang, { ru: "День", en: "Day", kk: "Күндіз" }),
-                        evening: pickLang(appLang, { ru: "Вечер", en: "Evening", kk: "Кеш" }),
-                      }}
-                      onSelect={(v) => setSetting("notifyTime", v)}
-                    />
-                  }
-                />
-              )}
             </Card>
           </EdgeScale>
 
@@ -455,13 +381,11 @@ export default function SettingsScreen() {
           {/* Credits — quiet footer, outside the cards */}
           <EdgeScale>
           <View style={styles.credits}>
-            <Text style={[styles.creditsLabel, { color: theme.textMuted }]}>
-              DEVELOPED BY
-            </Text>
+            <Text style={[styles.creditsLabel, { color: theme.text }]}>Developed by</Text>
             <View style={styles.creditsRow}>
               <ThemedSvg xml={bekWaveLogoXml} width={rs(127)} height={rs(17)} fg={theme.text} />
-              <Text style={[styles.creditsAmp, { color: theme.textMuted }]}>&</Text>
-              <ThemedSvg xml={allkeyLogoXml} width={rs(54)} height={rs(19)} fg={theme.text} />
+              <Text style={[styles.creditsAmp, { color: theme.text }]}>&</Text>
+              <ThemedSvg xml={allkeyLogoXml} width={rs(68)} height={rs(24)} fg={theme.text} />
             </View>
           </View>
           </EdgeScale>
@@ -496,6 +420,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 32,
   },
   pageTitle: {
+    marginBottom: 22,
     fontSize: 20,
     fontFamily: "Geologica_700Bold",
     letterSpacing: -0.1,
@@ -535,9 +460,10 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   segLabel: { fontSize: 13, fontFamily: "Geologica_500Medium" },
-  credits: { alignItems: "center", paddingTop: 8, gap: 8 },
-  creditsLabel: { fontSize: 10, fontFamily: "Geologica_600SemiBold", letterSpacing: 0.8 },
-  creditsRow: { flexDirection: "row", alignItems: "center", gap: 10, opacity: 0.7 },
+  // the whole footer in one quiet tone: label, logos and «&» alike
+  credits: { alignItems: "center", paddingTop: 8, gap: 10, opacity: 0.55 },
+  creditsLabel: { fontSize: 12, fontFamily: "Geologica_500Medium" },
+  creditsRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   creditsAmp: { fontSize: 14, fontFamily: "Geologica_500Medium" },
   creditsName: { fontSize: 17, lineHeight: 20, fontFamily: "Geologica_800ExtraBold", letterSpacing: -0.2 },
 });

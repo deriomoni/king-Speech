@@ -19,6 +19,12 @@ export const NOTIFY_CLOCK: Record<NotifyTime, { hour: number; minute: number }> 
   day: { hour: 14, minute: 0 },
   evening: { hour: 19, minute: 30 },
 };
+/** What each choice is called in the settings. */
+export const NOTIFY_NAMES: Record<NotifyTime, { ru: string; en: string; kk: string }> = {
+  morning: { ru: "Утро", en: "Morning", kk: "Таң" },
+  day: { ru: "День", en: "Day", kk: "Күндіз" },
+  evening: { ru: "Вечер", en: "Evening", kk: "Кеш" },
+};
 export function clockLabel(t: NotifyTime) {
   const { hour, minute } = NOTIFY_CLOCK[t];
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;

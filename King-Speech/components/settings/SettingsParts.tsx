@@ -233,7 +233,6 @@ const styles = StyleSheet.create({
     fontFamily: "Geologica_600SemiBold",
     letterSpacing: 0.8,
     textTransform: "uppercase",
-    paddingLeft: 16,
     marginBottom: 8,
     opacity: 0.5,
   },
