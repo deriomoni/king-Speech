@@ -44,17 +44,18 @@ const fmtT = (sec: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-/** a marker dot; a missed accent is a hollow ring */
-function Dot({ color, hollow }: { color: string; hollow?: boolean }) {
-  return (
-    <View
-      style={{
-        width: DOT, height: DOT, borderRadius: DOT / 2,
-        backgroundColor: hollow ? "transparent" : color,
-        borderWidth: hollow ? rs(3) : 0, borderColor: color,
-      }}
-    />
-  );
+/** a marker dot */
+function Dot({ color }: { color: string }) {
+  return <View style={{ width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: color }} />;
+}
+
+/** only what the player did: accents they stressed count, missed ones are not shown */
+function onlyDone(r: OscarReport): OscarReport {
+  return {
+    ...r,
+    events: r.events.filter((e) => !(e.kind === "accent" && e.good === false)),
+    clips: r.clips.map((c) => ({ ...c, words: c.words.map((w) => (w.f === "miss" ? { ...w, f: undefined } : w)) })),
+  };
 }
 
 // ── playback: the clips one after another, the position drives everything ────
@@ -234,7 +235,7 @@ function Timeline({ report, clip, pos, live, lang }: { report: OscarReport; clip
             >
               <View style={{ position: "absolute", top: DOT / 2, bottom: 0, width: 2, borderRadius: 1, backgroundColor: color, opacity: 0.9 }} />
               <Animated.View entering={ZoomIn.springify().damping(11)}>
-                <Dot color={color} hollow={e.kind === "accent" && e.good === false} />
+                <Dot color={color} />
               </Animated.View>
             </Animated.View>
           );
@@ -258,13 +259,13 @@ function Captions({ words, pos, lang }: { words: OscarWord[]; pos: number; lang:
   const from = Math.max(0, Math.min(cur - 4, words.length - 9));
   const slice = words.slice(from, from + 9);
   const color = (f?: OscarWord["f"]) =>
-    f === "filler" ? META.filler.color : f === "slip" ? META.slip.color : f === "accent" || f === "miss" ? META.accent.color : undefined;
+    f === "filler" ? META.filler.color : f === "slip" ? META.slip.color : f === "accent" ? META.accent.color : undefined;
   return (
     <Text style={[st.captions, { color: theme.textMuted }]} numberOfLines={2} accessibilityLabel={pickLang(lang, { ru: "Текст записи", en: "Transcript", kk: "Жазба мәтіні" })}>
       {slice.map((w, j) => {
         const i = from + j;
         const said = i <= cur;
-        const c = said && w.f !== "miss" ? color(w.f) : undefined;
+        const c = said ? color(w.f) : undefined;
         return (
           <Text
             key={i}
@@ -272,7 +273,6 @@ function Captions({ words, pos, lang }: { words: OscarWord[]; pos: number; lang:
               color: c ?? (said ? theme.text : theme.textMuted),
               opacity: said ? 1 : 0.45,
               fontFamily: c ? "Geologica_800ExtraBold" : "Geologica_500Medium",
-              textDecorationLine: said && w.f === "miss" ? "underline" : "none",
               textDecorationColor: META.accent.color,
             }}
           >
@@ -309,7 +309,7 @@ export default function OscarDeepReport({ clips, lang, kind, topPad, bottomPad, 
     setError(false);
     setReport(null);
     runOscarDeep({ clips, lang, kind })
-      .then((r) => { if (alive.current) setReport(r); })
+      .then((r) => { if (alive.current) setReport(onlyDone(r)); })
       .catch((e) => {
         console.warn("[oscar] deep review failed:", e);
         if (alive.current) setError(true);
@@ -465,13 +465,12 @@ export default function OscarDeepReport({ clips, lang, kind, topPad, bottomPad, 
                   <View style={st.legend}>
                     {report.kinds.map((k) => {
                       const evs = report.events.filter((e) => e.kind === k && shownUpTo(e.clip, e.t));
-                      const n = k === "accent" ? evs.filter((e) => e.good).length : evs.length;
-                      const total = k === "accent" ? report.events.filter((e) => e.kind === "accent").length : null;
+                      const n = evs.length;
                       return (
                         <View key={k} style={[st.legendItem, { backgroundColor: cardBg }]}>
                           <Dot color={META[k].color} />
                           <Text style={[st.legendText, { color: theme.text }]} numberOfLines={1}>{pickLang(lang, META[k])}</Text>
-                          <Text style={[st.legendCount, { color: theme.text }]}>{total != null && !live ? `${n}/${total}` : String(n)}</Text>
+                          <Text style={[st.legendCount, { color: theme.text }]}>{String(n)}</Text>
                         </View>
                       );
                     })}
