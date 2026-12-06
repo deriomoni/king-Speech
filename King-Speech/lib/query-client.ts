@@ -1,5 +1,19 @@
 import { fetch } from "expo/fetch";
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
+import { Platform } from "react-native";
+import Constants from "expo-constants";
+
+/** Dev only: the API server (npm run server, port 5000) on the machine running Metro. */
+function devApiUrl(): string | null {
+  if (!__DEV__) return null;
+  if (Platform.OS === "web") {
+    const h = (globalThis as any).location?.hostname;
+    return h ? `http://${h}:5000/` : null;
+  }
+  const hostUri = Constants.expoConfig?.hostUri ?? (Constants as any).expoGoConfig?.debuggerHost;
+  const host = typeof hostUri === "string" ? hostUri.split(":")[0] : "";
+  return host ? `http://${host}:5000/` : null;
+}
 
 /**
  * Resolves the HTTPS API base URL for TestFlight / production builds.
@@ -20,6 +34,8 @@ export function getApiUrl(): string {
 
   const host = process.env.EXPO_PUBLIC_DOMAIN?.trim();
   if (!host) {
+    const dev = devApiUrl();
+    if (dev) return dev;
     throw new Error(
       "Set EXPO_PUBLIC_API_URL (recommended) or EXPO_PUBLIC_DOMAIN for the API server",
     );

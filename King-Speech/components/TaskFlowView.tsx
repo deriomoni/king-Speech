@@ -255,6 +255,20 @@ export default function TaskFlowView({
   const [devRows, setDevRows] = useState<DevRow[] | null>(null);
   // Oscar v6.7 (Royal / Emperor): the deep review replaces the breakdown.
   const { hasRoyal } = useRoyalAccess();
+  const [playingIndex, setPlayingIndex] = useState<number | null>(null);
+  // Replay progress (0..1) of the answer currently playing — drives the
+  // playhead of the Figma "Recorder bar · Playback" in the breakdown.
+  const [playProgress, setPlayProgress] = useState(0);
+  const { theme, themeMode } = useTheme();
+
+  const analysesRef = useRef<SpeechAnalysis[]>([]);
+  const scoresRef = useRef<number[]>([]);
+  const startRef = useRef(Date.now());
+  // Background analysis promises, one slot per question (interview flow).
+  const pendingRef = useRef<Array<Promise<TaskAnalysisResult> | null>>([]);
+  // In-memory recorded answers (never persisted) + active playback handle.
+  const audioRef = useRef<Array<AnswerAudio | null>>([]);
+  // (after audioRef: the memo reads it while rendering)
   const oscarClips = useMemo<OscarClip[]>(() => {
     if (!devRows || !hasRoyal) return [];
     const out: OscarClip[] = [];
@@ -271,19 +285,6 @@ export default function TaskFlowView({
     });
     return out;
   }, [devRows, hasRoyal]);
-  const [playingIndex, setPlayingIndex] = useState<number | null>(null);
-  // Replay progress (0..1) of the answer currently playing — drives the
-  // playhead of the Figma "Recorder bar · Playback" in the breakdown.
-  const [playProgress, setPlayProgress] = useState(0);
-  const { theme, themeMode } = useTheme();
-
-  const analysesRef = useRef<SpeechAnalysis[]>([]);
-  const scoresRef = useRef<number[]>([]);
-  const startRef = useRef(Date.now());
-  // Background analysis promises, one slot per question (interview flow).
-  const pendingRef = useRef<Array<Promise<TaskAnalysisResult> | null>>([]);
-  // In-memory recorded answers (never persisted) + active playback handle.
-  const audioRef = useRef<Array<AnswerAudio | null>>([]);
   const waveRef = useRef<Array<Waveform | null>>([]);
   const playbackRef = useRef<{ sound?: any; url?: string; el?: any; files: string[] }>({ files: [] });
 
