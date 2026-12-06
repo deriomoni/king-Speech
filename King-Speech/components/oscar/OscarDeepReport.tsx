@@ -1,160 +1,300 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Oscar v6.7 — the Royal review screen. Replaces the standard score screen on
-// graded levels for Royal / Emperor players (TaskFlowView, reading, Show Time).
+// Oscar v6.7 — the Royal review, played as a short story:
 //
-//   loading  → Oscar listens (steps tick by while the server works)
-//   report   → a voice score; a timeline per take: the loudness wave with
-//              coloured marks where the voice broke, got quieter, wobbled,
-//              paused, said a filler word or rushed (tap a mark → its row);
-//              the list of moments; filler words; Oscar's review and tips;
-//              1–2 drills (breathing / a tongue twister / voice).
-//   error    → retry or skip (the level never gets stuck on this screen).
-// Always dark — it is the «royal box».
+//   1. intro   — Oscar, the score and two lines about the performance;
+//   2. listen  — the screen scrolls down, the intro fades away and the take
+//                plays back live: the wave fills up, the words light up, and
+//                each moment drops onto the timeline as an upside-down drop
+//                when the playback reaches it (four kinds per level type —
+//                see server/oscarDeep.ts KIND_SETS);
+//   3. advice  — scrolls on: Oscar's advice (plain text), then his task.
+//
+// While the server works, the standard analysing screen is shown with
+// Oscar's own steps and a faint «Oscar v6.7» at the bottom.
 // ─────────────────────────────────────────────────────────────────────────────
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { View, Text, StyleSheet, Pressable, ScrollView } from "react-native";
-import Animated, { FadeIn, FadeInDown, useSharedValue, useAnimatedStyle, withRepeat, withTiming, Easing } from "react-native-reanimated";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { View, Text, StyleSheet, Pressable, ScrollView, Platform, useWindowDimensions } from "react-native";
+import Animated, { FadeIn, FadeInDown, ZoomIn, useSharedValue, useAnimatedStyle, withTiming, Easing } from "react-native-reanimated";
+import Svg, { Path } from "react-native-svg";
 import { LinearGradient } from "expo-linear-gradient";
-import { Ionicons } from "@expo/vector-icons";
 import OscarMascot from "@/components/OscarMascot";
 import NextChevron from "@/components/NextChevron";
+import SpeechAnalyzingLoader from "@/components/SpeechAnalyzingLoader";
 import * as Haptics from "@/lib/haptics";
+import { useTheme } from "@/context/ThemeContext";
 import { pickLang, type Lang } from "@/context/LangContext";
 import { rs } from "@/lib/responsive";
-import { runOscarDeep, type OscarClip, type OscarEvent, type OscarEventKind, type OscarReport } from "@/services/oscarDeep";
+import { runOscarDeep, type OscarClip, type OscarEventKind, type OscarLevelKind, type OscarReport, type OscarWord } from "@/services/oscarDeep";
 
-const BG = "#0E0E10";
-const CARD = "#19191C";
-const INK = "#F4F2EE";
-const MUTED = "rgba(244,242,238,0.55)";
-const GOLD = "#FFCF34";
-
-const KIND: Record<OscarEventKind, { color: string; icon: keyof typeof Ionicons.glyphMap; ru: string; en: string; kk: string }> = {
-  break: { color: "#FF5A5A", icon: "flash", ru: "Голос сорвался", en: "Voice cracked", kk: "Дауыс үзілді" },
-  quiet: { color: "#6C8CFF", icon: "volume-low", ru: "Стало тише", en: "Got quieter", kk: "Дауыс бәсеңдеді" },
-  unstable: { color: "#FFB547", icon: "pulse", ru: "Неустойчиво", en: "Unsteady", kk: "Тұрақсыз" },
-  pause: { color: "#9AA0B4", icon: "pause", ru: "Долгая пауза", en: "Long pause", kk: "Ұзақ үзіліс" },
-  filler: { color: "#C77DFF", icon: "chatbubble-ellipses", ru: "Слово-паразит", en: "Filler word", kk: "Арам сөз" },
-  rush: { color: "#3EE08F", icon: "speedometer", ru: "Ускорение", en: "Rushed", kk: "Асығыс" },
+const META: Record<OscarEventKind, { color: string; ru: string; en: string; kk: string }> = {
+  filler: { color: "#FF9F1C", ru: "Слова-паразиты", en: "Filler words", kk: "Арам сөздер" },
+  pause: { color: "#9B6BFF", ru: "Паузы", en: "Pauses", kk: "Үзілістер" },
+  rush: { color: "#3D8BFF", ru: "Быстро", en: "Too fast", kk: "Жылдам" },
+  quiet: { color: "#F5C518", ru: "Тихо", en: "Too quiet", kk: "Ақырын" },
+  accent: { color: "#22C55E", ru: "Акценты", en: "Accents", kk: "Екпін" },
+  slip: { color: "#FF5A5A", ru: "Оговорки", en: "Slips", kk: "Шатасу" },
 };
-const ORDER: OscarEventKind[] = ["break", "quiet", "unstable", "pause", "filler", "rush"];
+
+const INTRO_MS = 3400;
+const DROP_W = rs(18);
+const DROP_H = rs(23);
 
 const fmtT = (sec: number) => {
-  const s = Math.max(0, Math.round(sec));
+  const s = Math.max(0, Math.floor(sec));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-function LoadingView({ lang }: { lang: Lang }) {
-  const steps = [
-    pickLang(lang, { ru: "Слушаю запись…", en: "Listening to your take…", kk: "Жазбаны тыңдап жатырмын…" }),
-    pickLang(lang, { ru: "Измеряю громкость и высоту голоса", en: "Measuring loudness and pitch", kk: "Дауыс қаттылығы мен биіктігін өлшеймін" }),
-    pickLang(lang, { ru: "Ищу срывы, паузы и слова-паразиты", en: "Finding cracks, pauses and fillers", kk: "Үзілістер мен арам сөздерді іздеймін" }),
-    pickLang(lang, { ru: "Готовлю советы и упражнения", en: "Preparing tips and drills", kk: "Кеңестер мен жаттығулар дайындаймын" }),
-  ];
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setStep((s) => Math.min(steps.length - 1, s + 1)), 2600);
-    return () => clearInterval(id);
-  }, []);
-  const p = useSharedValue(0);
-  useEffect(() => {
-    p.value = withRepeat(withTiming(1, { duration: 1400, easing: Easing.inOut(Easing.sin) }), -1, true);
-  }, []);
-  const ring = useAnimatedStyle(() => ({ opacity: 0.25 + 0.5 * p.value, transform: [{ scale: 0.92 + 0.12 * p.value }] }));
+/** an upside-down drop: round top, the tip points down at the timeline */
+function Drop({ color, hollow }: { color: string; hollow?: boolean }) {
   return (
-    <View style={s.center}>
-      <View style={{ alignItems: "center", justifyContent: "center" }}>
-        <Animated.View style={[s.ring, ring]} />
-        <OscarMascot emotion="notsure" size={rs(170)} tight />
+    <Svg width={DROP_W} height={DROP_H} viewBox="0 0 24 30">
+      <Path
+        d="M12 29 C 9.5 24.5, 2 18.5, 2 11.5 A 10 10 0 1 1 22 11.5 C 22 18.5, 14.5 24.5, 12 29 Z"
+        fill={hollow ? "none" : color}
+        stroke={color}
+        strokeWidth={hollow ? 2.6 : 0}
+      />
+    </Svg>
+  );
+}
+
+// ── playback: the clips one after another, the position drives everything ────
+
+function usePlayback(clips: OscarClip[], durations: number[], onEnd: () => void) {
+  const [clip, setClip] = useState(0);
+  const [pos, setPos] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const sound = useRef<any>(null);
+  const urls = useRef<string[]>([]);
+  const timer = useRef<any>(null);
+  const t0 = useRef(0);
+  const gen = useRef(0);
+  const onEndRef = useRef(onEnd);
+  onEndRef.current = onEnd;
+
+  const unload = async () => {
+    clearInterval(timer.current);
+    const s = sound.current;
+    sound.current = null;
+    if (s) { try { await s.stopAsync?.(); } catch {} try { await s.unloadAsync?.(); } catch {} }
+  };
+
+  const sourceFor = async (c: OscarClip): Promise<string | null> => {
+    if (c.uri) return c.uri;
+    if (!c.base64) return null;
+    try {
+      if (Platform.OS === "web") {
+        const blob = await (await fetch(`data:${c.mime || "audio/webm"};base64,${c.base64}`)).blob();
+        const u = URL.createObjectURL(blob);
+        urls.current.push(u);
+        return u;
+      }
+      const FileSystem = require("expo-file-system/legacy");
+      const ext = (c.mime?.split("/").pop() || "m4a").replace(/[^a-z0-9]/gi, "") || "m4a";
+      const path = `${FileSystem.cacheDirectory}oscar_take_${Date.now()}.${ext}`;
+      await FileSystem.writeAsStringAsync(path, c.base64, { encoding: "base64" });
+      urls.current.push(path);
+      return path;
+    } catch {
+      return null;
+    }
+  };
+
+  const playClip = useCallback(async (i: number) => {
+    const g = ++gen.current;
+    await unload();
+    if (g !== gen.current) return;
+    setClip(i);
+    setPos(0);
+    setPlaying(true);
+    // audio if it can play; the clock keeps the animation going either way
+    try {
+      const { Audio } = require("@/lib/av");
+      const uri = await sourceFor(clips[i]);
+      if (uri && g === gen.current) {
+        await Audio.setAudioModeAsync?.({ allowsRecordingIOS: false, playsInSilentModeIOS: true });
+        const { sound: s } = await Audio.Sound.createAsync({ uri }, { shouldPlay: false });
+        if (g !== gen.current) { s.unloadAsync?.(); return; }
+        sound.current = s;
+        await s.playAsync();
+      }
+    } catch (e) {
+      console.warn("[oscar] playback failed, the timeline runs on its own:", e);
+    }
+    if (g !== gen.current) return;
+    t0.current = Date.now();
+    const dur = durations[i] || 1;
+    timer.current = setInterval(async () => {
+      if (g !== gen.current) return;
+      let p = (Date.now() - t0.current) / 1000;
+      const s = sound.current;
+      if (s) {
+        try {
+          const stt = await s.getStatusAsync();
+          const ap = (stt?.positionMillis ?? 0) / 1000;
+          // while it plays, the audio is the clock; once it stops (the file can
+          // end a little before the analysed length) the clock carries on
+          if (stt?.isLoaded && stt.isPlaying && ap > 0) { p = ap; t0.current = Date.now() - ap * 1000; }
+          if (stt?.didJustFinish) p = dur;
+        } catch {}
+      }
+      if (g !== gen.current) return;
+      if (p >= dur - 0.1) {
+        clearInterval(timer.current);
+        setPos(dur);
+        if (i + 1 < clips.length) setTimeout(() => { if (g === gen.current) playClip(i + 1); }, 500);
+        else { setPlaying(false); unload(); onEndRef.current(); }
+        return;
+      }
+      setPos(p);
+    }, 80);
+  }, [clips, durations]);
+
+  /** jump to the end: everything shown, nothing playing */
+  const finish = useCallback(() => {
+    gen.current++;
+    unload();
+    setPlaying(false);
+    setClip(Math.max(0, clips.length - 1));
+    setPos(durations[clips.length - 1] || 0);
+  }, [clips, durations]);
+
+  const show = useCallback((i: number) => {
+    gen.current++;
+    unload();
+    setPlaying(false);
+    setClip(i);
+    setPos(durations[i] || 0);
+  }, [durations]);
+
+  useEffect(() => () => {
+    gen.current++;
+    unload();
+    urls.current.forEach((u) => {
+      if (u.startsWith("blob:")) { try { URL.revokeObjectURL(u); } catch {} }
+      else { try { require("expo-file-system/legacy").deleteAsync(u, { idempotent: true }).catch(() => {}); } catch {} }
+    });
+  }, []);
+
+  return { clip, pos, playing, playClip, finish, show };
+}
+
+// ── the timeline of one take ────────────────────────────────────────────────
+
+function Timeline({ report, clip, pos, live, lang }: { report: OscarReport; clip: number; pos: number; live: boolean; lang: Lang }) {
+  const { theme, themeMode } = useTheme();
+  const dark = themeMode === "dark";
+  const c = report.clips[clip];
+  const dur = Math.max(0.5, c.durationSec);
+  const [w, setW] = useState(0);
+  const H = rs(70);
+
+  // drops: one row, a second row when two would overlap
+  const drops = useMemo(() => {
+    const lastX = [-99, -99];
+    return report.events
+      .filter((e) => e.clip === clip && report.kinds.includes(e.kind))
+      .map((e) => {
+        const x = (Math.min(e.t, dur) / dur) * w;
+        const row = x - lastX[0] >= DROP_W + 2 ? 0 : x - lastX[1] >= DROP_W + 2 ? 1 : 0;
+        lastX[row] = x;
+        return { e, x, row };
+      });
+  }, [report, clip, w, dur]);
+
+  const played = Math.min(1, pos / dur);
+  return (
+    <View>
+      <View style={{ height: DROP_H * 2 + rs(2) }} onLayout={(ev) => setW(ev.nativeEvent.layout.width)}>
+        {w > 0 && drops.map(({ e, x, row }, i) =>
+          pos >= e.t ? (
+            <Animated.View
+              key={`${clip}-${i}`}
+              entering={ZoomIn.springify().damping(11)}
+              style={{ position: "absolute", left: x - DROP_W / 2, bottom: row * (DROP_H - rs(4)) }}
+            >
+              <Drop color={META[e.kind].color} hollow={e.kind === "accent" && e.good === false} />
+            </Animated.View>
+          ) : null,
+        )}
       </View>
-      <View style={s.badge}>
-        <Ionicons name="sparkles" size={rs(12)} color={BG} />
-        <Text style={s.badgeText}>Oscar v6.7</Text>
-      </View>
-      <View style={{ marginTop: rs(26), gap: rs(10), alignSelf: "stretch", paddingHorizontal: rs(40) }}>
-        {steps.map((t, i) => (
-          <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: rs(10), opacity: i <= step ? 1 : 0.3 }}>
-            <Ionicons name={i < step ? "checkmark-circle" : "ellipse-outline"} size={rs(16)} color={i < step ? GOLD : MUTED} />
-            <Text style={[s.body, { color: i <= step ? INK : MUTED }]}>{t}</Text>
-          </View>
+      <View style={{ height: H, flexDirection: "row", alignItems: "center", gap: 2 }}>
+        {c.envelope.map((v, i) => (
+          <View
+            key={i}
+            style={{
+              flex: 1, height: Math.max(3, v * H), borderRadius: 2,
+              backgroundColor: i / c.envelope.length <= played ? theme.text : dark ? "rgba(240,238,233,0.18)" : "rgba(38,38,40,0.14)",
+            }}
+          />
         ))}
+        {live ? (
+          <View style={{ position: "absolute", top: -rs(4), bottom: -rs(4), left: `${played * 100}%`, width: 2, borderRadius: 1, backgroundColor: theme.accent }} />
+        ) : null}
       </View>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: rs(6) }}>
+        <Text style={[st.axis, { color: theme.textMuted }]}>{live ? fmtT(pos) : "0:00"}</Text>
+        <Text style={[st.axis, { color: theme.textMuted }]}>{fmtT(dur)}</Text>
+      </View>
+      <Captions words={c.words} pos={pos} lang={lang} />
     </View>
   );
 }
 
-/** the loudness wave of one take with the event marks on it */
-function ClipTimeline({ report, clip, selected, onSelect, lang }: {
-  report: OscarReport; clip: number; selected: number | null; onSelect: (i: number) => void; lang: Lang;
-}) {
-  const c = report.clips[clip];
-  const dur = Math.max(0.5, c.durationSec);
-  const events = report.events.map((e, i) => ({ e, i })).filter(({ e }) => e.clip === clip);
-  const H = rs(64);
+/** the words around the playhead; flagged ones light up in their colour */
+function Captions({ words, pos, lang }: { words: OscarWord[]; pos: number; lang: Lang }) {
+  const { theme } = useTheme();
+  if (!words.length) return null;
+  let cur = -1;
+  for (let i = 0; i < words.length; i++) if (words[i].s <= pos) cur = i;
+  const from = Math.max(0, Math.min(cur - 4, words.length - 9));
+  const slice = words.slice(from, from + 9);
+  const color = (f?: OscarWord["f"]) =>
+    f === "filler" ? META.filler.color : f === "slip" ? META.slip.color : f === "accent" || f === "miss" ? META.accent.color : undefined;
   return (
-    <View style={{ marginTop: rs(14) }}>
-      {report.clips.length > 1 ? <Text style={s.clipLabel}>{c.label}</Text> : null}
-      <View style={{ height: H + rs(26) }}>
-        {/* the wave */}
-        <View style={{ position: "absolute", left: 0, right: 0, top: rs(18), height: H, flexDirection: "row", alignItems: "center", gap: 2 }}>
-          {c.envelope.map((v, i) => (
-            <View key={i} style={{ flex: 1, height: Math.max(2, v * H), borderRadius: 2, backgroundColor: "rgba(244,242,238,0.28)" }} />
-          ))}
-        </View>
-        {/* stretches (quiet / unsteady / pause / rush) as tinted bands */}
-        {events.filter(({ e }) => e.dur >= 0.5).map(({ e, i }) => (
-          <View
-            key={`b${i}`}
-            pointerEvents="none"
+    <Text style={[st.captions, { color: theme.textMuted }]} numberOfLines={2} accessibilityLabel={pickLang(lang, { ru: "Текст записи", en: "Transcript", kk: "Жазба мәтіні" })}>
+      {slice.map((w, j) => {
+        const i = from + j;
+        const said = i <= cur;
+        const c = said && w.f !== "miss" ? color(w.f) : undefined;
+        return (
+          <Text
+            key={i}
             style={{
-              position: "absolute", top: rs(18), height: H, borderRadius: rs(6),
-              left: `${(e.t / dur) * 100}%`, width: `${Math.max(1.5, (Math.min(e.dur, dur - e.t) / dur) * 100)}%`,
-              backgroundColor: KIND[e.kind].color, opacity: selected === i ? 0.38 : 0.16,
+              color: c ?? (said ? theme.text : theme.textMuted),
+              opacity: said ? 1 : 0.45,
+              fontFamily: c ? "Geologica_800ExtraBold" : "Geologica_500Medium",
+              textDecorationLine: said && w.f === "miss" ? "underline" : "none",
+              textDecorationColor: META.accent.color,
             }}
-          />
-        ))}
-        {/* marks */}
-        {events.map(({ e, i }) => (
-          <Pressable
-            key={`m${i}`}
-            onPress={() => onSelect(i)}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={`${pickLang(lang, KIND[e.kind])} ${fmtT(e.t)}`}
-            style={{ position: "absolute", top: 0, left: `${(e.t / dur) * 100}%`, marginLeft: -rs(8), alignItems: "center" }}
           >
-            <View style={[s.mark, { backgroundColor: KIND[e.kind].color, transform: [{ scale: selected === i ? 1.25 : 1 }] }]}>
-              <Ionicons name={KIND[e.kind].icon} size={rs(9)} color={BG} />
-            </View>
-            <View style={{ width: 1.5, height: H + rs(2), backgroundColor: KIND[e.kind].color, opacity: selected === i ? 0.9 : 0.45 }} />
-          </Pressable>
-        ))}
-      </View>
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <Text style={s.axis}>0:00</Text>
-        <Text style={s.axis}>{fmtT(dur / 2)}</Text>
-        <Text style={s.axis}>{fmtT(dur)}</Text>
-      </View>
-    </View>
+            {w.w + " "}
+          </Text>
+        );
+      })}
+    </Text>
   );
 }
+
+// ── the screen ──────────────────────────────────────────────────────────────
+
+type Stage = "intro" | "listen" | "advice";
 
 export default function OscarDeepReport({ clips, lang, kind, topPad, bottomPad, onContinue, continueLabel }: {
   clips: OscarClip[];
   lang: Lang;
-  /** what was recorded: "interview" | "tongue" | "reading" | "showtime" | "studio" */
-  kind: string;
+  kind: OscarLevelKind;
   topPad: number;
   bottomPad: number;
   onContinue: () => void;
   continueLabel?: string;
 }) {
+  const { theme, themeMode } = useTheme();
+  const { height: screenH } = useWindowDimensions();
   const [report, setReport] = useState<OscarReport | null>(null);
   const [error, setError] = useState(false);
-  const [selected, setSelected] = useState<number | null>(null);
-  const scrollRef = useRef<any>(null);
-  const rowY = useRef<Record<number, number>>({});
-  const listY = useRef(0);
+  const [stage, setStage] = useState<Stage>("intro");
+  const [replays, setReplays] = useState(0);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
 
@@ -162,11 +302,7 @@ export default function OscarDeepReport({ clips, lang, kind, topPad, bottomPad, 
     setError(false);
     setReport(null);
     runOscarDeep({ clips, lang, kind })
-      .then((r) => {
-        if (!alive.current) return;
-        setReport(r);
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      })
+      .then((r) => { if (alive.current) setReport(r); })
       .catch((e) => {
         console.warn("[oscar] deep review failed:", e);
         if (alive.current) setError(true);
@@ -174,39 +310,87 @@ export default function OscarDeepReport({ clips, lang, kind, topPad, bottomPad, 
   }, [clips, lang, kind]);
   useEffect(load, []);
 
-  const select = (i: number) => {
-    setSelected(i);
-    Haptics.selectionAsync().catch(() => {});
-    const y = rowY.current[i];
-    if (y != null) scrollRef.current?.scrollTo({ y: Math.max(0, listY.current + y - rs(120)), animated: true });
+  const durations = useMemo(() => report?.clips.map((c) => c.durationSec) ?? [], [report]);
+  const toAdvice = useCallback(() => { setTimeout(() => { if (alive.current) setStage("advice"); }, 600); }, []);
+  const player = usePlayback(clips, durations, toAdvice);
+
+  // the story: intro → listen → advice
+  const scroll = useRef<any>(null);
+  const recY = useRef(0);
+  const adviceY = useRef(0);
+  const introOp = useSharedValue(1);
+  const introStyle = useAnimatedStyle(() => ({ opacity: introOp.value, transform: [{ translateY: (1 - introOp.value) * -rs(24) }] }));
+  useEffect(() => {
+    if (!report) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const id = setTimeout(() => { if (alive.current) setStage((s) => (s === "intro" ? "listen" : s)); }, INTRO_MS);
+    return () => clearTimeout(id);
+  }, [report]);
+  useEffect(() => {
+    if (stage === "listen") {
+      introOp.value = withTiming(0, { duration: 650, easing: Easing.out(Easing.quad) });
+      setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, recY.current - rs(8)), animated: true }), 60);
+      player.playClip(0);
+    } else if (stage === "advice") {
+      setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, adviceY.current - screenH * 0.42), animated: true }), 150);
+    }
+  }, [stage, replays]);
+
+  // a light tick when a drop lands
+  const landed = useRef(0);
+  useEffect(() => {
+    if (!report || stage !== "listen") return;
+    const n = report.events.filter((e) => report.kinds.includes(e.kind) && (e.clip < player.clip || (e.clip === player.clip && e.t <= player.pos))).length;
+    if (n > landed.current) Haptics.selectionAsync().catch(() => {});
+    landed.current = n;
+  }, [player.pos, player.clip]);
+
+  const skip = () => {
+    player.finish();
+    introOp.value = withTiming(0, { duration: 300 });
+    setStage("advice");
+  };
+  const replay = () => {
+    landed.current = 0;
+    setStage("listen");
+    setReplays((n) => n + 1);
   };
 
-  const cta = continueLabel ?? pickLang(lang, { ru: "Продолжить", en: "Continue", kk: "Жалғастыру" });
+  const steps = [
+    pickLang(lang, { ru: "Слушаю запись…", en: "Listening to your take…", kk: "Жазбаны тыңдап жатырмын…" }),
+    pickLang(lang, { ru: "Измеряю громкость и высоту голоса…", en: "Measuring loudness and pitch…", kk: "Дауыс қаттылығы мен биіктігін өлшеймін…" }),
+    kind === "interview"
+      ? pickLang(lang, { ru: "Ищу паузы и слова-паразиты…", en: "Finding pauses and filler words…", kk: "Үзілістер мен арам сөздерді іздеймін…" })
+      : kind === "tongue"
+        ? pickLang(lang, { ru: "Проверяю чёткость звуков…", en: "Checking how clear the sounds are…", kk: "Дыбыстардың анықтығын тексеремін…" })
+        : pickLang(lang, { ru: "Слушаю, где ты ставишь акценты…", en: "Listening for your accents…", kk: "Екпінді қайда түсіргеніңізді тыңдаймын…" }),
+    pickLang(lang, { ru: "Готовлю совет и задание…", en: "Preparing advice and a task…", kk: "Кеңес пен тапсырма дайындаймын…" }),
+  ];
+
+  const live = stage === "listen";
+  const clipNow = report ? Math.min(player.clip, report.clips.length - 1) : 0;
+  const shownUpTo = (clipIdx: number, t: number) => !live || clipIdx < player.clip || (clipIdx === player.clip && t <= player.pos);
+  const dark = themeMode === "dark";
+  const cardBg = dark ? "rgba(240,238,233,0.06)" : theme.card;
 
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: BG, zIndex: 300, elevation: 300 }]}>
-      <LinearGradient colors={["#2A1E05", BG]} locations={[0, 0.45]} style={StyleSheet.absoluteFill} pointerEvents="none" />
-
-      {!report && !error ? (
-        <View style={{ flex: 1, paddingTop: topPad }}>
-          <LoadingView lang={lang} />
-        </View>
-      ) : null}
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.bg, zIndex: 300, elevation: 300 }]}>
+      {!report && !error ? <SpeechAnalyzingLoader visible lang={lang} phrases={steps} footer="Oscar v6.7" /> : null}
 
       {error ? (
-        <View style={[s.center, { paddingTop: topPad, paddingHorizontal: rs(32) }]}>
+        <View style={[st.center, { paddingTop: topPad, paddingHorizontal: rs(32) }]}>
           <OscarMascot emotion="sad" size={rs(150)} tight />
-          <Text style={[s.h2, { marginTop: rs(18), textAlign: "center" }]}>
+          <Text style={[st.h2, { color: theme.text, marginTop: rs(18), textAlign: "center" }]}>
             {pickLang(lang, { ru: "Oscar не смог дослушать запись", en: "Oscar couldn't finish listening", kk: "Oscar жазбаны тыңдап үлгермеді" })}
           </Text>
-          <Text style={[s.body, { color: MUTED, textAlign: "center", marginTop: rs(8) }]}>
+          <Text style={[st.body, { color: theme.textMuted, textAlign: "center", marginTop: rs(8) }]}>
             {pickLang(lang, { ru: "Проверь интернет и попробуй ещё раз.", en: "Check your connection and try again.", kk: "Интернетті тексеріп, қайталап көріңіз." })}
           </Text>
-          <Pressable onPress={load} style={({ pressed }) => [s.cta, { marginTop: rs(24), alignSelf: "stretch", opacity: pressed ? 0.85 : 1 }]}>
-            <Text style={s.ctaText}>{pickLang(lang, { ru: "Повторить", en: "Retry", kk: "Қайталау" })}</Text>
+          <Pressable onPress={load} style={({ pressed }) => [st.cta, { backgroundColor: theme.accent, marginTop: rs(24), alignSelf: "stretch", opacity: pressed ? 0.85 : 1 }]}>
+            <Text style={st.ctaText}>{pickLang(lang, { ru: "Повторить", en: "Retry", kk: "Қайталау" })}</Text>
           </Pressable>
           <Pressable onPress={onContinue} hitSlop={10} style={{ marginTop: rs(16) }}>
-            <Text style={[s.body, { color: MUTED }]}>{pickLang(lang, { ru: "Пропустить", en: "Skip", kk: "Өткізу" })}</Text>
+            <Text style={[st.body, { color: theme.textMuted }]}>{pickLang(lang, { ru: "Пропустить", en: "Skip", kk: "Өткізу" })}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -214,208 +398,133 @@ export default function OscarDeepReport({ clips, lang, kind, topPad, bottomPad, 
       {report ? (
         <>
           <ScrollView
-            ref={scrollRef}
-            contentContainerStyle={{ paddingTop: topPad + rs(12), paddingBottom: bottomPad + rs(110), paddingHorizontal: rs(18) }}
+            ref={scroll}
+            scrollEnabled={stage === "advice"}
+            contentContainerStyle={{ paddingTop: topPad, paddingBottom: bottomPad + rs(120), paddingHorizontal: rs(20) }}
             showsVerticalScrollIndicator={false}
           >
-            {/* header: Oscar + version + the voice score */}
-            <Animated.View entering={FadeIn.duration(400)} style={{ flexDirection: "row", alignItems: "center" }}>
-              <OscarMascot emotion={report.voiceScore >= 8 ? "thumbup" : report.voiceScore >= 6 ? "happy" : "notsure"} size={rs(92)} tight />
-              <View style={{ flex: 1, marginLeft: rs(10) }}>
-                <View style={[s.badge, { alignSelf: "flex-start", marginTop: 0 }]}>
-                  <Ionicons name="sparkles" size={rs(11)} color={BG} />
-                  <Text style={s.badgeText}>Oscar v6.7</Text>
+            {/* 1 · intro: Oscar, the score, two lines */}
+            <Animated.View style={[{ minHeight: screenH - topPad - bottomPad - rs(40), justifyContent: "center" }, introStyle]}>
+              <Animated.View entering={FadeIn.duration(500)} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: rs(8) }}>
+                <OscarMascot emotion={report.score >= 8 ? "thumbup" : report.score >= 6 ? "happy" : "notsure"} size={rs(150)} tight />
+                <View>
+                  <Animated.Text entering={ZoomIn.delay(350).springify().damping(10)} style={[st.score, { color: theme.text }]}>
+                    {report.score.toFixed(1)}
+                  </Animated.Text>
+                  <Text style={[st.scoreLabel, { color: theme.textMuted }]}>{pickLang(lang, { ru: "из 10", en: "out of 10", kk: "10-нан" })}</Text>
                 </View>
-                <Text style={[s.h1, { marginTop: rs(6) }]}>
-                  {pickLang(lang, { ru: "Королевский разбор", en: "Royal review", kk: "Корольдік талдау" })}
-                </Text>
-              </View>
-              <View style={{ alignItems: "flex-end" }}>
-                <Text style={s.score}>{report.voiceScore.toFixed(1)}</Text>
-                <Text style={s.scoreLabel}>{pickLang(lang, { ru: "голос", en: "voice", kk: "дауыс" })}</Text>
-              </View>
+              </Animated.View>
+              <Animated.Text entering={FadeInDown.delay(700).duration(500)} style={[st.summary, { color: theme.text }]}>
+                {report.summary}
+              </Animated.Text>
             </Animated.View>
 
-            <Animated.Text entering={FadeInDown.delay(120).duration(400)} style={[s.body, { marginTop: rs(14) }]}>
-              {report.summary}
-            </Animated.Text>
-
-            {/* timeline */}
-            <Animated.View entering={FadeInDown.delay(220).duration(450)} style={[s.card, { marginTop: rs(18) }]}>
-              <Text style={s.kicker}>{pickLang(lang, { ru: "ТАЙМЛАЙН ГОЛОСА", en: "VOICE TIMELINE", kk: "ДАУЫС ТАЙМЛАЙНЫ" })}</Text>
-              {report.clips.map((_, ci) => (
-                <ClipTimeline key={ci} report={report} clip={ci} selected={selected} onSelect={select} lang={lang} />
-              ))}
-              <View style={s.legend}>
-                {ORDER.map((k) => {
-                  const n = report.events.filter((e) => e.kind === k).length;
-                  if (!n) return null;
-                  return (
-                    <View key={k} style={s.legendItem}>
-                      <View style={[s.legendDot, { backgroundColor: KIND[k].color }]} />
-                      <Text style={s.legendText}>{`${pickLang(lang, KIND[k])} · ${n}`}</Text>
-                    </View>
-                  );
-                })}
-              </View>
-            </Animated.View>
-
-            {/* moments */}
-            <View onLayout={(e) => { listY.current = e.nativeEvent.layout.y; }}>
-              {report.events.length ? (
-                <Animated.View entering={FadeInDown.delay(320).duration(450)} style={[s.card, { marginTop: rs(12), paddingVertical: rs(6) }]}>
-                  {report.events.map((e: OscarEvent, i) => (
-                    <Pressable
-                      key={i}
-                      onLayout={(ev) => { rowY.current[i] = ev.nativeEvent.layout.y; }}
-                      onPress={() => setSelected(i)}
-                      style={[s.row, selected === i && { backgroundColor: "rgba(255,255,255,0.05)" }, i > 0 && s.rowLine]}
-                    >
-                      <View style={[s.timeChip, { borderColor: KIND[e.kind].color }]}>
-                        <Text style={[s.timeText, { color: KIND[e.kind].color }]}>
-                          {report.clips.length > 1 ? `${e.clip + 1} · ` : ""}{fmtT(e.t)}
-                        </Text>
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={s.rowTitle}>{pickLang(lang, KIND[e.kind])}{e.kind === "filler" && e.word ? ` «${e.word}»` : ""}</Text>
-                        {e.kind !== "filler" && e.word ? <Text style={s.rowSub} numberOfLines={1}>{`«…${e.word}…»`}</Text> : null}
-                      </View>
-                      <View style={{ flexDirection: "row", gap: 2 }}>
-                        {[1, 2, 3].map((d) => (
-                          <View key={d} style={{ width: rs(4), height: rs(4 + d * 3), borderRadius: 2, alignSelf: "flex-end", backgroundColor: d <= e.severity ? KIND[e.kind].color : "rgba(255,255,255,0.12)" }} />
-                        ))}
-                      </View>
-                    </Pressable>
-                  ))}
-                </Animated.View>
-              ) : (
-                <Animated.View entering={FadeInDown.delay(320).duration(450)} style={[s.card, { marginTop: rs(12), flexDirection: "row", alignItems: "center", gap: rs(10) }]}>
-                  <Ionicons name="checkmark-circle" size={rs(22)} color="#3EE08F" />
-                  <Text style={[s.body, { flex: 1 }]}>
-                    {pickLang(lang, { ru: "Голос звучал ровно — ни одного срыва или провала.", en: "Your voice was steady — no cracks or drops.", kk: "Дауыс біркелкі шықты — бірде-бір үзіліс жоқ." })}
+            {/* 2 · the take, played back live */}
+            <View onLayout={(e) => { recY.current = e.nativeEvent.layout.y; }} style={{ minHeight: screenH * 0.55 }}>
+              {stage !== "intro" ? (
+                <Animated.View entering={FadeIn.delay(250).duration(700)}>
+                  <Text style={[st.kicker, { color: theme.textMuted }]}>
+                    {pickLang(lang, { ru: "ЗАПИСЬ ВЫСТУПЛЕНИЯ", en: "YOUR TAKE", kk: "СӨЗ ЖАЗБАСЫ" })}
+                    {report.clips.length > 1 ? `  ·  ${report.clips[clipNow].label}` : ""}
                   </Text>
+                  <View style={[st.card, { backgroundColor: cardBg, marginTop: rs(12) }]}>
+                    <Timeline report={report} clip={clipNow} pos={player.pos} live={live} lang={lang} />
+                  </View>
+
+                  {/* the four things this level is checked on */}
+                  <View style={st.legend}>
+                    {report.kinds.map((k) => {
+                      const evs = report.events.filter((e) => e.kind === k && shownUpTo(e.clip, e.t));
+                      const n = k === "accent" ? evs.filter((e) => e.good).length : evs.length;
+                      const total = k === "accent" ? report.events.filter((e) => e.kind === "accent").length : null;
+                      return (
+                        <View key={k} style={[st.legendItem, { backgroundColor: cardBg }]}>
+                          <Drop color={META[k].color} />
+                          <Text style={[st.legendText, { color: theme.text }]} numberOfLines={1}>{pickLang(lang, META[k])}</Text>
+                          <Text style={[st.legendCount, { color: theme.text }]}>{total != null && !live ? `${n}/${total}` : String(n)}</Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+
+                  {/* after the playback: switch between takes, play again */}
+                  {stage === "advice" ? (
+                    <Animated.View entering={FadeIn.duration(400)} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: rs(8), marginTop: rs(14) }}>
+                      {report.clips.length > 1
+                        ? report.clips.map((_, i) => (
+                            <Pressable key={i} onPress={() => player.show(i)} style={[st.chip, { backgroundColor: i === clipNow ? theme.text : cardBg }]}>
+                              <Text style={[st.chipText, { color: i === clipNow ? theme.bg : theme.text }]}>{String(i + 1)}</Text>
+                            </Pressable>
+                          ))
+                        : null}
+                      <Pressable onPress={replay} hitSlop={8} style={{ marginLeft: "auto" }}>
+                        <Text style={[st.link, { color: theme.textMuted }]}>{pickLang(lang, { ru: "Прослушать ещё раз", en: "Play again", kk: "Қайта тыңдау" })}</Text>
+                      </Pressable>
+                    </Animated.View>
+                  ) : null}
                 </Animated.View>
-              )}
+              ) : null}
             </View>
 
-            {/* numbers */}
-            <Animated.View entering={FadeInDown.delay(400).duration(450)} style={s.statsRow}>
-              {[
-                { v: report.stats.wpm ? String(report.stats.wpm) : "—", l: pickLang(lang, { ru: "слов/мин", en: "words/min", kk: "сөз/мин" }) },
-                { v: String(report.stats.fillers), l: pickLang(lang, { ru: "паразиты", en: "fillers", kk: "арам сөз" }) },
-                { v: report.stats.pitchRangeSt ? `${Math.round(report.stats.pitchRangeSt)}` : "—", l: pickLang(lang, { ru: "диапазон, пт", en: "range, st", kk: "диапазон" }) },
-                { v: `${report.stats.steadiness}%`, l: pickLang(lang, { ru: "ровность", en: "steadiness", kk: "біркелкілік" }) },
-              ].map((x, i) => (
-                <View key={i} style={s.stat}>
-                  <Text style={s.statV}>{x.v}</Text>
-                  <Text style={s.statL}>{x.l}</Text>
-                </View>
-              ))}
-            </Animated.View>
-
-            {report.stats.fillerWords.length ? (
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: rs(6), marginTop: rs(12) }}>
-                {report.stats.fillerWords.map((f) => (
-                  <View key={f.word} style={s.fillerChip}>
-                    <Text style={s.fillerText}>{`«${f.word}» ×${f.count}`}</Text>
-                  </View>
-                ))}
-              </View>
-            ) : null}
-
-            {/* Oscar's tips */}
-            {report.strengths.length || report.tips.length ? (
-              <Animated.View entering={FadeInDown.delay(480).duration(450)} style={[s.card, { marginTop: rs(18) }]}>
-                <Text style={s.kicker}>{pickLang(lang, { ru: "СОВЕТЫ OSCAR", en: "OSCAR'S TIPS", kk: "OSCAR КЕҢЕСТЕРІ" })}</Text>
-                {report.strengths.map((t, i) => (
-                  <View key={`s${i}`} style={s.tipRow}>
-                    <Ionicons name="star" size={rs(14)} color={GOLD} style={{ marginTop: rs(2) }} />
-                    <Text style={[s.body, { flex: 1 }]}>{t}</Text>
-                  </View>
-                ))}
-                {report.tips.map((t, i) => (
-                  <View key={`t${i}`} style={s.tipRow}>
-                    <Ionicons name="bulb" size={rs(14)} color="#7FD6FF" style={{ marginTop: rs(2) }} />
-                    <Text style={[s.body, { flex: 1 }]}>{t}</Text>
-                  </View>
-                ))}
-              </Animated.View>
-            ) : null}
-
-            {/* drills */}
-            {report.drills.length ? (
-              <Animated.View entering={FadeInDown.delay(560).duration(450)} style={{ marginTop: rs(18) }}>
-                <Text style={[s.kicker, { marginLeft: rs(4) }]}>{pickLang(lang, { ru: "ЗАДАНИЯ ОТ OSCAR", en: "DRILLS FROM OSCAR", kk: "OSCAR ТАПСЫРМАЛАРЫ" })}</Text>
-                {report.drills.map((d, i) => (
-                  <View key={i} style={[s.drill, { marginTop: rs(10) }]}>
-                    <View style={[s.drillIcon, { backgroundColor: d.type === "tongue" ? "#C77DFF" : d.type === "voice" ? "#FFB547" : "#6C8CFF" }]}>
-                      <Ionicons name={d.type === "tongue" ? "chatbubbles" : d.type === "voice" ? "mic" : "leaf"} size={rs(16)} color={BG} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={s.rowTitle}>{d.title}</Text>
-                      <Text style={[s.body, { marginTop: rs(4), fontFamily: d.type === "tongue" ? "Geologica_700Bold" : "Geologica_500Medium" }]}>{d.text}</Text>
-                      {d.why ? <Text style={[s.rowSub, { marginTop: rs(6) }]}>{d.why}</Text> : null}
-                    </View>
-                  </View>
-                ))}
-              </Animated.View>
-            ) : null}
+            {/* 3 · Oscar's advice, then his task — text only */}
+            <View onLayout={(e) => { adviceY.current = e.nativeEvent.layout.y; }}>
+              {stage === "advice" ? (
+                <>
+                  <Animated.View entering={FadeInDown.delay(250).duration(550)} style={{ marginTop: rs(8) }}>
+                    <Text style={[st.kicker, { color: theme.textMuted }]}>{pickLang(lang, { ru: "СОВЕТ ОСКАРА", en: "OSCAR'S ADVICE", kk: "ОСКАРДЫҢ КЕҢЕСІ" })}</Text>
+                    <Text style={[st.advice, { color: theme.text }]}>{report.advice}</Text>
+                  </Animated.View>
+                  <Animated.View entering={FadeInDown.delay(1050).duration(550)} style={[st.card, { backgroundColor: cardBg, marginTop: rs(22) }]}>
+                    <Text style={[st.kicker, { color: theme.textMuted }]}>{pickLang(lang, { ru: "ЗАДАНИЕ", en: "TASK", kk: "ТАПСЫРМА" })}</Text>
+                    {report.task.title ? <Text style={[st.taskTitle, { color: theme.text }]}>{report.task.title}</Text> : null}
+                    <Text style={[st.body, { color: theme.text, marginTop: rs(8) }]}>{report.task.text}</Text>
+                  </Animated.View>
+                </>
+              ) : null}
+            </View>
           </ScrollView>
 
-          <View style={[s.footer, { paddingBottom: bottomPad + rs(14) }]} pointerEvents="box-none">
-            <LinearGradient colors={["rgba(14,14,16,0)", BG]} style={StyleSheet.absoluteFill} pointerEvents="none" />
-            <Pressable onPress={onContinue} style={({ pressed }) => [s.cta, { transform: [{ translateY: pressed ? 2 : 0 }] }]}>
-              <Text style={s.ctaText}>{cta}</Text>
-              <NextChevron size={rs(14)} color={BG} />
+          {stage !== "advice" ? (
+            <Pressable onPress={skip} hitSlop={12} style={[st.skip, { top: topPad + rs(10) }]}>
+              <Text style={[st.link, { color: theme.textMuted }]}>{pickLang(lang, { ru: "Пропустить", en: "Skip", kk: "Өткізу" })}</Text>
             </Pressable>
-          </View>
+          ) : (
+            <Animated.View entering={FadeIn.delay(1500).duration(400)} style={[st.footer, { paddingBottom: bottomPad + rs(14) }]}>
+              <LinearGradient colors={[theme.bg + "00", theme.bg]} locations={[0, 0.45]} style={StyleSheet.absoluteFill} pointerEvents="none" />
+              <Pressable onPress={onContinue} style={({ pressed }) => [st.cta, { backgroundColor: theme.accent, transform: [{ translateY: pressed ? 2 : 0 }] }]}>
+                <Text style={st.ctaText}>{continueLabel ?? pickLang(lang, { ru: "Продолжить", en: "Continue", kk: "Жалғастыру" })}</Text>
+                <NextChevron size={rs(14)} color="#262628" />
+              </Pressable>
+            </Animated.View>
+          )}
         </>
       ) : null}
     </View>
   );
 }
 
-const s = StyleSheet.create({
+const st = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  ring: { position: "absolute", width: rs(200), height: rs(200), borderRadius: rs(100), backgroundColor: "rgba(255,207,52,0.18)" },
-  badge: {
-    marginTop: rs(10), flexDirection: "row", alignItems: "center", gap: rs(4),
-    backgroundColor: GOLD, borderRadius: rs(10), paddingHorizontal: rs(8), paddingVertical: rs(3),
-  },
-  badgeText: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(11), color: BG, letterSpacing: 0.3 },
-  h1: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(22), color: INK, letterSpacing: -0.3 },
-  h2: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(19), color: INK },
-  body: { fontFamily: "Geologica_500Medium", fontSize: rs(14), lineHeight: rs(20), color: INK },
-  score: { fontFamily: "Geologica_900Black", fontSize: rs(40), color: GOLD, letterSpacing: -1, lineHeight: rs(44) },
-  scoreLabel: { fontFamily: "Geologica_600SemiBold", fontSize: rs(11), color: MUTED, marginTop: -rs(2) },
-  card: { backgroundColor: CARD, borderRadius: rs(20), padding: rs(16) },
-  kicker: { fontFamily: "Geologica_700Bold", fontSize: rs(11), letterSpacing: 1.1, color: MUTED },
-  clipLabel: { fontFamily: "Geologica_600SemiBold", fontSize: rs(12), color: MUTED, marginBottom: rs(2) },
-  mark: { width: rs(16), height: rs(16), borderRadius: rs(8), alignItems: "center", justifyContent: "center" },
-  axis: { fontFamily: "Geologica_600SemiBold", fontSize: rs(10), color: MUTED, marginTop: rs(4) },
-  legend: { flexDirection: "row", flexWrap: "wrap", gap: rs(10), marginTop: rs(14) },
-  legendItem: { flexDirection: "row", alignItems: "center", gap: rs(5) },
-  legendDot: { width: rs(8), height: rs(8), borderRadius: rs(4) },
-  legendText: { fontFamily: "Geologica_600SemiBold", fontSize: rs(11), color: MUTED },
-  row: { flexDirection: "row", alignItems: "center", gap: rs(12), paddingVertical: rs(10), paddingHorizontal: rs(6), borderRadius: rs(12) },
-  rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(255,255,255,0.08)" },
-  timeChip: { borderWidth: 1.5, borderRadius: rs(9), paddingHorizontal: rs(7), paddingVertical: rs(3), minWidth: rs(48), alignItems: "center" },
-  timeText: { fontFamily: "Geologica_700Bold", fontSize: rs(12), fontVariant: ["tabular-nums"] },
-  rowTitle: { fontFamily: "Geologica_700Bold", fontSize: rs(14), color: INK },
-  rowSub: { fontFamily: "Geologica_500Medium", fontSize: rs(12), color: MUTED, marginTop: rs(2) },
-  statsRow: { flexDirection: "row", gap: rs(8), marginTop: rs(12) },
-  stat: { flex: 1, backgroundColor: CARD, borderRadius: rs(16), paddingVertical: rs(12), alignItems: "center" },
-  statV: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(19), color: INK },
-  statL: { fontFamily: "Geologica_600SemiBold", fontSize: rs(10), color: MUTED, marginTop: rs(2), textAlign: "center" },
-  fillerChip: { backgroundColor: "rgba(199,125,255,0.16)", borderRadius: rs(12), paddingHorizontal: rs(10), paddingVertical: rs(5) },
-  fillerText: { fontFamily: "Geologica_700Bold", fontSize: rs(12), color: "#D9A8FF" },
-  tipRow: { flexDirection: "row", gap: rs(10), marginTop: rs(12) },
-  drill: { flexDirection: "row", gap: rs(12), backgroundColor: CARD, borderRadius: rs(20), padding: rs(16) },
-  drillIcon: { width: rs(34), height: rs(34), borderRadius: rs(17), alignItems: "center", justifyContent: "center" },
-  footer: { position: "absolute", left: 0, right: 0, bottom: 0, paddingTop: rs(30), paddingHorizontal: rs(18) },
-  cta: {
-    height: rs(54), borderRadius: rs(27), backgroundColor: GOLD,
-    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: rs(6),
-  },
-  ctaText: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(16), color: BG },
+  h2: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(19) },
+  body: { fontFamily: "Geologica_500Medium", fontSize: rs(15), lineHeight: rs(22) },
+  score: { fontFamily: "Geologica_900Black", fontSize: rs(64), letterSpacing: -2, lineHeight: rs(68) },
+  scoreLabel: { fontFamily: "Geologica_600SemiBold", fontSize: rs(13), marginTop: -rs(2), marginLeft: rs(4) },
+  summary: { fontFamily: "Geologica_600SemiBold", fontSize: rs(17), lineHeight: rs(24), textAlign: "center", marginTop: rs(22), paddingHorizontal: rs(8) },
+  kicker: { fontFamily: "Geologica_700Bold", fontSize: rs(11), letterSpacing: 1.1 },
+  card: { borderRadius: rs(22), padding: rs(16) },
+  axis: { fontFamily: "Geologica_600SemiBold", fontSize: rs(11), fontVariant: ["tabular-nums"] },
+  captions: { fontFamily: "Geologica_500Medium", fontSize: rs(15), lineHeight: rs(22), marginTop: rs(12), minHeight: rs(44) },
+  legend: { flexDirection: "row", flexWrap: "wrap", gap: rs(8), marginTop: rs(12) },
+  legendItem: { flexBasis: "46%", flexGrow: 1, flexDirection: "row", alignItems: "center", gap: rs(8), borderRadius: rs(14), paddingVertical: rs(10), paddingHorizontal: rs(12) },
+  legendText: { flex: 1, fontFamily: "Geologica_600SemiBold", fontSize: rs(13) },
+  legendCount: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(15), fontVariant: ["tabular-nums"] },
+  chip: { width: rs(34), height: rs(34), borderRadius: rs(17), alignItems: "center", justifyContent: "center" },
+  chipText: { fontFamily: "Geologica_700Bold", fontSize: rs(14) },
+  link: { fontFamily: "Geologica_600SemiBold", fontSize: rs(14) },
+  advice: { fontFamily: "Geologica_600SemiBold", fontSize: rs(18), lineHeight: rs(26), marginTop: rs(10) },
+  taskTitle: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(18), marginTop: rs(8) },
+  skip: { position: "absolute", right: rs(20) },
+  footer: { position: "absolute", left: 0, right: 0, bottom: 0, paddingTop: rs(40), paddingHorizontal: rs(20) },
+  cta: { height: rs(54), borderRadius: rs(27), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: rs(6) },
+  ctaText: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(16), color: "#262628" },
 });

@@ -262,6 +262,7 @@ export default function TaskFlowView({
       if (!a?.base64) return;
       out.push({
         base64: a.base64,
+        mime: a.mime,
         label: isTongue
           ? pickLang(lang, { ru: `Скороговорка ${i + 1}`, en: `Tongue twister ${i + 1}`, kk: `Тіл бұрауыш ${i + 1}` })
           : pickLang(lang, { ru: `Вопрос ${i + 1}`, en: `Question ${i + 1}`, kk: `Сұрақ ${i + 1}` }),

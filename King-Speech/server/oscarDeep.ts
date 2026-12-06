@@ -1,16 +1,22 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Oscar v6.7 — the deep speech review (Royal / Emperor).
 //
-// Unlike the quick score, this looks at the actual sound wave of each take:
+// It listens to the actual sound of each take:
 //   • ffmpeg decodes the upload to mono 16 kHz PCM;
-//   • every 50 ms we measure loudness (RMS dB) and pitch (autocorrelation);
-//   • Whisper gives word timestamps (and is nudged to keep «эм», «ну», «ээ»);
-//   • from that we find moments where the voice broke (pitch crack), got
-//     quieter, wobbled (unsteady pitch/loudness), long hesitation pauses and
-//     filler words — each pinned to a time on the take's timeline;
-//   • the LLM turns the numbers into a short review, tips and 1–2 drills
-//     (a breathing exercise and/or a tongue twister aimed at the weak spot).
-// Deterministic fallbacks keep the screen useful if the LLM call fails.
+//   • every 50 ms: loudness (RMS dB) and pitch (autocorrelation);
+//   • Whisper gives word timestamps (nudged to keep «эм», «ну», «ээ»).
+//
+// Every level type checks its own four things (KIND_SETS):
+//   interview — filler words, long pauses, rushing, quiet stretches;
+//   tongue    — slips (words said wrong), pauses, rushing, quiet stretches;
+//   reading / showtime / studio — the player reads a given text, so fillers
+//     make no sense there: accents (did they stress the words that carry the
+//     meaning?), pauses, rushing, quiet stretches.
+// Accents: each word's loudness and pitch against its neighbours tell which
+// words were stressed by sound; the LLM picks the words that carry the
+// meaning; a key word that was stressed is a hit, one that wasn't — a miss.
+// The LLM also writes the short summary, one piece of advice and one task
+// (plain text, no emoji). Deterministic fallbacks cover an LLM failure.
 // ─────────────────────────────────────────────────────────────────────────────
 import { spawn } from "node:child_process";
 import { toFile } from "openai";
@@ -19,73 +25,64 @@ import { chatComplete } from "./llm";
 
 type Lang = "ru" | "en" | "kk";
 
-export type OscarEventKind = "break" | "quiet" | "unstable" | "pause" | "filler" | "rush";
+export type OscarEventKind = "filler" | "pause" | "rush" | "quiet" | "accent" | "slip";
+export type OscarLevelKind = "interview" | "tongue" | "reading" | "showtime" | "studio";
+
+export const KIND_SETS: Record<OscarLevelKind, OscarEventKind[]> = {
+  interview: ["filler", "pause", "rush", "quiet"],
+  tongue: ["slip", "pause", "rush", "quiet"],
+  reading: ["accent", "pause", "rush", "quiet"],
+  showtime: ["accent", "pause", "rush", "quiet"],
+  studio: ["accent", "pause", "rush", "quiet"],
+};
 
 export interface OscarEvent {
   /** which clip (0-based) and seconds from its start */
   clip: number;
   t: number;
-  /** length of the moment in seconds (0 for instant marks) */
   dur: number;
   kind: OscarEventKind;
-  /** the filler word, or the words spoken around the moment */
+  /** the word(s) concerned */
   word?: string;
-  /** 1 mild … 3 strong */
+  /** accent only: true = the key word was stressed, false = it wasn't */
+  good?: boolean;
   severity: 1 | 2 | 3;
 }
 
-export interface OscarClipResult {
-  label: string;
-  durationSec: number;
-  /** loudness envelope, 0..1, ENVELOPE_POINTS long */
-  envelope: number[];
-  transcript: string;
-}
-
-export interface OscarDrill {
-  type: "breathing" | "tongue" | "voice";
-  title: string;
-  text: string;
-  why: string;
+export interface OscarWord {
+  w: string;
+  s: number;
+  e: number;
+  /** a flag for the live captions */
+  f?: "filler" | "slip" | "accent" | "miss";
 }
 
 export interface OscarReport {
   version: "6.7";
-  clips: OscarClipResult[];
-  events: OscarEvent[];
-  stats: {
-    durationSec: number;
-    words: number;
-    wpm: number;
-    fillers: number;
-    fillerWords: { word: string; count: number }[];
-    pauses: number;
-    breaks: number;
-    quietSpots: number;
-    unsteady: number;
-    /** pitch range used, semitones (monotone < 4) */
-    pitchRangeSt: number;
-    /** 0..100: how steady the loudness of voiced speech is */
-    steadiness: number;
-  };
+  kind: OscarLevelKind;
+  /** the four kinds this level is checked on, in display order */
+  kinds: OscarEventKind[];
+  score: number;
   summary: string;
-  strengths: string[];
-  tips: string[];
-  drills: OscarDrill[];
-  /** 0..10 delivery score from the wave alone */
-  voiceScore: number;
+  clips: { label: string; durationSec: number; envelope: number[]; words: OscarWord[] }[];
+  events: OscarEvent[];
+  advice: string;
+  task: { title: string; text: string };
+  stats: { durationSec: number; words: number; wpm: number; counts: Partial<Record<OscarEventKind, number>> };
 }
 
 const SR = 16000;
 const HOP = 800; // 50 ms
-const ENVELOPE_POINTS = 72;
+const FPS = SR / HOP;
+const ENVELOPE_POINTS = 90;
 const MAX_CLIP_SEC = 240;
 
 const FILLERS: Record<Lang, string[]> = {
-  ru: ["ну", "эм", "эээ", "ээ", "э", "эм-м", "мм", "ммм", "типа", "как бы", "это самое", "короче", "блин", "значит", "вот", "так сказать", "в общем"],
-  en: ["um", "uh", "uhm", "er", "erm", "hmm", "like", "you know", "i mean", "sort of", "kind of", "basically", "actually", "so yeah"],
+  ru: ["ну", "эм", "эээ", "ээ", "э", "мм", "ммм", "типа", "как бы", "это самое", "короче", "блин", "значит", "вот", "так сказать", "в общем"],
+  en: ["um", "uh", "uhm", "er", "erm", "hmm", "like", "you know", "i mean", "sort of", "kind of", "basically", "actually"],
   kk: ["яғни", "енді", "әлгі", "сосын", "негізі", "мынау", "бәсе", "ал енді", "қысқасы", "әлгіндей", "былай", "короче", "типа", "вот", "как бы", "ну", "ммм", "эээ", "ээ", "эм", "э"],
 };
+const SOFT_FILLERS = new Set(["вот", "значит", "like", "actually", "енді", "сосын", "в общем"]);
 
 // Whisper drops hesitations unless the prompt itself contains them.
 const VERBATIM_PROMPT: Record<Lang, string> = {
@@ -116,7 +113,7 @@ function decodePcm(raw: Buffer): Promise<Float32Array> {
       for (let i = 0; i < n; i++) out[i] = buf.readInt16LE(i * 2) / 32768;
       resolve(out);
     });
-    ff.stdin.on("error", () => {}); // ffmpeg may close stdin early on bad input
+    ff.stdin.on("error", () => {});
     ff.stdin.end(raw);
   });
 }
@@ -134,17 +131,12 @@ function pcmToWav(pcm: Float32Array): Buffer {
 
 // ── frame features ──────────────────────────────────────────────────────────
 
-interface Frames {
-  db: Float32Array;
-  /** fundamental frequency in Hz, 0 = unvoiced */
-  f0: Float32Array;
-}
+interface Frames { db: Float32Array; f0: Float32Array }
 
 function frameFeatures(pcm: Float32Array): Frames {
   const nF = Math.max(0, Math.floor((pcm.length - HOP) / HOP) + 1);
   const db = new Float32Array(nF);
   const f0 = new Float32Array(nF);
-  // pitch on a 2× downsampled signal: 8 kHz, lags for 70..420 Hz
   const WIN = 640; // 80 ms at 8 kHz
   const minLag = Math.floor(8000 / 420), maxLag = Math.ceil(8000 / 70);
   const ds = new Float32Array(Math.floor(pcm.length / 2));
@@ -156,7 +148,6 @@ function frameFeatures(pcm: Float32Array): Frames {
     const rms = Math.sqrt(e / HOP);
     db[f] = rms > 1e-6 ? 20 * Math.log10(rms) : -120;
   }
-  // voiced threshold relative to this take
   const sorted = Array.from(db).sort((a, b) => a - b);
   const floor = sorted[Math.floor(sorted.length * 0.1)] ?? -60;
   const voiceGate = Math.max(floor + 12, -50);
@@ -187,9 +178,9 @@ const median = (a: number[]) => {
   const s = a.slice().sort((x, y) => x - y);
   return s[Math.floor(s.length / 2)];
 };
-const st = (hz: number, ref: number) => 12 * Math.log2(hz / ref);
+const semi = (hz: number, ref: number) => 12 * Math.log2(hz / ref);
 
-// ── word timestamps ─────────────────────────────────────────────────────────
+// ── words ───────────────────────────────────────────────────────────────────
 
 interface Word { w: string; start: number; end: number }
 
@@ -212,43 +203,71 @@ async function transcribeWords(pcm: Float32Array, lang: Lang): Promise<{ text: s
   }
 }
 
-const normWord = (w: string) => w.toLowerCase().replace(/ё/g, "е").replace(/[^\p{L}\p{N}-]/gu, "");
+const norm = (w: string) => w.toLowerCase().replace(/ё/g, "е").replace(/[^\p{L}\p{N}-]/gu, "");
 
-function findFillers(words: Word[], lang: Lang): { word: string; t: number; dur: number }[] {
+/** indices of filler words (multi-word fillers flag every word) */
+function findFillers(words: Word[], lang: Lang): { idx: number[]; word: string }[] {
   const list = FILLERS[lang] ?? FILLERS.ru;
   const single = new Set(list.filter((f) => !f.includes(" ")));
   const multi = list.filter((f) => f.includes(" ")).map((f) => f.split(" "));
-  const out: { word: string; t: number; dur: number }[] = [];
-  const nw = words.map((x) => normWord(x.w));
+  const nw = words.map((x) => norm(x.w));
+  const out: { idx: number[]; word: string }[] = [];
   for (let i = 0; i < nw.length; i++) {
     const m = multi.find((p) => p.every((part, j) => nw[i + j] === part));
+    const gapBefore = i > 0 ? words[i].start - words[i - 1].end : 1;
     if (m) {
-      out.push({ word: m.join(" "), t: words[i].start, dur: words[i + m.length - 1].end - words[i].start });
-      i += m.length - 1;
+      const last = i + m.length - 1;
+      const gapAfter = last < words.length - 1 ? words[last + 1].start - words[last].end : 1;
+      if (!(SOFT_FILLERS.has(m.join(" ")) && gapBefore < 0.25 && gapAfter < 0.25)) {
+        out.push({ idx: m.map((_, j) => i + j), word: m.join(" ") });
+      }
+      i = last;
       continue;
     }
-    // «ээ», «эээ», «ммм» come in any length
-    const w = nw[i].replace(/^(э)\1+$/, "ээ").replace(/^(м)\1+$/, "ммм").replace(/^e+h*$/, "eh");
+    const w = nw[i].replace(/^э+$/, "ээ").replace(/^м+$/, "ммм");
     if (single.has(nw[i]) || single.has(w)) {
-      // «вот»/«значит»/«like» are fillers only when not doing real work — count
-      // them only next to a pause or another filler, to keep false hits low
-      const soft = ["вот", "значит", "like", "actually", "енді", "сосын"].includes(nw[i]);
-      if (soft) {
-        const gapBefore = i > 0 ? words[i].start - words[i - 1].end : 1;
-        const gapAfter = i < words.length - 1 ? words[i + 1].start - words[i].end : 1;
-        if (gapBefore < 0.25 && gapAfter < 0.25) continue;
-      }
-      out.push({ word: nw[i], t: words[i].start, dur: Math.max(0.1, words[i].end - words[i].start) });
+      const gapAfter = i < words.length - 1 ? words[i + 1].start - words[i].end : 1;
+      // «вот», «значит», «like» are fillers only next to a pause
+      if (SOFT_FILLERS.has(nw[i]) && gapBefore < 0.25 && gapAfter < 0.25) continue;
+      out.push({ idx: [i], word: nw[i] });
     }
   }
   return out;
 }
 
-// ── events from the wave ────────────────────────────────────────────────────
+function lev(a: string, b: string): number {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = d[0]; d[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = d[j];
+      d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = tmp;
+    }
+  }
+  return d[b.length];
+}
 
-const FPS = SR / HOP; // frames per second (20)
+/** tongue twisters: said words that match no word of the text (allowing one letter off) */
+function findSlips(words: Word[], text: string | undefined, fillerIdx: Set<number>): number[] {
+  if (!text) return [];
+  const target = Array.from(new Set(text.split(/\s+/).map(norm).filter(Boolean)));
+  if (!target.length) return [];
+  const out: number[] = [];
+  words.forEach((x, i) => {
+    if (fillerIdx.has(i)) return;
+    const w = norm(x.w);
+    if (w.length < 2) return;
+    const ok = target.some((t) => t === w || (w.length > 3 && lev(w, t) <= 1));
+    if (!ok) out.push(i);
+  });
+  return out.slice(0, 6);
+}
 
-function waveEvents(fr: Frames, clip: number, words: Word[]) {
+// ── the wave ────────────────────────────────────────────────────────────────
+
+function analyseClip(fr: Frames, clip: number, words: Word[], kind: OscarLevelKind) {
   const { db, f0 } = fr;
   const n = db.length;
   const events: OscarEvent[] = [];
@@ -260,10 +279,9 @@ function waveEvents(fr: Frames, clip: number, words: Word[]) {
   const speaking = Array.from(db, (v) => v > speechGate);
   const firstSpeech = speaking.indexOf(true);
   const lastSpeech = speaking.lastIndexOf(true);
-  const wordsAround = (t: number) =>
-    words.filter((w) => w.end > t - 0.6 && w.start < t + 0.9).map((w) => w.w).join(" ").trim() || undefined;
+  const wordsIn = (a: number, b: number) =>
+    words.filter((w) => w.end > a && w.start < b).map((w) => w.w).join(" ").trim() || undefined;
 
-  // smoothed loudness (0.5 s)
   const sm = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     let s = 0, c = 0;
@@ -271,22 +289,23 @@ function waveEvents(fr: Frames, clip: number, words: Word[]) {
     sm[i] = c ? s / c : -120;
   }
 
-  // 1) long pauses inside the speech (hesitation)
+  // long pauses inside the speech
   if (firstSpeech >= 0) {
+    const minPause = kind === "tongue" ? 0.9 : kind === "interview" ? 1.4 : 1.6;
     let run = 0;
     for (let i = firstSpeech; i <= lastSpeech; i++) {
       if (!speaking[i]) run++;
       else {
-        if (run >= FPS * 1.3) {
+        if (run >= FPS * minPause) {
           const t = (i - run) / FPS;
-          events.push({ clip, t, dur: run / FPS, kind: "pause", severity: run >= FPS * 2.5 ? 3 : run >= FPS * 1.8 ? 2 : 1 });
+          events.push({ clip, t, dur: run / FPS, kind: "pause", severity: run >= FPS * (minPause + 1.4) ? 3 : run >= FPS * (minPause + 0.6) ? 2 : 1, word: wordsIn(t - 1.2, t) });
         }
         run = 0;
       }
     }
   }
 
-  // 2) quiet stretches: still talking but ≥7 dB under the take's own level for ≥0.8 s
+  // quiet stretches: still talking, ≥ 7 dB under the take's own level for ≥ 0.8 s
   let qStart = -1;
   for (let i = 0; i <= n; i++) {
     const quiet = i < n && speaking[i] && sm[i] < refDb - 7;
@@ -296,70 +315,46 @@ function waveEvents(fr: Frames, clip: number, words: Word[]) {
       if (len >= FPS * 0.8) {
         const drop = refDb - median(Array.from(sm.slice(qStart, i)));
         const t = qStart / FPS;
-        events.push({ clip, t, dur: len / FPS, kind: "quiet", severity: drop > 13 ? 3 : drop > 10 ? 2 : 1, word: wordsAround(t + len / FPS / 2) });
+        events.push({ clip, t, dur: len / FPS, kind: "quiet", severity: drop > 13 ? 3 : drop > 10 ? 2 : 1, word: wordsIn(t, t + len / FPS) });
       }
       qStart = -1;
     }
   }
+  // the whole take too quiet (no single stretch stands out because everything is low)
+  const quietWhole = refDb < -30;
 
-  // 3) voice breaks: a sudden pitch jump (> 5 semitones) between neighbouring
-  //    voiced frames that snaps back or is followed by a dropout
-  const voicedF0 = Array.from(f0).filter((v) => v > 0);
-  const refF0 = median(voicedF0) || 150;
-  let lastBreak = -99;
-  for (let i = 1; i < n - 2; i++) {
-    if (!(f0[i] > 0 && f0[i - 1] > 0)) continue;
-    const jump = Math.abs(st(f0[i], f0[i - 1]));
-    // octave errors of the tracker look like exactly ±12 st — skip those
-    if (jump > 5 && Math.abs(jump - 12) > 1.2) {
-      const back = f0[i + 1] > 0 ? Math.abs(st(f0[i + 1], f0[i - 1])) < 2.5 : f0[i + 2] === 0;
-      if (back && i - lastBreak > FPS * 1.5) {
-        const t = i / FPS;
-        events.push({ clip, t, dur: 0.15, kind: "break", severity: jump > 8 ? 3 : 2, word: wordsAround(t) });
-        lastBreak = i;
-      }
-    }
-  }
-
-  // 4) unsteady: 1.5 s windows of voiced speech with a shaky pitch (frame-to-frame
-  //    jitter) or a wobbling loudness
-  const W = Math.round(FPS * 1.5);
-  let lastUnsteady = -99;
-  for (let s = 0; s + W <= n; s += Math.round(W / 2)) {
-    const diffs: number[] = [], levels: number[] = [];
-    for (let i = s + 1; i < s + W; i++) {
-      if (f0[i] > 0 && f0[i - 1] > 0) {
-        const d = Math.abs(st(f0[i], f0[i - 1]));
-        if (d < 5) diffs.push(d);
-      }
-      if (speaking[i]) levels.push(db[i]);
-    }
-    if (diffs.length < W * 0.4) continue;
-    const jitter = diffs.reduce((a, b) => a + b, 0) / diffs.length;
-    const mean = levels.reduce((a, b) => a + b, 0) / Math.max(1, levels.length);
-    const sd = Math.sqrt(levels.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, levels.length));
-    if ((jitter > 1.6 || sd > 7.5) && s - lastUnsteady > W * 2) {
-      const t = s / FPS;
-      events.push({ clip, t, dur: W / FPS, kind: "unstable", severity: jitter > 2.3 || sd > 9.5 ? 3 : jitter > 1.9 || sd > 8.5 ? 2 : 1, word: wordsAround(t + 0.75) });
-      lastUnsteady = s;
-    }
-  }
-
-  // 5) rushing: a 4-word-plus burst well above the speaker's own pace
-  if (words.length >= 12) {
+  // rushing: a 6-word burst well above the player's own pace
+  if (words.length >= 10) {
     const span = (words[words.length - 1].end - words[0].start) || 1;
     const avgRate = words.length / span;
+    const [k, floorRate] = kind === "tongue" ? [1.9, 5] : [1.6, 4.2];
     let lastRush = -99;
     for (let i = 0; i + 6 <= words.length; i++) {
       const d = words[i + 5].end - words[i].start;
-      if (d > 0 && 6 / d > Math.max(avgRate * 1.6, 4.2) && words[i].start - lastRush > 4) {
-        events.push({ clip, t: words[i].start, dur: d, kind: "rush", severity: 6 / d > avgRate * 2 ? 2 : 1, word: words.slice(i, i + 6).map((w) => w.w).join(" ") });
+      if (d > 0 && 6 / d > Math.max(avgRate * k, floorRate) && words[i].start - lastRush > 4) {
+        events.push({ clip, t: words[i].start, dur: d, kind: "rush", severity: 6 / d > avgRate * 2.1 ? 2 : 1, word: words.slice(i, i + 6).map((w) => w.w).join(" ") });
         lastRush = words[i].start;
       }
     }
   }
 
-  // envelope for drawing
+  // stressed words: louder or higher than the words around them
+  const voicedF0 = Array.from(f0).filter((v) => v > 0);
+  const refF0 = median(voicedF0) || 150;
+  const wordDb = words.map((w) => {
+    const a = Math.max(0, Math.floor(w.start * FPS)), b = Math.min(n, Math.ceil(w.end * FPS));
+    let m = -120; for (let i = a; i < b; i++) m = Math.max(m, db[i]); return m;
+  });
+  const wordSt = words.map((w) => {
+    const a = Math.max(0, Math.floor(w.start * FPS)), b = Math.min(n, Math.ceil(w.end * FPS));
+    let m = -99; for (let i = a; i < b; i++) if (f0[i] > 0) m = Math.max(m, semi(f0[i], refF0)); return m;
+  });
+  const stressed = words.map((w, i) => {
+    const near = words.map((x, j) => (Math.abs(x.start - w.start) < 3 && j !== i ? wordDb[j] : NaN)).filter((v) => Number.isFinite(v) && v > -120);
+    const local = near.length ? median(near) : refDb;
+    return wordDb[i] - local >= 3.5 || (wordSt[i] >= 3 && wordDb[i] >= local - 1);
+  });
+
   const env: number[] = [];
   const lo = floor, hi = Math.max(refDb + 6, floor + 20);
   for (let p = 0; p < ENVELOPE_POINTS; p++) {
@@ -368,82 +363,128 @@ function waveEvents(fr: Frames, clip: number, words: Word[]) {
     for (let i = a; i < Math.min(n, b); i++) m = Math.max(m, db[i]);
     env.push(Math.max(0, Math.min(1, (m - lo) / (hi - lo))));
   }
-
-  const pitchRange = voicedF0.length > 10
-    ? st(voicedF0.slice().sort((a, b) => a - b)[Math.floor(voicedF0.length * 0.9)], voicedF0.slice().sort((a, b) => a - b)[Math.floor(voicedF0.length * 0.1)])
-    : 0;
-  const spokenDb = Array.from(sm).filter((v) => v > -120);
-  const m = spokenDb.reduce((a, b) => a + b, 0) / Math.max(1, spokenDb.length);
-  const sd = Math.sqrt(spokenDb.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, spokenDb.length));
-  return { events, env, pitchRange, loudSd: sd, refF0, speechSec: speaking.filter(Boolean).length / FPS };
+  return { events, env, stressed, quietWhole, speechSec: speaking.filter(Boolean).length / FPS };
 }
 
 // ── text ────────────────────────────────────────────────────────────────────
 
-function fmtT(sec: number) {
+const fmtT = (sec: number) => {
   const s = Math.max(0, Math.round(sec));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
+};
 
-function fallbackText(lang: Lang, stats: OscarReport["stats"]): Pick<OscarReport, "summary" | "strengths" | "tips" | "drills"> {
-  const L = <T,>(v: { ru: T; en: T; kk: T }) => v[lang];
-  const tips: string[] = [];
-  if (stats.fillers >= 2) tips.push(L({ ru: "Вместо «эм» и «ну» делай короткую паузу — тишина звучит увереннее.", en: "Swap «um» and «uh» for a short pause — silence sounds more confident.", kk: "«Эм» мен «ну» орнына қысқа үзіліс жасаңыз — үнсіздік сенімдірек естіледі." }));
-  if (stats.quietSpots) tips.push(L({ ru: "К концу фраз голос садится — держи опору дыхания до последнего слова.", en: "Your voice fades at the ends of phrases — keep breath support to the last word.", kk: "Сөйлем соңында дауыс бәсеңдейді — тыныс тірегін соңғы сөзге дейін ұстаңыз." }));
-  if (stats.breaks) tips.push(L({ ru: "Голос срывался — расслабь горло и начинай фразу на выдохе, не на зажиме.", en: "Your voice cracked — relax the throat and start phrases on the out-breath.", kk: "Дауыс үзілді — тамақты босатып, сөйлемді дем шығарғанда бастаңыз." }));
-  if (stats.pitchRangeSt > 0 && stats.pitchRangeSt < 4) tips.push(L({ ru: "Речь звучит монотонно — выделяй голосом главное слово в каждой фразе.", en: "It sounds a bit flat — lift the key word of each phrase with your voice.", kk: "Сөз бір сарынды — әр сөйлемдегі негізгі сөзді дауыспен ерекшелеңіз." }));
-  if (!tips.length) tips.push(L({ ru: "Хорошая подача! Попробуй добавить паузу перед главной мыслью.", en: "Nice delivery! Try a pause right before your main point.", kk: "Жақсы жеткіздіңіз! Негізгі ойдың алдында үзіліс жасап көріңіз." }));
-  return {
-    summary: L({ ru: "Oscar послушал твою запись и отметил на таймлайне моменты, над которыми стоит поработать.", en: "Oscar listened to your take and marked the moments worth working on.", kk: "Oscar жазбаңызды тыңдап, жұмыс істеуге тұрарлық сәттерді белгіледі." }),
-    strengths: [],
-    tips: tips.slice(0, 3),
-    drills: [
-      {
-        type: "breathing",
-        title: L({ ru: "Дыхание 4-4-6", en: "4-4-6 breathing", kk: "4-4-6 тынысы" }),
-        text: L({ ru: "Вдох носом на 4 счёта, задержка на 4, медленный выдох на «с-с-с» на 6. Повтори 5 раз.", en: "Breathe in through the nose for 4, hold for 4, breathe out slowly on «sss» for 6. Repeat 5 times.", kk: "Мұрынмен 4 санап дем алыңыз, 4 санап ұстаңыз, «с-с-с» деп 6 санап баяу шығарыңыз. 5 рет қайталаңыз." }),
-        why: L({ ru: "Даёт опору голосу и убирает срывы.", en: "Gives your voice support and stops the cracks.", kk: "Дауысқа тірек беріп, үзілістерді азайтады." }),
-      },
-    ],
+type Worst = OscarEventKind | "accentMiss" | "none";
+
+function fallbackText(lang: Lang, worst: Worst): Pick<OscarReport, "summary" | "advice" | "task"> {
+  const T: Record<Worst, Record<Lang, [string, string, string]>> = {
+    quiet: {
+      ru: ["Голос местами садился — к концу фраз тебя хуже слышно.", "Зажимы в горле и челюсти гасят звук. Говори на выдохе и держи опору до последнего слова.", "Расслабь горло: сладко зевни 3 раза, помассируй челюсть, затем прочитай вслух абзац текста в своей комнате в полный голос, обращаясь к дальней стене."],
+      en: ["Your voice dropped in places — the ends of phrases were hard to hear.", "Tension in the throat and jaw kills the sound. Speak on the out-breath and keep support to the last word.", "Relax your throat: yawn three times, massage your jaw, then read a paragraph aloud in your room at full voice, aiming at the far wall."],
+      kk: ["Дауыс кей жерде бәсеңдеді — сөйлем соңы нашар естілді.", "Тамақ пен жақтағы қысылу дыбысты басады. Дем шығарғанда сөйлеп, тіректі соңғы сөзге дейін ұстаңыз.", "Тамақты босатыңыз: үш рет есінеп, жақты уқалаңыз, содан кейін бөлмеңізде мәтіннің бір абзацын қарсы қабырғаға қарап толық дауыспен оқыңыз."],
+    },
+    rush: {
+      ru: ["Местами ты разгонялся, и слова начинали сливаться.", "Скорость съедает окончания слов. Делай осознанную паузу после каждой мысли.", "Возьми любой текст и поставь карандашом паузу после каждой мысли. Прочитай его вслух, выдерживая паузы и чётко проговаривая окончания слов."],
+      en: ["You sped up in places and words started to blur.", "Speed swallows word endings. Make a conscious pause after each thought.", "Take any text and pencil a pause after each thought. Read it aloud, holding the pauses and pronouncing word endings clearly."],
+      kk: ["Кей жерде жылдамдап кеттіңіз, сөздер бір-біріне жабысты.", "Жылдамдық сөз соңын жұтады. Әр ойдан кейін саналы үзіліс жасаңыз.", "Кез келген мәтінді алып, әр ойдан кейін қарындашпен үзіліс белгілеңіз. Үзілістерді сақтап, сөз соңын анық айтып дауыстап оқыңыз."],
+    },
+    filler: {
+      ru: ["В речи проскакивали слова-паразиты.", "Слово-паразит появляется, когда мысль ещё не готова. Вместо него делай короткую паузу — тишина звучит увереннее.", "Запиши минуту рассказа о своём дне. Прослушай и посчитай паразиты. Повтори, заменяя каждый на короткую паузу."],
+      en: ["Filler words slipped into your speech.", "A filler shows up when the thought isn't ready yet. Pause instead — silence sounds more confident.", "Record one minute about your day. Listen back and count the fillers. Repeat, replacing each with a short pause."],
+      kk: ["Сөзіңізде арам сөздер кездесті.", "Арам сөз ой әлі дайын болмағанда шығады. Оның орнына қысқа үзіліс жасаңыз — үнсіздік сенімдірек естіледі.", "Күніңіз туралы бір минут әңгімені жазып алыңыз. Тыңдап, арам сөздерді санаңыз. Әрқайсысын қысқа үзіліспен алмастырып қайталаңыз."],
+    },
+    pause: {
+      ru: ["Были долгие паузы, где мысль терялась.", "Паузы длиной в несколько секунд звучат как растерянность. Держи в голове план: тезис, пример, вывод.", "Выбери простую тему и ответь на неё тремя фразами: тезис, пример, вывод. Повтори с тремя разными темами без остановок."],
+      en: ["There were long pauses where the thought got lost.", "Pauses of several seconds sound like hesitation. Keep a plan in mind: point, example, conclusion.", "Pick a simple topic and answer it in three sentences: point, example, conclusion. Repeat with three different topics without stopping."],
+      kk: ["Ой үзілген ұзақ үзілістер болды.", "Бірнеше секундтық үзіліс абдырау сияқты естіледі. Ойда жоспар ұстаңыз: тезис, мысал, қорытынды.", "Қарапайым тақырып таңдап, оған үш сөйлеммен жауап беріңіз: тезис, мысал, қорытынды. Үш түрлі тақырыппен тоқтамай қайталаңыз."],
+    },
+    accent: { ru: ["", "", ""], en: ["", "", ""], kk: ["", "", ""] },
+    accentMiss: {
+      ru: ["Главные слова звучали так же, как остальные, — мысль терялась.", "Слушатель понимает смысл по ударным словам. Выделяй голосом слово, ради которого сказана фраза.", "Возьми текст выступления, подчеркни в каждой фразе одно главное слово и прочитай вслух, произнося его чуть громче и медленнее остальных."],
+      en: ["The key words sounded like all the others, so the meaning got lost.", "Listeners get the meaning from stressed words. Lift the word each sentence exists for.", "Take your text, underline one key word in each sentence and read it aloud, saying that word a little louder and slower."],
+      kk: ["Негізгі сөздер басқалармен бірдей естілді — ой жоғалды.", "Тыңдаушы мағынаны екпінді сөздерден түсінеді. Сөйлемнің негізгі сөзін дауыспен ерекшелеңіз.", "Мәтінді алып, әр сөйлемдегі бір негізгі сөздің астын сызыңыз да, оны сәл қаттырақ әрі баяуырақ айтып оқыңыз."],
+    },
+    slip: {
+      ru: ["Некоторые слова сбивались и звучали не так.", "Оговорки появляются, когда язык не успевает за темпом. Сначала медленно и чётко, потом быстрее.", "Прочитай скороговорку три раза шёпотом, чётко артикулируя, потом три раза в полный голос медленно и только затем в своём темпе."],
+      en: ["Some words tripped and came out wrong.", "Slips happen when the tongue can't keep up. Slow and clear first, then faster.", "Read the tongue twister three times in a whisper, articulating clearly, then three times slowly at full voice, and only then at your own pace."],
+      kk: ["Кейбір сөздер шатасып, дұрыс шықпады.", "Тіл қарқынға үлгермегенде шатасу болады. Алдымен баяу әрі анық, содан кейін жылдамырақ.", "Тіл бұрауышты үш рет сыбырлап анық айтыңыз, үш рет толық дауыспен баяу, содан кейін ғана өз қарқыныңызбен."],
+    },
+    none: {
+      ru: ["Ровное, уверенное выступление без явных провалов.", "Ты держишь голос и темп. Следующий шаг — сделать речь ярче: больше контраста между громким и тихим.", "Прочитай тот же текст ещё раз, специально чередуя: одну фразу громче и быстрее, следующую тише и медленнее."],
+      en: ["A steady, confident performance with no clear weak spots.", "You hold your voice and pace. Next step: more contrast between loud and soft.", "Read the same text again, alternating: one sentence louder and faster, the next softer and slower."],
+      kk: ["Айқын кемшіліксіз біркелкі, сенімді сөз.", "Дауыс пен қарқынды ұстап тұрсыз. Келесі қадам — қатты мен ақырынның арасындағы контрастты күшейту.", "Сол мәтінді қайта оқыңыз: бір сөйлемді қаттырақ әрі жылдамырақ, келесісін ақырынырақ әрі баяуырақ."],
+    },
   };
+  const [summary, advice, task] = T[worst][lang] ?? T[worst].ru;
+  const titles: Record<Worst, Record<Lang, string>> = {
+    quiet: { ru: "Свободное горло", en: "Free throat", kk: "Еркін тамақ" },
+    rush: { ru: "Осознанные паузы", en: "Conscious pauses", kk: "Саналы үзілістер" },
+    filler: { ru: "Пауза вместо паразита", en: "A pause, not a filler", kk: "Арам сөздің орнына үзіліс" },
+    pause: { ru: "Три фразы", en: "Three sentences", kk: "Үш сөйлем" },
+    accent: { ru: "", en: "", kk: "" },
+    accentMiss: { ru: "Главное слово", en: "The key word", kk: "Негізгі сөз" },
+    slip: { ru: "Медленно, потом быстро", en: "Slow, then fast", kk: "Алдымен баяу" },
+    none: { ru: "Контраст", en: "Contrast", kk: "Контраст" },
+  };
+  return { summary, advice, task: { title: titles[worst][lang], text: task } };
 }
 
-async function writeReview(
-  lang: Lang, kind: string, kid: boolean, gender: string | undefined,
-  clips: { label: string; transcript: string; text?: string }[],
-  stats: OscarReport["stats"], events: OscarEvent[],
-): Promise<Pick<OscarReport, "summary" | "strengths" | "tips" | "drills"> | null> {
-  const evLines = events.slice(0, 14).map((e) => `- clip ${e.clip + 1} @${fmtT(e.t)} ${e.kind} (sev ${e.severity})${e.word ? ` «${e.word}»` : ""}`).join("\n");
-  const genderLine = lang === "ru"
-    ? gender === "female" ? "Обращайся в женском роде." : gender === "male" ? "Обращайся в мужском роде." : "Пол не указан: избегай форм прошедшего времени о игроке."
-    : "";
+const stripEmoji = (s: string) => s.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "").replace(/\s{2,}/g, " ").trim();
+
+async function writeReview(args: {
+  lang: Lang; kind: OscarLevelKind; kid: boolean; gender?: string;
+  clips: { label: string; text?: string; words: Word[]; stressed: boolean[]; slips: number[] }[];
+  events: OscarEvent[]; counts: Partial<Record<OscarEventKind, number>>; wpm: number; quietWhole: boolean;
+}): Promise<{ summary: string; advice: string; task: { title: string; text: string }; keyWords: number[][] } | null> {
+  const { lang, kind, kid } = args;
+  const accents = KIND_SETS[kind].includes("accent");
   const outLang = lang === "ru" ? "Russian" : lang === "kk" ? "Kazakh (respectful «сіз» form)" : "English";
-  const system = `You are Oscar v6.7, the royal speech coach of the King Speech app. You get MEASURED facts about a player's recording: a timeline of voice events found in the real audio wave (break = voice cracked, quiet = got noticeably quieter, unstable = shaky pitch/loudness, pause = long hesitation, filler = filler word, rush = sped up), plus stats and transcripts.
-Write a short, concrete, warm but honest review. Refer to moments by their time (e.g. «на 0:14»). Do not invent problems that are not in the data. ${kid ? "The speaker is a CHILD under 14: very simple words, praise first, at most 2 tips, playful drills." : ""}
-Drills: 1–2 exercises aimed at the biggest weak spot — a breathing exercise ("breathing"), a NEW short tongue twister in ${outLang} that trains the problem sounds or pace ("tongue"), or a voice exercise ("voice"). Each: title (2–4 words), text (what exactly to do / the tongue twister itself, ≤ 260 chars), why (≤ 90 chars).
-Write all user-facing text in ${outLang}. ${genderLine}
-Return STRICTLY JSON: {"summary":"2 sentences","strengths":["≤2 short items"],"tips":["2–3 tips, each ≤ 140 chars, tied to the timeline"],"drills":[{"type":"breathing|tongue|voice","title":"","text":"","why":""}]}`;
+  const genderLine = lang === "ru"
+    ? args.gender === "female" ? "Address the player in the feminine gender." : args.gender === "male" ? "Address the player in the masculine gender." : "Gender unknown: avoid past-tense forms about the player."
+    : "";
+  const timeline = args.events.slice(0, 16)
+    .map((e) => `clip ${e.clip + 1} @${fmtT(e.t)} ${e.kind}${e.word ? ` «${e.word}»` : ""}`).join("\n") || "(no notable moments)";
+  const system = `You are Oscar v6.7, the speech coach of the King Speech app. You get MEASURED facts about the player's recording (found in the real audio): pauses = long silences, rush = sped up, quiet = got noticeably quieter${kind === "interview" ? ", filler = filler words" : ""}${kind === "tongue" ? ", slip = a word that came out wrong (compare the said words with the expected text to see WHICH sounds fail)" : ""}${args.quietWhole ? ". The whole take was quiet." : ""}.
+Level type: ${kind}. ${kind === "interview" ? "Free speech answering a question." : kind === "tongue" ? "A tongue twister — reading a fixed text fast and clearly." : "The player reads a prepared text, so filler words are not judged."}
+${accents ? `ACCENTS: the words are listed as "index:word", with * after words the player stressed by sound (louder / higher). Pick the words that carry the meaning of each sentence and must be stressed — about one per sentence, 3–10 in total — and return their indices in "keyWords" (per clip). Take the stressing into account in your advice.` : ""}
+Write in ${outLang}. ${genderLine} ${kid ? "The speaker is a CHILD under 14: simple short words, start with praise." : ""}
+Rules: plain text only — NO emoji, no lists, no markdown, no symbols. Be concrete and brief. Never invent problems that are not in the data.
+- "summary": 1–2 short sentences about the performance as a whole.
+- "advice": 2–3 short sentences on the ONE most important thing to fix, referring to a time (e.g. «на 0:14») when it helps.
+- "task": one practical exercise that really helps with that problem. Title 2–4 words; text ≤ 280 characters with exactly what to do. Use this guide:
+  quiet → relax the throat and jaw, release tension (yawning, jaw massage), then speak aloud at full voice in a safe place such as their own room;
+  rush → conscious pauses after each thought and clearly pronouncing word endings;
+  a sound that fails (slips) → a short NEW tongue twister in ${outLang} on exactly those sounds, written out in the text;
+  fillers → replace each filler with a short silent pause, practise on a one-minute story;
+  long pauses → plan the answer as point, example, conclusion;
+  missed accents → mark the key word of each sentence and say it louder and slower;
+  nothing wrong → a next-step challenge (contrast of loud and soft, tempo).
+Return STRICTLY JSON: {"summary":"","advice":"","task":{"title":"","text":""}${accents ? ',"keyWords":[[indices of clip 1],[indices of clip 2]]' : ""}}`;
   const user = JSON.stringify({
-    levelKind: kind,
-    stats,
-    timeline: evLines || "(no notable events)",
-    clips: clips.map((c) => ({ label: c.label, said: c.transcript.slice(0, 1200), expectedText: c.text?.slice(0, 400) })),
+    counts: args.counts,
+    wordsPerMinute: args.wpm,
+    timeline,
+    clips: args.clips.map((c) => ({
+      label: c.label,
+      expectedText: c.text?.slice(0, 600),
+      said: accents
+        ? c.words.slice(0, 260).map((w, i) => `${i}:${w.w}${c.stressed[i] ? "*" : ""}`).join(" ")
+        : c.words.map((w) => w.w).join(" ").slice(0, 1400),
+      slips: c.slips.map((i) => c.words[i]?.w).filter(Boolean),
+    })),
   });
   try {
     const out = await chatComplete({ system, user, maxTokens: lang === "kk" ? 1400 : 900, json: true });
     const j = JSON.parse(out || "{}");
-    const strs = (a: any, max: number) => (Array.isArray(a) ? a.filter((x) => typeof x === "string" && x.trim()).slice(0, max) : []);
-    const drills: OscarDrill[] = (Array.isArray(j.drills) ? j.drills : [])
-      .filter((d: any) => d && typeof d.text === "string")
-      .slice(0, 2)
-      .map((d: any) => ({
-        type: d.type === "tongue" || d.type === "voice" ? d.type : "breathing",
-        title: String(d.title ?? "").slice(0, 60),
-        text: String(d.text).slice(0, 320),
-        why: String(d.why ?? "").slice(0, 120),
-      }));
-    if (typeof j.summary !== "string" || !drills.length) return null;
-    return { summary: j.summary, strengths: strs(j.strengths, 2), tips: strs(j.tips, 3), drills };
+    if (typeof j.summary !== "string" || typeof j.advice !== "string" || !j.task || typeof j.task.text !== "string") return null;
+    const keyWords: number[][] = Array.isArray(j.keyWords)
+      ? j.keyWords.map((a: any) => (Array.isArray(a) ? a.map(Number).filter((x: number) => Number.isInteger(x) && x >= 0) : []))
+      : [];
+    return {
+      summary: stripEmoji(j.summary).slice(0, 300),
+      advice: stripEmoji(j.advice).slice(0, 420),
+      task: { title: stripEmoji(String(j.task.title ?? "")).slice(0, 50), text: stripEmoji(j.task.text).slice(0, 360) },
+      keyWords,
+    };
   } catch (err) {
     console.warn("[oscar] review failed:", err);
     return null;
@@ -452,80 +493,121 @@ Return STRICTLY JSON: {"summary":"2 sentences","strengths":["≤2 short items"],
 
 // ── entry point ─────────────────────────────────────────────────────────────
 
+export function levelKindOf(v: unknown): OscarLevelKind {
+  return v === "interview" || v === "tongue" || v === "reading" || v === "showtime" || v === "studio" ? v : "interview";
+}
+
 export async function analyzeOscarDeep(input: {
   clips: { audio: Buffer; label: string; text?: string }[];
   lang: Lang;
-  kind: string;
+  kind: OscarLevelKind;
   kid: boolean;
   gender?: string;
 }): Promise<OscarReport> {
-  const { lang } = input;
-  const perClip = await Promise.all(
+  const { lang, kind } = input;
+  const kinds = KIND_SETS[kind];
+  const per = await Promise.all(
     input.clips.map(async (c, i) => {
       const pcm = await decodePcm(c.audio);
-      const [fr, tr] = [frameFeatures(pcm), await transcribeWords(pcm, lang)];
-      const w = waveEvents(fr, i, tr.words);
-      const fillers = findFillers(tr.words, lang);
-      return { i, c, pcm, tr, w, fillers, durationSec: pcm.length / SR };
+      const tr = await transcribeWords(pcm, lang);
+      const a = analyseClip(frameFeatures(pcm), i, tr.words, kind);
+      const fillers = kinds.includes("filler") ? findFillers(tr.words, lang) : [];
+      const fillerIdx = new Set(fillers.flatMap((f) => f.idx));
+      const slips = kinds.includes("slip") ? findSlips(tr.words, c.text, fillerIdx) : [];
+      return { i, c, tr, a, fillers, slips, durationSec: pcm.length / SR };
     }),
   );
 
   const events: OscarEvent[] = [];
-  const fillerCount = new Map<string, number>();
-  let words = 0, speechSec = 0, pitchRange = 0, loudSd = 0;
-  for (const p of perClip) {
-    events.push(...p.w.events);
+  let words = 0, speechSec = 0;
+  for (const p of per) {
+    events.push(...p.a.events.filter((e) => kinds.includes(e.kind)));
     for (const f of p.fillers) {
-      events.push({ clip: p.i, t: f.t, dur: f.dur, kind: "filler", word: f.word, severity: 1 });
-      fillerCount.set(f.word, (fillerCount.get(f.word) ?? 0) + 1);
+      const w0 = p.tr.words[f.idx[0]], w1 = p.tr.words[f.idx[f.idx.length - 1]];
+      events.push({ clip: p.i, t: w0.start, dur: Math.max(0.1, w1.end - w0.start), kind: "filler", word: f.word, severity: 1 });
     }
-    words += p.tr.words.length || p.tr.text.split(/\s+/).filter(Boolean).length;
-    speechSec += p.w.speechSec;
-    pitchRange += p.w.pitchRange * p.durationSec;
-    loudSd += p.w.loudSd * p.durationSec;
+    for (const si of p.slips) {
+      const w = p.tr.words[si];
+      events.push({ clip: p.i, t: w.start, dur: Math.max(0.1, w.end - w.start), kind: "slip", word: w.w, severity: 2 });
+    }
+    words += p.tr.words.length;
+    speechSec += p.a.speechSec;
   }
-  const totalSec = perClip.reduce((a, p) => a + p.durationSec, 0) || 1;
+  const totalSec = per.reduce((a, p) => a + p.durationSec, 0) || 1;
+  const wpm = speechSec > 3 ? Math.round((words / speechSec) * 60) : 0;
+  const quietWhole = per.some((p) => p.a.quietWhole);
+  const countOf = (k: OscarEventKind) => events.filter((e) => e.kind === k).length;
+  const counts: Partial<Record<OscarEventKind, number>> = {};
+  for (const k of kinds) if (k !== "accent") counts[k] = countOf(k);
+
+  const review = await writeReview({
+    lang, kind, kid: input.kid, gender: input.gender,
+    clips: per.map((p) => ({ label: p.c.label, text: p.c.text, words: p.tr.words, stressed: p.a.stressed, slips: p.slips })),
+    events: events.slice().sort((a, b) => a.clip - b.clip || a.t - b.t), counts, wpm, quietWhole,
+  });
+
+  // accents from the LLM's key words and the measured stress
+  let hits = 0, misses = 0;
+  const flags = per.map((p) => new Map<number, OscarWord["f"]>());
+  if (kinds.includes("accent") && review?.keyWords?.length) {
+    per.forEach((p, ci) => {
+      for (const wi of (review.keyWords[ci] ?? []).slice(0, 12)) {
+        const w = p.tr.words[wi];
+        if (!w) continue;
+        const good = !!p.a.stressed[wi];
+        good ? hits++ : misses++;
+        flags[ci].set(wi, good ? "accent" : "miss");
+        events.push({ clip: ci, t: w.start, dur: Math.max(0.1, w.end - w.start), kind: "accent", word: w.w, good, severity: good ? 1 : 2 });
+      }
+    });
+    counts.accent = hits;
+  }
+  per.forEach((p, ci) => {
+    p.fillers.forEach((f) => f.idx.forEach((i) => flags[ci].set(i, "filler")));
+    p.slips.forEach((i) => flags[ci].set(i, "slip"));
+  });
+
   events.sort((a, b) => a.clip - b.clip || a.t - b.t);
-  // keep the timeline readable: at most 4 of a kind per clip, strongest first
-  const kept: OscarEvent[] = [];
-  for (const p of perClip) {
-    for (const k of ["break", "quiet", "unstable", "pause", "filler", "rush"] as OscarEventKind[]) {
-      kept.push(...events.filter((e) => e.clip === p.i && e.kind === k).sort((a, b) => b.severity - a.severity).slice(0, k === "filler" ? 6 : 4));
-    }
-  }
-  kept.sort((a, b) => a.clip - b.clip || a.t - b.t);
 
-  const count = (k: OscarEventKind) => kept.filter((e) => e.kind === k).length;
-  const fillers = Array.from(fillerCount.values()).reduce((a, b) => a + b, 0);
-  const stats: OscarReport["stats"] = {
-    durationSec: Math.round(totalSec),
-    words,
-    wpm: speechSec > 3 ? Math.round((words / speechSec) * 60) : 0,
-    fillers,
-    fillerWords: Array.from(fillerCount.entries()).map(([word, c]) => ({ word, count: c })).sort((a, b) => b.count - a.count).slice(0, 6),
-    pauses: count("pause"),
-    breaks: count("break"),
-    quietSpots: count("quiet"),
-    unsteady: count("unstable"),
-    pitchRangeSt: Math.round((pitchRange / totalSec) * 10) / 10,
-    steadiness: Math.round(Math.max(0, Math.min(100, 100 - ((loudSd / totalSec) - 3) * 12))),
-  };
-
-  // delivery score from the wave: start at 10, take off per minute of speech
+  // score: 10, minus each problem per minute of speech; accents by hit rate
   const perMin = (x: number) => x / Math.max(0.5, totalSec / 60);
-  let voiceScore = 10
-    - Math.min(2.5, perMin(stats.breaks) * 0.9)
-    - Math.min(2, perMin(stats.quietSpots) * 0.6)
-    - Math.min(1.5, perMin(stats.unsteady) * 0.5)
-    - Math.min(1.5, perMin(stats.pauses) * 0.4)
-    - Math.min(2, perMin(fillers) * 0.35)
-    - (stats.pitchRangeSt > 0 && stats.pitchRangeSt < 4 ? 0.8 : 0);
-  if (input.kid) voiceScore = 10 - (10 - voiceScore) * 0.6;
-  voiceScore = Math.round(Math.max(1, Math.min(10, voiceScore)) * 10) / 10;
+  let score = 10
+    - Math.min(2.2, perMin(countOf("quiet")) * 0.7) - (quietWhole ? 1 : 0)
+    - Math.min(2, perMin(countOf("rush")) * 0.6)
+    - Math.min(1.8, perMin(countOf("pause")) * 0.45)
+    - Math.min(2.2, perMin(countOf("filler")) * 0.35)
+    - Math.min(2.5, countOf("slip") * 0.5);
+  if (hits + misses > 0) score -= (misses / (hits + misses)) * 2.5;
+  if (input.kid) score = 10 - (10 - score) * 0.6;
+  score = Math.round(Math.max(1, Math.min(10, score)) * 10) / 10;
 
-  const clips = perClip.map((p) => ({ label: p.c.label, durationSec: Math.round(p.durationSec * 10) / 10, envelope: p.w.env, transcript: p.tr.text }));
-  const review = (await writeReview(lang, input.kind, input.kid, input.gender, perClip.map((p) => ({ label: p.c.label, transcript: p.tr.text, text: p.c.text })), stats, kept))
-    ?? fallbackText(lang, stats);
+  // the worst problem decides the fallback advice
+  const weights: [Worst, number][] = [
+    ["quiet", countOf("quiet") * 1.2 + (quietWhole ? 3 : 0)],
+    ["rush", countOf("rush") * 1.1],
+    ["filler", countOf("filler") * 0.6],
+    ["pause", countOf("pause") * 0.8],
+    ["slip", countOf("slip") * 1.2],
+    ["accentMiss", misses * 0.8],
+  ];
+  const worst = weights.sort((a, b) => b[1] - a[1])[0];
+  const text = review ?? { ...fallbackText(lang, worst[1] > 0 ? worst[0] : "none"), keyWords: [] };
 
-  return { version: "6.7", clips, events: kept, stats, voiceScore, ...review };
+  return {
+    version: "6.7",
+    kind,
+    kinds,
+    score,
+    summary: text.summary,
+    advice: text.advice,
+    task: text.task,
+    clips: per.map((p, ci) => ({
+      label: p.c.label,
+      durationSec: Math.round(p.durationSec * 100) / 100,
+      envelope: p.a.env,
+      words: p.tr.words.slice(0, 500).map((w, wi) => ({ w: w.w, s: Math.round(w.start * 100) / 100, e: Math.round(w.end * 100) / 100, ...(flags[ci].get(wi) ? { f: flags[ci].get(wi) } : {}) })),
+    })),
+    events,
+    stats: { durationSec: Math.round(totalSec), words, wpm, counts },
+  };
 }

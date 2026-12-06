@@ -6,7 +6,8 @@ import { ageGroupParam } from "@/lib/audience";
 import { playerGender } from "@/lib/gender";
 import type { Lang } from "@/context/LangContext";
 
-export type OscarEventKind = "break" | "quiet" | "unstable" | "pause" | "filler" | "rush";
+export type OscarEventKind = "filler" | "pause" | "rush" | "quiet" | "accent" | "slip";
+export type OscarLevelKind = "interview" | "tongue" | "reading" | "showtime" | "studio";
 
 export interface OscarEvent {
   clip: number;
@@ -14,44 +15,38 @@ export interface OscarEvent {
   dur: number;
   kind: OscarEventKind;
   word?: string;
+  /** accent only: the key word was stressed (true) or not (false) */
+  good?: boolean;
   severity: 1 | 2 | 3;
 }
 
-export interface OscarDrill {
-  type: "breathing" | "tongue" | "voice";
-  title: string;
-  text: string;
-  why: string;
+export interface OscarWord {
+  w: string;
+  s: number;
+  e: number;
+  f?: "filler" | "slip" | "accent" | "miss";
 }
 
 export interface OscarReport {
   version: "6.7";
-  clips: { label: string; durationSec: number; envelope: number[]; transcript: string }[];
-  events: OscarEvent[];
-  stats: {
-    durationSec: number;
-    words: number;
-    wpm: number;
-    fillers: number;
-    fillerWords: { word: string; count: number }[];
-    pauses: number;
-    breaks: number;
-    quietSpots: number;
-    unsteady: number;
-    pitchRangeSt: number;
-    steadiness: number;
-  };
+  kind: OscarLevelKind;
+  /** the four kinds this level is checked on, in display order */
+  kinds: OscarEventKind[];
+  score: number;
   summary: string;
-  strengths: string[];
-  tips: string[];
-  drills: OscarDrill[];
-  voiceScore: number;
+  clips: { label: string; durationSec: number; envelope: number[]; words: OscarWord[] }[];
+  events: OscarEvent[];
+  advice: string;
+  task: { title: string; text: string };
+  stats: { durationSec: number; words: number; wpm: number; counts: Partial<Record<OscarEventKind, number>> };
 }
 
 /** One recorded take to review: base64 audio (preferred) or a file uri. */
 export interface OscarClip {
   base64?: string;
   uri?: string;
+  /** audio/m4a, audio/webm… (for playback of base64 takes) */
+  mime?: string;
   label: string;
   /** the text the player was meant to say (tongue twister, poem…) */
   text?: string;
@@ -78,7 +73,7 @@ async function toBase64(c: OscarClip): Promise<string | null> {
 }
 
 /** Run the deep review. Throws on network / server failure (the screen shows a retry). */
-export async function runOscarDeep(params: { clips: OscarClip[]; lang: Lang; kind: string }): Promise<OscarReport> {
+export async function runOscarDeep(params: { clips: OscarClip[]; lang: Lang; kind: OscarLevelKind }): Promise<OscarReport> {
   const clips = (
     await Promise.all(
       params.clips.slice(0, 8).map(async (c) => {

@@ -4,7 +4,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { speechToTextFast, computeLoudness, detectAudioFormat, STT_MODEL } from "./replit_integrations/audio/client";
 import { chatComplete, CLAUDE_MODEL } from "./llm";
-import { analyzeOscarDeep } from "./oscarDeep";
+import { analyzeOscarDeep, levelKindOf } from "./oscarDeep";
 
 // ── speech-analysis speed helpers ────────────────────────────────────────────
 
@@ -481,7 +481,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const report = await analyzeOscarDeep({
         clips,
         lang,
-        kind: typeof req.body?.kind === "string" ? req.body.kind : "level",
+        kind: levelKindOf(req.body?.kind),
         kid: isKidReq(req.body),
         gender: typeof req.body?.gender === "string" ? req.body.gender : undefined,
       });

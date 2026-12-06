@@ -105,9 +105,13 @@ function RotatingPhrase({ phrases }: { phrases: string[] }) {
 interface Props {
   visible: boolean;
   lang: Lang;
+  /** own rotating lines instead of the default ones (Oscar v6.7) */
+  phrases?: string[];
+  /** a faint caption at the bottom of the screen, e.g. «Oscar v6.7» */
+  footer?: string;
 }
 
-export default function SpeechAnalyzingLoader({ visible, lang }: Props) {
+export default function SpeechAnalyzingLoader({ visible, lang, phrases: ownPhrases, footer }: Props) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   // Keep the overlay mounted while it's visible AND while it's fading out.
@@ -140,7 +144,7 @@ export default function SpeechAnalyzingLoader({ visible, lang }: Props) {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
-  const phrases = pickLang(lang, { ru: PHRASES_RU, en: PHRASES_EN, kk: PHRASES_KK });
+  const phrases = ownPhrases ?? pickLang(lang, { ru: PHRASES_RU, en: PHRASES_EN, kk: PHRASES_KK });
 
   return (
     <Animated.View
@@ -163,6 +167,11 @@ export default function SpeechAnalyzingLoader({ visible, lang }: Props) {
 
         <ProgressBar />
       </View>
+      {footer ? (
+        <Animated.Text entering={FadeIn.delay(300).duration(500)} style={[styles.footer, { color: theme.text, bottom: bottomPad + 24 }]}>
+          {footer}
+        </Animated.Text>
+      ) : null}
     </Animated.View>
   );
 }
@@ -182,6 +191,16 @@ const styles = StyleSheet.create({
     gap: 28,
     width: "100%",
     maxWidth: 340,
+  },
+  footer: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    textAlign: "center",
+    fontFamily: "Geologica_600SemiBold",
+    fontSize: 13,
+    letterSpacing: 0.4,
+    opacity: 0.35,
   },
   phraseRow: {
     minHeight: 44,
