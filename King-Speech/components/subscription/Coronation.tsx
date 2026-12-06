@@ -195,14 +195,16 @@ export default function Coronation({
     return () => timers.forEach(clearTimeout);
   }, []);
 
+  // worklets run on the UI thread: plain JS helpers (rs) must be resolved here
+  const BOB = rs(8), SHINE_RUN = rs(360);
   const veilSt = useAnimatedStyle(() => ({ opacity: veil.value }));
   const glowSt = useAnimatedStyle(() => ({ opacity: glow.value, transform: [{ scale: 0.4 + glow.value * 0.6 }] }));
   const raysSt = useAnimatedStyle(() => ({ opacity: rays.value * 0.55, transform: [{ rotate: `${spin.value * 360}deg` }] }));
   const crownSt = useAnimatedStyle(() => ({
-    transform: [{ translateY: crownY.value + bob.value * -rs(8) }, { scale: crownS.value }],
+    transform: [{ translateY: crownY.value + bob.value * -BOB }, { scale: crownS.value }],
   }));
   const ringSt = useAnimatedStyle(() => ({ opacity: (1 - ring.value) * 0.9, transform: [{ scale: 0.3 + ring.value * 1.5 }] }));
-  const shineSt = useAnimatedStyle(() => ({ transform: [{ translateX: shine.value * rs(360) }, { rotate: "18deg" }] }));
+  const shineSt = useAnimatedStyle(() => ({ transform: [{ translateX: shine.value * SHINE_RUN }, { rotate: "18deg" }] }));
 
   const crownW = tier === "royal" ? box * 0.62 : box * 0.74;
   const crownH = tier === "royal" ? crownW * (163.666 / 184) : crownW * (41.9964 / 54);

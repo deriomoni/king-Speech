@@ -326,7 +326,8 @@ export default function OscarDeepReport({ clips, lang, kind, topPad, bottomPad, 
   const recY = useRef(0);
   const adviceY = useRef(0);
   const introOp = useSharedValue(1);
-  const introStyle = useAnimatedStyle(() => ({ opacity: introOp.value, transform: [{ translateY: (1 - introOp.value) * -rs(24) }] }));
+  const INTRO_LIFT = rs(24);
+  const introStyle = useAnimatedStyle(() => ({ opacity: introOp.value, transform: [{ translateY: (1 - introOp.value) * -INTRO_LIFT }] }));
   useEffect(() => {
     if (!report) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
