@@ -38,6 +38,8 @@ export type DiaryEntry = {
   durationSec: number;
   /** Small rotation (deg) so each cassette sits a little crooked in the grid. */
   tilt: number;
+  /** Index into DIARY_QUESTIONS (lib/diaryPrompts) the entry answered. */
+  prompt?: number;
 };
 
 export async function loadDiary(): Promise<DiaryEntry[]> {

@@ -36,6 +36,8 @@ import AppDialog from "@/components/AppDialog";
 import Cassette, { useDiaryFonts } from "@/components/diary/Cassette";
 import { type DiaryEntry, loadDiary, deleteDiaryEntry, fmtClock } from "@/lib/diaryStorage";
 import { rs } from "@/lib/responsive";
+import { DIARY_QUESTIONS, DAILY_PROMPTS, todayPrompts } from "@/lib/diaryPrompts";
+import Svg, { Path } from "react-native-svg";
 
 let Audio: any = null;
 if (Platform.OS !== "web") {
@@ -50,6 +52,44 @@ function fmtDiaryDate(ms: number, lang: Lang) {
   const d = new Date(ms);
   if (lang === "en") return `${MONTHS_EN[d.getMonth()]} ${d.getDate()}`;
   return `${d.getDate()} ${(lang === "kk" ? MONTHS_KK : MONTHS_RU)[d.getMonth()]}`;
+}
+
+// ── «На сегодня»: one of today's three questions ────────────────────────────
+function PromptRow({
+  text,
+  done,
+  last,
+  color,
+  stroke,
+  onPress,
+}: {
+  text: string;
+  done: boolean;
+  last: boolean;
+  color: string;
+  stroke: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ checked: done }}
+      style={({ pressed }) => [s.promptRow, !last && { borderBottomWidth: 1, borderBottomColor: stroke }, pressed && { opacity: 0.6 }]}
+    >
+      {done ? (
+        <Animated.View entering={FadeIn.duration(220)} style={[s.check, { backgroundColor: "#FFD857" }]}>
+          <Svg width={rs(14)} height={rs(14)} viewBox="0 0 24 24">
+            <Path d="M5 12.5l4.5 4.5L19 7.5" stroke="#262628" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          </Svg>
+        </Animated.View>
+      ) : (
+        <View style={[s.check, { borderWidth: 2, borderColor: stroke }]} />
+      )}
+      <Text style={[s.promptText, { color, opacity: done ? 0.45 : 1 }]}>{text}</Text>
+      {!done ? <Ionicons name="mic" size={rs(17)} color={color} style={{ opacity: 0.55 }} /> : null}
+    </Pressable>
+  );
 }
 
 // ── Grid tile: long-press lifts + jiggles the cassette ──────────────────────
@@ -244,10 +284,15 @@ export default function DiaryScreen() {
     else router.replace("/(tabs)/profile");
   };
 
-  const startRecording = () => {
+  const prompts = todayPrompts(entries ?? []);
+  const doneCount = prompts.filter((p) => p.done).length;
+
+  // The pill picks up the first open question of the day; a row opens its own.
+  const startRecording = (prompt?: number) => {
     void stop();
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    router.push("/diary-record");
+    const p = prompt ?? prompts.find((x) => !x.done)?.id;
+    router.push(p === undefined ? "/diary-record" : { pathname: "/diary-record", params: { prompt: String(p) } });
   };
 
   // Long-press: lift + jiggle first, then ask.
@@ -295,7 +340,7 @@ export default function DiaryScreen() {
           <Text style={[s.title, { color: c.text }]}>{tr("Аудио-дневник", "Audio diary", "Аудио-күнделік")}</Text>
           <Text style={[s.subtitle, { color: c.text }]}>{tr("Твоё личное пространство", "Your personal space", "Сіздің жеке кеңістігіңіз")}</Text>
           <Pressable
-            onPress={startRecording}
+            onPress={() => startRecording()}
             style={({ pressed }) => [s.pill, { opacity: pressed ? 0.85 : 1 }]}
             accessibilityRole="button"
           >
@@ -311,6 +356,26 @@ export default function DiaryScreen() {
             style={s.backing}
             pointerEvents="none"
           />
+          <View style={s.todayHead}>
+            <Text style={[s.section, { color: c.text, marginBottom: 0 }]}>{tr("На сегодня", "For today", "Бүгінге")}</Text>
+            <Text style={[s.todayCount, { color: c.textMuted }]}>
+              {doneCount}/{DAILY_PROMPTS}
+            </Text>
+          </View>
+          <View style={[s.todayCard, { backgroundColor: c.bg, borderColor: c.panelStroke }]}>
+            {prompts.map((p, i) => (
+              <PromptRow
+                key={p.id}
+                text={pickLang(lang, DIARY_QUESTIONS[p.id])}
+                done={p.done}
+                last={i === prompts.length - 1}
+                color={c.text}
+                stroke={c.panelStroke}
+                onPress={() => startRecording(p.id)}
+              />
+            ))}
+          </View>
+
           <Text style={[s.section, { color: c.text }]}>{tr("Мои записи", "My recordings", "Менің жазбаларым")}</Text>
           {entries && entries.length === 0 ? (
             <View style={s.empty}>
@@ -425,6 +490,12 @@ const s = StyleSheet.create({
   body: { flexGrow: 1, paddingTop: 28, paddingHorizontal: 24 },
   backing: { position: "absolute", top: -40, left: 0, right: 0, bottom: 0 },
   section: { fontSize: 18, letterSpacing: -0.2, fontFamily: "Geologica_700Bold", marginBottom: 22 },
+  todayHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginBottom: 14 },
+  todayCount: { fontSize: 14, fontFamily: "Geologica_700Bold" },
+  todayCard: { borderWidth: 1.5, borderRadius: 24, paddingHorizontal: 16, marginBottom: 36 },
+  promptRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 15 },
+  check: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  promptText: { flex: 1, fontSize: 15, lineHeight: 20, fontFamily: "Geologica_500Medium" },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 22 },
   tileShadow: { shadowColor: "#000" },
   meta: { fontSize: 12, fontFamily: "Geologica_500Medium", marginTop: 8, marginLeft: 4, opacity: 0.5 },
