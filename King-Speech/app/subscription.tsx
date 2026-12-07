@@ -52,6 +52,7 @@ import { APRICOT, FreePlanRow, GlassPlanCard } from "@/components/subscription/G
 import { useLang, pickLang } from "@/context/LangContext";
 import AppDialog from "@/components/AppDialog";
 import Coronation from "@/components/subscription/Coronation";
+import RoyalIntro from "@/components/subscription/RoyalIntro";
 import CoinIcon from "@/components/CoinIcon";
 import {
   CLOSE_SVG,
@@ -320,6 +321,12 @@ export default function SubscriptionScreen() {
   const [busy, setBusy] = useState(false);
   // the ceremony after a successful purchase
   const [crowned, setCrowned] = useState<Exclude<Plan, "free"> | null>(null);
+  // Royal opens with Oscar's video and the bright «Поздравляю!» screen first
+  const [royalIntro, setRoyalIntro] = useState(false);
+  const celebrate = (tier: Exclude<Plan, "free">) => {
+    if (tier === "royal") setRoyalIntro(true);
+    setCrowned(tier);
+  };
 
   useEffect(() => {
     let alive = true;
@@ -363,12 +370,12 @@ export default function SubscriptionScreen() {
     setBusy(true);
     const r = await buy(products[SUB_PRODUCTS[tier][period]]);
     setBusy(false);
-    if (r.ok) return setCrowned(tier);
+    if (r.ok) return celebrate(tier);
     // Dev builds and web have no store: switch the plan locally so the whole
     // game can be tested on it (release builds never get here without a store)
     if (__DEV__ && r.reason === "unavailable") {
       await setPlan(tier);
-      return setCrowned(tier);
+      return celebrate(tier);
     }
     report(r, null);
   };
@@ -566,7 +573,9 @@ export default function SubscriptionScreen() {
         </Text>
       </ScrollView>
 
-      {crowned ? (
+      {crowned && royalIntro ? (
+        <RoyalIntro lang={lang} onDone={() => setRoyalIntro(false)} />
+      ) : crowned ? (
         <Coronation
           tier={crowned}
           lang={lang}
