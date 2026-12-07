@@ -29,22 +29,13 @@ function coverPath(w: number) {
 }
 
 /**
- * Full-bleed plate (design edits, Dec 2026): the banner runs to the top and
- * both side edges of the screen. L / T = how far it reaches past the header's
- * left and top (design units). The avatar notch keeps its exact shape; left of
- * it the plate ends in a short shelf at the screen edge.
+ * Full-bleed plate (design edits, Dec 2026): a plain rectangle — no notch, no
+ * rounded corners — running to the top and both side edges of the screen; the
+ * avatar simply overlaps its bottom edge. T = how far it reaches past the
+ * header's top (design units).
  */
-function bleedPath(w: number, L: number, T: number) {
-  const X = (x: number) => +(x + L).toFixed(2);
-  const Y = (y: number) => +(y + T).toFixed(2);
-  const R = w + 1; // right edge just past the screen, so its stroke hides
-  return (
-    `M-2 -2H${R}V${Y(101)}C${R} ${Y(114.25)} ${R - 10.75} ${Y(125)} ${R - 24} ${Y(125)}` +
-    `H${X(137.96)}C${X(132.13)} ${Y(125)} ${X(127.14)} ${Y(120.8)} ${X(126.14)} ${Y(115.06)}` +
-    `C${X(122.17)} ${Y(92.26)} ${X(105.04)} ${Y(74)} ${X(82.54)} ${Y(68.6)}` +
-    `C${X(60.04)} ${Y(63.2)} ${X(36.48)} ${Y(71.69)} ${X(22.6)} ${Y(90.2)}` +
-    `C${X(19.5)} ${Y(94.33)} ${X(15)} ${Y(97)} ${X(10)} ${Y(97)}H-2Z`
-  );
+function bleedPath(w: number, _L: number, T: number) {
+  return `M-2 -2H${w + 1}V${+(125 + T).toFixed(2)}H-2Z`;
 }
 
 /**

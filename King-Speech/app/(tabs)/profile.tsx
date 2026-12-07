@@ -16,7 +16,9 @@ import {
   TextInput,
 } from "react-native";
 import OverscrollFill from "@/components/OverscrollFill";
-import { EdgeScale, EdgeScaleProvider, useEdgeScroll } from "@/components/EdgeScale";
+// EdgeScale without a provider: entry animation only — the profile has no
+// perspective shrink at the screen edges (design edits, Dec 2026).
+import { EdgeScale } from "@/components/EdgeScale";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import Animated, { FadeInDown } from "react-native-reanimated";
@@ -340,7 +342,6 @@ export default function ProfileScreen() {
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
-  const { scrollY: edgeScrollY, onScroll: onEdgeScroll } = useEdgeScroll();
 
   // The module the player is currently in = the module of the first still-
   // available level; if everything is done, the highest module they reached.
@@ -370,7 +371,7 @@ export default function ProfileScreen() {
   );
 
   return (
-    <EdgeScaleProvider scrollY={edgeScrollY} topEdge={topPad + rs(8)} bottomEdge={bottomPad + rs(84)}>
+    <>
     <View style={[styles.container, { backgroundColor: theme.backingTop }]}>
       <Animated.ScrollView
         contentContainerStyle={styles.scrollOuter}
@@ -380,7 +381,6 @@ export default function ProfileScreen() {
         overScrollMode="never"
         style={Platform.OS === "web" ? ({ overscrollBehaviorY: "none" } as any) : undefined}
         contentInsetAdjustmentBehavior="never"
-        onScroll={onEdgeScroll}
         scrollEventThrottle={16}
       >
         <OverscrollFill top={theme.bg} bottom={theme.backingBottom} />
@@ -611,7 +611,7 @@ export default function ProfileScreen() {
         </Pressable>
       </Modal>
     </View>
-    </EdgeScaleProvider>
+    </>
   );
 }
 
