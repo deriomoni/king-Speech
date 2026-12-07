@@ -1,42 +1,18 @@
 // Profile «Купить монеты» card — owner's reference (design edits, Dec 2026):
 // a dark slab in both themes, a big mint-green two-line title, white subline,
-// a green «В магазин ›» pill; on the right a flat white shopping cart drawn in
-// code (traced from the owner's reference: grid basket in perspective, blue
-// wheels), the 3D green crown coins over it (assets/figma/profile/
-// buy-coins-coins.png, cut out of the old art) and iridescent spheres.
+// a green «В магазин ›» pill; on the right the 3D teal wire cart with three
+// green crown coins (assets/figma/profile/buy-coins-art.png, Higgsfield,
+// regenerated without the iridescent ring inside) and iridescent spheres.
 import React from "react";
 import { View, Text, StyleSheet, Pressable, Image } from "react-native";
-import Svg, { Circle, Defs, Path, RadialGradient, Stop } from "react-native-svg";
+import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 import Animated, { FadeIn } from "react-native-reanimated";
 import NextChevron from "@/components/NextChevron";
 import { pickLang, type Lang } from "@/context/LangContext";
 import { tapHaptic } from "@/components/settings/SettingsParts";
 import { rs } from "@/lib/responsive";
 
-const COINS = require("@/assets/figma/profile/buy-coins-coins.png");
-
-// The cart, traced over the reference (600×520 frame): front face of the
-// basket with a 2×2 grid, side face 3×2 in perspective, the handle, the base
-// frame and three wheels.
-const CART_D =
-  "M30 220 L236 222 L488 110 L495 370 L230 412 L108 402 Z M236 222 L230 412 M133 221 L169 407 M69 311 L233 317 M320 184.7 L318.3 398 M404 147.3 L406.7 384 M233 317 L491.5 240 M467 54 L467 40 L562 40 L488 110 M199.5 409.5 L140 480 L310 490 L476 398 L495 370";
-const CART_WHEELS: [number, number][] = [[140, 480], [310, 490], [476, 398]];
-
-function Cart({ width }: { width: number }) {
-  // viewBox crops the frame to the cart itself (strokes and wheels included)
-  const vb = { x: 18, y: 28, w: 562, h: 490 };
-  return (
-    <Svg width={width} height={(width * vb.h) / vb.w} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}>
-      <Path d={CART_D} fill="none" stroke="#FFFFFF" strokeWidth={19} strokeLinecap="round" strokeLinejoin="round" />
-      {CART_WHEELS.map(([cx, cy]) => (
-        <React.Fragment key={cx}>
-          <Circle cx={cx} cy={cy} r={28} fill="#2196F3" />
-          <Circle cx={cx} cy={cy} r={10} fill="none" stroke="#0D2B4F" strokeWidth={3.5} />
-        </React.Fragment>
-      ))}
-    </Svg>
-  );
-}
+const ART = require("@/assets/figma/profile/buy-coins-art.png");
 
 const GREEN = "#3EE08F";
 const PILL = "#1ED67A";
@@ -86,13 +62,13 @@ export default function BuyCoinsCard({ lang, onPress }: { lang: Lang; onPress: (
         <Orb size={rs(11)} hue="blue" />
       </View>
 
-      {/* Soft blue glow under the cart wheels */}
+      {/* Soft teal glow under the cart wheels */}
       <View pointerEvents="none" style={[styles.abs, { right: rs(34), bottom: rs(-26) }]}>
         <Svg width={rs(120)} height={rs(60)} viewBox="0 0 120 60">
           <Defs>
             <RadialGradient id="cartGlow" cx="50%" cy="50%" r="50%">
-              <Stop offset="0" stopColor="#2196F3" stopOpacity={0.55} />
-              <Stop offset="1" stopColor="#2196F3" stopOpacity={0} />
+              <Stop offset="0" stopColor="#3EE0C8" stopOpacity={0.55} />
+              <Stop offset="1" stopColor="#3EE0C8" stopOpacity={0} />
             </RadialGradient>
           </Defs>
           <Circle cx={60} cy={30} r={30} fill="url(#cartGlow)" />
@@ -100,10 +76,7 @@ export default function BuyCoinsCard({ lang, onPress }: { lang: Lang; onPress: (
       </View>
 
       <Animated.View entering={FadeIn.duration(500)} pointerEvents="none" style={styles.art}>
-        <View style={styles.cart}>
-          <Cart width={rs(140)} />
-        </View>
-        <Image source={COINS} resizeMode="contain" style={styles.coins} />
+        <Image source={ART} resizeMode="contain" style={styles.artImg} />
       </Animated.View>
 
       <View style={styles.copy}>
@@ -130,8 +103,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   abs: { position: "absolute" },
-  cart: { position: "absolute", left: rs(-6), top: rs(20) },
-  coins: { position: "absolute", left: 0, top: 0, width: rs(158), height: rs(148) },
+  artImg: { width: "100%", height: "100%" },
   art: {
     position: "absolute",
     right: rs(-14),
