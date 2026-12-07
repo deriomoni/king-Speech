@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, Platform, Linking } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable, Platform, Linking, Image } from "react-native";
 import OverscrollFill from "@/components/OverscrollFill";
 import { EdgeScale, EdgeScaleProvider, useEdgeScroll } from "@/components/EdgeScale";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -176,7 +176,12 @@ export default function SettingsScreen() {
                 ]}
               >
                 <View style={[styles.avatar, { backgroundColor: theme.accent }]}>
-                  <Text style={[styles.avatarInitial, { color: theme.accentText }]}>{initial}</Text>
+                  {/* same photo as the Profile tab avatar (AuthContext photoURL) */}
+                  {user?.photoURL ? (
+                    <Image source={{ uri: user.photoURL }} style={styles.avatarImg} resizeMode="cover" />
+                  ) : (
+                    <Text style={[styles.avatarInitial, { color: theme.accentText }]}>{initial}</Text>
+                  )}
                 </View>
                 <View style={{ flex: 1, marginLeft: rs(12) }}>
                   <Text style={[styles.accountName, { color: theme.text }]} numberOfLines={1}>
@@ -465,7 +470,9 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
   },
+  avatarImg: { width: 44, height: 44, borderRadius: 22 },
   avatarInitial: { fontSize: 19, fontFamily: "Geologica_700Bold" },
   accountName: { fontSize: 16, fontFamily: "Geologica_600SemiBold" },
   accountSub: { fontSize: 13, fontFamily: "Geologica_400Regular", marginTop: 2 },
