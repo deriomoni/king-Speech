@@ -43,7 +43,6 @@ import StreakCard from "@/components/profile/StreakCard";
 import { type TilePalette } from "@/components/profile/GlossTile";
 import SoftTile from "@/components/profile/SoftTile";
 import CoinScatter, { SPARK_COLOR } from "@/components/profile/CoinScatter";
-import LibraryLogo from "@/components/profile/LibraryLogo";
 import { isDailyClaimedToday } from "@/components/DailyRewards";
 
 // Flat bright tiles (same in light and dark), Google Labs-style palette:
@@ -58,10 +57,11 @@ const TILE_PALETTES: Record<"diary" | "studio" | "library" | "coins", TilePalett
   // each colour drifts to a neighbouring hue at the bottom
   diary: { color: "#A0A3FF", ink: TILE_INK }, // Raman
   studio: { color: "#5B3DB8", ink: "#F4F2EE", flat: true }, // deep violet, solid
-  library: { color: "#F7F6F2", ink: TILE_INK }, // light paper, colourful books
+  library: { color: "#EE5C9E", ink: "#FFFFFF" }, // hot pink, a stack of books
   coins: { color: "#5C5BEE", ink: "#FFFFFF" }, // Röntgen — white ink reads better
 };
-import DiaryTileArt from "@/components/profile/DiaryTileArt";
+import DiaryTile from "@/components/profile/DiaryTile";
+import LibraryStack from "@/components/profile/LibraryStack";
 import ProfileMenuPopover, { type MenuAnchor, type MenuOption } from "@/components/profile/ProfileMenuPopover";
 import {
   QUILL,
@@ -517,16 +517,11 @@ export default function ProfileScreen() {
           {/* Bento: diary + library side by side (mirrored blob corners, same
               band, same type scale, art centred above the title), coins below. */}
           <EdgeScale entering={FadeInDown.delay(220).duration(400)} style={styles.bentoRow}>
-            <SoftTile
+            <DiaryTile
+              lang={lang}
               height={TILE_H}
-              band={TILE_BAND}
               style={{ flex: 1 }}
-              palette={TILE_PALETTES.diary}
-              title={pickLang(lang, { ru: "Аудио-дневник", en: "Audio diary", kk: "Аудиокүнделік" })}
-              sub={pickLang(lang, { ru: "Расскажи о дне", en: "Tell about your day", kk: "Күніңді айтып бер" })}
-              titleSize={TILE_TITLE}
-              blob={{ corner: "tl", radius: TILE_BLOB }}
-              art={<DiaryTileArt />}
+              radii={{ borderRadius: 26, borderTopLeftRadius: rs(TILE_BLOB) }}
               onPress={() => router.push("/diary")}
             />
             <SoftTile
@@ -539,9 +534,17 @@ export default function ProfileScreen() {
               titleSize={TILE_TITLE}
               blob={{ corner: "tr", radius: TILE_BLOB }}
               art={
-                <View pointerEvents="none" style={[styles.tileArt, { top: rs(24) }]}>
-                  <LibraryLogo width={rs(124)} height={rs(87)} />
-                </View>
+                <>
+                  <LinearGradient
+                    colors={["#FF8FC0", "#EE5C9E", "#C9407F"]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={StyleSheet.absoluteFill}
+                  />
+                  <View pointerEvents="none" style={[styles.tileArt, { top: rs(22) }]}>
+                    <LibraryStack width={rs(134)} height={rs(89)} />
+                  </View>
+                </>
               }
               onPress={() => router.push("/library")}
             />

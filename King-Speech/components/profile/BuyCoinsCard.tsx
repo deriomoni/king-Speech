@@ -11,6 +11,7 @@ import NextChevron from "@/components/NextChevron";
 import { pickLang, type Lang } from "@/context/LangContext";
 import { tapHaptic } from "@/components/settings/SettingsParts";
 import { rs } from "@/lib/responsive";
+import { GlassRim, CARD_LIFT } from "@/components/profile/GlassRim";
 
 const ART = require("@/assets/figma/profile/buy-coins-art.png");
 
@@ -49,7 +50,7 @@ export default function BuyCoinsCard({ lang, onPress }: { lang: Lang; onPress: (
         onPress();
       }}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.card, pressed && { transform: [{ scale: 0.985 }] }]}
+      style={({ pressed }) => [styles.card, CARD_LIFT, pressed && { transform: [{ scale: 0.985 }] }]}
     >
       {/* Spheres behind the art */}
       <View pointerEvents="none" style={[styles.abs, { top: rs(-22), left: "45%" }]}>
@@ -91,6 +92,7 @@ export default function BuyCoinsCard({ lang, onPress }: { lang: Lang; onPress: (
           <NextChevron color="#0E0E10" size={rs(12)} />
         </View>
       </View>
+      <GlassRim radii={{ borderRadius: rs(24) }} tone="dark" />
     </Pressable>
   );
 }

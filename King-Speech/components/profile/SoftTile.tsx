@@ -5,6 +5,7 @@ import Svg, { Path } from "react-native-svg";
 import * as Haptics from "@/lib/haptics";
 import { rs } from "@/lib/responsive";
 import type { TilePalette } from "@/components/profile/GlossTile";
+import { GlassRim, CARD_LIFT } from "@/components/profile/GlassRim";
 
 // Profile bento tile: a solid colour card with the illustration, a title block
 // and an optional action (↗ arrow or labelled pill).
@@ -79,7 +80,7 @@ export default function SoftTile({
   };
 
   return (
-    <View style={[{ height: rs(height) }, style]}>
+    <View style={[{ height: rs(height) }, radii, CARD_LIFT, style]}>
       <Pressable
         accessibilityRole="button"
         onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
@@ -141,6 +142,7 @@ export default function SoftTile({
           <ArrowUpRight color={ink} size={rs(16)} />
         </View>
       )}
+      <GlassRim radii={radii} />
       </Pressable>
     </View>
   );
