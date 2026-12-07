@@ -141,12 +141,12 @@ export default function CheatSheetWheel({
 }) {
   const scrollY = useSharedValue(0);
   const lastIdx = useSharedValue(0);
-  // «Дзынь»: each detent kicks the marker toward the scroll direction and it
-  // rings back on a loose spring (a few decaying wobbles), with a small pop.
+  // «Дзынь»: each detent tips the marker a little up or down — it is pinned
+  // at its base (the side nearest the left wall) and only swings around it,
+  // ringing back on a loose spring.
   const kick = useSharedValue(0);
-  const pop = useSharedValue(1);
   const markerSt = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${kick.value}deg` }, { translateY: kick.value * 0.35 }, { scale: pop.value }],
+    transform: [{ rotate: `${kick.value}deg` }],
   }));
   const [idx, setIdx] = useState(0);
   const selected = routes[Math.max(0, Math.min(routes.length - 1, idx))];
@@ -163,10 +163,9 @@ export default function CheatSheetWheel({
       if (i !== lastIdx.value) {
         const dir = i > lastIdx.value ? 1 : -1;
         kick.value = withSequence(
-          withTiming(dir * 18, { duration: 55 }),
-          withSpring(0, { damping: 3.5, stiffness: 340, mass: 0.6 }),
+          withTiming(dir * 9, { duration: 60 }),
+          withSpring(0, { damping: 4, stiffness: 340, mass: 0.6 }),
         );
-        pop.value = withSequence(withTiming(1.18, { duration: 55 }), withSpring(1, { damping: 6, stiffness: 320 }));
         lastIdx.value = i;
         runOnJS(onIndex)(i);
       }
@@ -204,6 +203,8 @@ export default function CheatSheetWheel({
               top: WHEEL_H / 2 - MARKER_BOX / 2,
               width: MARKER_BOX,
               height: MARKER_BOX,
+              // pivot: the middle of the triangle's base (its left side)
+              transformOrigin: `${MC - MARKER_R * 0.7}px ${MC}px`,
             },
             markerSt,
           ]}
