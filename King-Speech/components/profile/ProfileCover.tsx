@@ -29,6 +29,25 @@ function coverPath(w: number) {
 }
 
 /**
+ * Full-bleed plate (design edits, Dec 2026): the banner runs to the top and
+ * both side edges of the screen. L / T = how far it reaches past the header's
+ * left and top (design units). The avatar notch keeps its exact shape; left of
+ * it the plate ends in a short shelf at the screen edge.
+ */
+function bleedPath(w: number, L: number, T: number) {
+  const X = (x: number) => +(x + L).toFixed(2);
+  const Y = (y: number) => +(y + T).toFixed(2);
+  const R = w + 1; // right edge just past the screen, so its stroke hides
+  return (
+    `M-2 -2H${R}V${Y(101)}C${R} ${Y(114.25)} ${R - 10.75} ${Y(125)} ${R - 24} ${Y(125)}` +
+    `H${X(137.96)}C${X(132.13)} ${Y(125)} ${X(127.14)} ${Y(120.8)} ${X(126.14)} ${Y(115.06)}` +
+    `C${X(122.17)} ${Y(92.26)} ${X(105.04)} ${Y(74)} ${X(82.54)} ${Y(68.6)}` +
+    `C${X(60.04)} ${Y(63.2)} ${X(36.48)} ${Y(71.69)} ${X(22.6)} ${Y(90.2)}` +
+    `C${X(19.5)} ${Y(94.33)} ${X(15)} ${Y(97)} ${X(10)} ${Y(97)}H-2Z`
+  );
+}
+
+/**
  * The default («Без узора») plate: the King Speech logo crown tiled faintly in
  * the plate's own ink, every crown turned −12° on a half-drop grid — the same
  * ornament as the Roles screen, so the plain plate still feels branded.
@@ -79,7 +98,10 @@ export default function ProfileCover({
   sheen,
   pattern,
   ink = "#FFFFFF",
+  bleed,
 }: {
+  /** run the plate to the screen's top/side edges: how far past the header (design units) */
+  bleed?: { side: number; top: number };
   fill: string;
   stroke: string;
   /** Colour of the faint crown ornament on the plain plate (theme text colour). */
@@ -99,13 +121,23 @@ export default function ProfileCover({
   // svgW is in design units (layout width Г· UI_SCALE); the Svg element itself
   // is drawn at UI_SCALE so the whole plate (notch, radii, stroke) grows.
   const svgW = width / UI_SCALE + 2;
-  const d = coverPath(svgW);
+  const T = bleed?.top ?? 0;
+  const H = COVER_HEIGHT + T;
+  const d = bleed ? bleedPath(svgW, bleed.side, T) : coverPath(svgW);
+  const box = bleed
+    ? {
+        height: H * UI_SCALE,
+        marginTop: -T * UI_SCALE,
+        marginLeft: -bleed.side * UI_SCALE,
+        marginRight: -bleed.side * UI_SCALE,
+      }
+    : { height: COVER_HEIGHT * UI_SCALE };
   return (
-    <View style={{ height: COVER_HEIGHT * UI_SCALE }} onLayout={onLayout}>
+    <View style={box} onLayout={onLayout}>
       <Svg
         width={svgW * UI_SCALE}
-        height={(COVER_HEIGHT + 2) * UI_SCALE}
-        viewBox={`0 0 ${svgW} ${COVER_HEIGHT + 2}`}
+        height={(H + 2) * UI_SCALE}
+        viewBox={`0 0 ${svgW} ${H + 2}`}
         style={{ position: "absolute", left: -UI_SCALE, top: -UI_SCALE }}
       >
         <Defs>
@@ -133,14 +165,14 @@ export default function ProfileCover({
               x={0}
               y={0}
               width={svgW}
-              height={COVER_HEIGHT + 2}
+              height={H + 2}
               preserveAspectRatio="xMinYMin slice"
             />
           </G>
         )}
         {!pat && (
           <G clipPath={`url(#profileCoverClip${uid})`}>
-            <NeutralCrowns w={svgW} h={COVER_HEIGHT + 2} ink={ink} />
+            <NeutralCrowns w={svgW} h={H + 2} ink={ink} />
           </G>
         )}
         {!pat && <Path d={d} fill={`url(#profileCoverGrad${uid})`} />}

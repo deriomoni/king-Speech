@@ -33,13 +33,14 @@ import CoinIcon from "@/components/CoinIcon";
 import { useAuth } from "@/context/AuthContext";
 import { useLang, pickLang } from "@/context/LangContext";
 import { storage as fbStorage, auth as fbAuth, firebaseConfigured } from "@/lib/firebase";
-import { rs } from "@/lib/responsive";
+import { rs, UI_SCALE } from "@/lib/responsive";
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTheme, type Theme } from "@/context/ThemeContext";
 import ProfileCover, { COVER_HEIGHT, PlainPlateThumb } from "@/components/profile/ProfileCover";
 import { COVER_PATTERNS, COVER_ART_RATIO } from "@/components/profile/coverPatterns";
 import StreakCard from "@/components/profile/StreakCard";
+import { RankIcon, ModuleIcon } from "@/components/profile/StatIcons";
 import { type TilePalette } from "@/components/profile/GlossTile";
 import SoftTile from "@/components/profile/SoftTile";
 import CoinScatter, { SPARK_COLOR } from "@/components/profile/CoinScatter";
@@ -65,7 +66,6 @@ import ProfileMenuPopover, { type MenuAnchor, type MenuOption } from "@/componen
 import {
   QUILL,
   COINS,
-  RANK_SHIELD,
   themedSvg,
 } from "@/assets/figma/profile/tiles";
 
@@ -81,37 +81,6 @@ const PLUS_SIZE = 40;
 // Figma "stroke/shape" — the 2pt hairline around cards.
 const strokeShape = (theme: Theme) =>
   theme.mode === "dark" ? "rgba(240,238,233,0.06)" : "rgba(38,38,40,0.08)";
-
-function LayersIcon({ color }: { color: string }) {
-  // Figma icon/layers (72:22): outlined square behind a filled one.
-  return (
-    <View style={{ width: rs(22), height: rs(22) }}>
-      <View
-        style={{
-          position: "absolute",
-          left: rs(6),
-          top: rs(1),
-          width: rs(15),
-          height: rs(15),
-          borderRadius: rs(4),
-          borderWidth: 1.8,
-          borderColor: color,
-        }}
-      />
-      <View
-        style={{
-          position: "absolute",
-          left: rs(1),
-          top: rs(6),
-          width: rs(15),
-          height: rs(15),
-          borderRadius: rs(4),
-          backgroundColor: color,
-        }}
-      />
-    </View>
-  );
-}
 
 function Stat({
   theme,
@@ -406,7 +375,11 @@ export default function ProfileScreen() {
       <Animated.ScrollView
         contentContainerStyle={styles.scrollOuter}
         showsVerticalScrollIndicator={false}
-        contentInsetAdjustmentBehavior="automatic"
+        // the plate runs to the screen's top edge: no pulling down past it
+        bounces={false}
+        overScrollMode="never"
+        style={Platform.OS === "web" ? ({ overscrollBehaviorY: "none" } as any) : undefined}
+        contentInsetAdjustmentBehavior="never"
         onScroll={onEdgeScroll}
         scrollEventThrottle={16}
       >
@@ -430,6 +403,7 @@ export default function ProfileScreen() {
               sheen="#F0EEE9"
               pattern={coverPattern}
               ink={theme.text}
+              bleed={{ side: 24, top: (topPad + rs(3)) / UI_SCALE }}
             />
 
             <Pressable
@@ -483,13 +457,13 @@ export default function ProfileScreen() {
               theme={theme}
               value={`${currentRank}`}
               label={pickLang(lang, { ru: "Ранг", en: "Rank", kk: "Дәреже" })}
-              left={<SvgXml xml={themedSvg(RANK_SHIELD, mode)} width={rs(22)} height={rs(22)} />}
+              right={<RankIcon size={rs(22)} color={theme.text} />}
             />
             <Stat
               theme={theme}
               value={`${currentModule}`}
               label={pickLang(lang, { ru: "Модуль", en: "Module", kk: "Модуль" })}
-              left={<LayersIcon color={theme.text} />}
+              right={<ModuleIcon size={rs(22)} color={theme.text} />}
             />
             <Stat
               theme={theme}

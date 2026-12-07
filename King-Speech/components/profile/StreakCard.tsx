@@ -253,10 +253,10 @@ export default function StreakCard({
       </View>
 
       {/* footer band: current streak | all-time record */}
-      <View style={[styles.band, { backgroundColor: isDark ? "rgba(240,238,233,0.04)" : "rgba(38,38,40,0.035)", borderTopColor: stroke }]}>
+      <View style={styles.band}>
         <View style={styles.bandItem}>
           <Flame size={rs(15)} lit={streak > 0} />
-          <Text style={[styles.bandText, { color: theme.text }]} numberOfLines={1}>
+          <Text style={[styles.bandText, { color: "#FFFFFF" }]} numberOfLines={1}>
             <Text style={styles.bandNum}>{streak}</Text>{" "}
             {pickLang(lang, {
               ru: `${daysWord(streak, lang)} в ударе`,
@@ -265,10 +265,10 @@ export default function StreakCard({
             })}
           </Text>
         </View>
-        <View style={[styles.bandDivider, { backgroundColor: isDark ? "rgba(240,238,233,0.16)" : "rgba(38,38,40,0.16)" }]} />
-        <Text style={[styles.bandText, { color: theme.textMuted }]} numberOfLines={1}>
+        <View style={styles.bandDivider} />
+        <Text style={[styles.bandText, { color: "rgba(255,255,255,0.62)" }]} numberOfLines={1}>
           {pickLang(lang, { ru: "Рекорд", en: "Best", kk: "Рекорд" })}{" "}
-          <Text style={[styles.bandNum, { color: theme.text }]}>{record}</Text> {daysWord(record, lang)}
+          <Text style={[styles.bandNum, { color: "#FFFFFF" }]}>{record}</Text> {daysWord(record, lang)}
         </Text>
       </View>
     </View>
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
     marginHorizontal: -14,
     paddingVertical: 11,
-    borderTopWidth: 2,
+    backgroundColor: "#0B0B0C",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
   bandItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   bandText: { fontSize: 13, fontFamily: "Geologica_600SemiBold" },
   bandNum: { fontFamily: "Geologica_900Black" },
-  bandDivider: { width: 1.5, height: 16, borderRadius: 1 },
+  bandDivider: { width: 1.5, height: 16, borderRadius: 1, backgroundColor: "rgba(255,255,255,0.22)" },
   card: {
     overflow: "hidden",
     paddingBottom: 0,
