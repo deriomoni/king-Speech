@@ -468,13 +468,13 @@ const FAR_ROWS = 3;
 /** seat colours, one per level (cycling): the seats, the room behind them and
  *  the haze between the rows, all in the same hue. 0 is the original red. */
 const SEAT_TONES: { seat: RGB; room: RGB; fog: RGB }[] = [
-  { seat: [0.76, 0.14, 0.12], room: [0.16, 0.02, 0.02], fog: [0.06, 0.0, 0.01] }, // red
-  { seat: [0.2, 0.33, 0.66], room: [0.03, 0.05, 0.14], fog: [0.0, 0.01, 0.05] }, // royal blue
-  { seat: [0.12, 0.52, 0.38], room: [0.02, 0.1, 0.06], fog: [0.0, 0.04, 0.02] }, // emerald
-  { seat: [0.52, 0.22, 0.55], room: [0.1, 0.03, 0.11], fog: [0.04, 0.0, 0.05] }, // plum
-  { seat: [0.84, 0.62, 0.18], room: [0.15, 0.09, 0.02], fog: [0.05, 0.03, 0.0] }, // mustard
-  { seat: [0.13, 0.52, 0.58], room: [0.02, 0.1, 0.12], fog: [0.0, 0.04, 0.05] }, // teal
-  { seat: [0.85, 0.42, 0.2], room: [0.16, 0.05, 0.02], fog: [0.06, 0.02, 0.0] }, // terracotta
+  { seat: [0.76, 0.14, 0.12], room: [0.37, 0.11, 0.1], fog: [0.52, 0.18, 0.17] }, // red
+  { seat: [0.2, 0.33, 0.66], room: [0.13, 0.19, 0.33], fog: [0.21, 0.28, 0.46] }, // royal blue
+  { seat: [0.12, 0.52, 0.38], room: [0.1, 0.27, 0.21], fog: [0.17, 0.39, 0.31] }, // emerald
+  { seat: [0.52, 0.22, 0.55], room: [0.27, 0.14, 0.28], fog: [0.39, 0.22, 0.4] }, // plum
+  { seat: [0.84, 0.62, 0.18], room: [0.4, 0.31, 0.13], fog: [0.56, 0.44, 0.2] }, // mustard
+  { seat: [0.13, 0.52, 0.58], room: [0.1, 0.27, 0.29], fog: [0.17, 0.39, 0.42] }, // teal
+  { seat: [0.85, 0.42, 0.2], room: [0.41, 0.23, 0.13], fog: [0.57, 0.33, 0.21] }, // terracotta
 ];
 // «Затемнить зал»: a hazy backlit room, the rows and people as flat dark shapes
 const SIL_BG: RGB = [0.34, 0.29, 0.32], SIL_SEAT: RGB = [0.19, 0.16, 0.18], SIL_PEOPLE: RGB = [0.045, 0.04, 0.05];
@@ -830,7 +830,7 @@ export class Audience {
     const lift = this.houseLift(t);
     const keep = Math.max(0, 1 - 1.4 * lift); // share of the house shadows left
     const keepFront = Math.max(0, 1 - 1.6 * (lift - 0.09)); // the first row stays dark until the ovation
-    // the house: a dark red room; with the lights down a dim haze the rows stand against
+    // the house: a lit room in the seat hue (lightened Dec 2026); with the lights down a dim haze the rows stand against
     // variant = level number − 1: the lighting kit cycles by 4, the seat colour by 7
     const tone = SEAT_TONES[this.variant % SEAT_TONES.length];
     cr.setRGB(sil ? SIL_BG : tone.room); cr.paint();
@@ -855,15 +855,15 @@ export class Audience {
     if (!sil) {
       // the back rows fall into the dark under the ceiling, the front rows into
       // the shadow below the stage edge
-      cr.linear(0, 0, 0, ROWS[6].y, DARK, 0.85 * keep, 0);
-      cr.linear(0, ROWS[7].y, 0, FLOOR_Y, DARK, 0, 0.58 * keep);
+      cr.linear(0, 0, 0, ROWS[6].y, DARK, 0.5 * keep, 0);
+      cr.linear(0, ROWS[7].y, 0, FLOOR_Y, DARK, 0, 0.38 * keep);
       // only the first row sinks softly into black towards the stage edge,
       // so under the teleprompter just the footlights glow
       const R0 = ROWS[NR - 1];
       cr.linear(0, R0.y + R0.pb * 0.2, 0, FLOOR_Y, [0, 0, 0], 0, 0.88 * keepFront);
       const fl = 0.5 + 0.3 * Math.sin((TAU * t) / 3.1) + 0.2 * Math.sin((TAU * t) / 0.77);
       cr.radial(W / 2, H * 0.48, 100, W * 0.8, [1, 0.88, 0.75, 0.05 + 0.03 * fl], [1, 0.88, 0.75, 0]);
-      cr.radial(W / 2, H * 0.42, H * 0.3, W * 0.95, [0, 0, 0, 0], [0.04, 0, 0, 0.45 * keep]);
+      cr.radial(W / 2, H * 0.42, H * 0.3, W * 0.95, [0, 0, 0, 0], [0.04, 0, 0, 0.22 * keep]);
       // a faint warm wash of house light over the whole room
       cr.setRGBA([1, 0.93, 0.82], 0.12 * lift); cr.paint();
     }

@@ -69,6 +69,21 @@ void main() {
   float fr = pow(1.0 - ndv, 2.4);
   float up = nw.y * 0.5 + 0.5;
   // matte body: soft diffuse light from the top-left, deep amber in the shade
+  #ifdef MATTE
+  // the trophy: soft-touch matte (design edits, Dec 2026) — wrapped diffuse so
+  // the shade rolls off gently, a broad satin sheen instead of a hot spot,
+  // a quiet rim and a little occlusion low down
+  float wrap = clamp((dot(n, normalize(vec3(-0.45, 0.8, 0.6))) + 0.45) / 1.45, 0.0, 1.0);
+  float mdiff = wrap * wrap;
+  vec3 mcol = mix(uDeep, uBody, clamp(0.18 + 0.7 * mdiff + 0.12 * up, 0.0, 1.0));
+  float sheen = pow(clamp(dot(n, normalize(v + normalize(vec3(-0.45, 0.8, 0.6)))), 0.0, 1.0), 6.0);
+  mcol += uRim * sheen * 0.12;
+  mcol += uRim * fr * 0.16;
+  mcol += uUnder * fr * smoothstep(0.6, 0.05, up) * 0.3;
+  mcol *= mix(0.86, 1.0, smoothstep(0.0, 0.55, up));
+  gl_FragColor = vec4(min(mcol, vec3(1.0)), 1.0);
+  return;
+  #endif
   float diff = max(dot(n, normalize(vec3(-0.45, 0.8, 0.6))), 0.0);
   vec3 col = mix(uDeep, uBody, clamp(0.3 + 0.6 * diff + 0.2 * up, 0.0, 1.0));
   // a faint frosted rim
@@ -293,11 +308,12 @@ export default function Trophy3D({
       const mat = new THREE.ShaderMaterial({
         vertexShader: GLASS_VERT,
         fragmentShader: GLASS_FRAG,
+        defines: { MATTE: 1 },
         uniforms: {
-          uDeep: { value: rgb("#B5600A") },
-          uBody: { value: rgb("#FFCF34") },
-          uRim: { value: rgb("#FFF3B0") },
-          uUnder: { value: rgb("#FF8A1F") },
+          uDeep: { value: rgb("#A8580C") },
+          uBody: { value: rgb("#F6C443") },
+          uRim: { value: rgb("#FFF0C2") },
+          uUnder: { value: rgb("#F08A2A") },
         },
         side: THREE.DoubleSide,
       });

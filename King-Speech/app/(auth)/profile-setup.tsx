@@ -5,7 +5,7 @@
 //   → (return key) Oscar again: «{Имя}, рад знакомству! Пойдём, покажу тебе тут всё.»
 //   → «Сколько вам лет?» with the options fading in
 //   → picking one saves the draft and opens the short questionnaire.
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { BackHandler, Keyboard, KeyboardAvoidingView, Platform, Pressable, StatusBar, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -17,6 +17,17 @@ import OscarMascot from "@/components/OscarMascot";
 import { rs } from "@/lib/responsive";
 import { playUi } from "@/lib/uiSound";
 import { DONE, useOscarVoice } from "@/lib/oscarVoice";
+import { ageIdForYears } from "@/lib/audience";
+
+/** «17 лет», «21 год», «3 года» */
+function yearsWord(n: number, lang: string): string {
+  if (lang === "en") return n === 1 ? "year" : "years";
+  if (lang === "kk") return "жас";
+  const d = n % 10, h = n % 100;
+  if (d === 1 && h !== 11) return "год";
+  if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return "года";
+  return "лет";
+}
 
 type Phase = "blank" | "hello" | "ask" | "name" | "gender" | "greet" | "age";
 type L = { ru: string; en: string; kk: string };
@@ -56,6 +67,17 @@ export default function ProfileSetupScreen() {
   const [phase, setPhase] = useState<Phase>("blank");
   const [name, setName] = useState(user?.name ?? "");
   const [age, setAge] = useState<string | null>(null);
+  // not sure which range? type the exact age instead
+  const [years, setYears] = useState("");
+  const yearsRef = useRef<TextInput>(null);
+  const yearsN = parseInt(years, 10);
+  const yearsOk = Number.isFinite(yearsN) && yearsN >= 4 && yearsN <= 110;
+  const submitYears = () => {
+    if (!yearsOk) return;
+    Keyboard.dismiss();
+    playUi("tapSoft");
+    pickAge(ageIdForYears(yearsN));
+  };
   const [gender, setGender] = useState<Gender | null>(null);
 
   const topPad = Platform.OS === "web" ? 54 : insets.top;
@@ -252,6 +274,37 @@ export default function ProfileSetupScreen() {
               );
             })}
           </View>
+
+          <Animated.View entering={FadeInDown.delay(250 + AGES.length * 70).duration(500)} style={s.exact}>
+            <Text style={s.exactHint}>
+              {tr({ ru: "Не уверен(а), какой диапазон? Впиши свой возраст", en: "Not sure which range? Type your age", kk: "Қай аралық екенін білмейсің бе? Жасыңды жаз" })}
+            </Text>
+            <View style={s.exactRow}>
+              <Pressable style={s.exactField} onPress={() => yearsRef.current?.focus()}>
+                <TextInput
+                  ref={yearsRef}
+                  value={years}
+                  onChangeText={(v) => setYears(v.replace(/[^0-9]/g, "").slice(0, 3))}
+                  keyboardType="number-pad"
+                  returnKeyType="done"
+                  onSubmitEditing={submitYears}
+                  placeholder="17"
+                  placeholderTextColor="rgba(255,255,255,0.28)"
+                  maxLength={3}
+                  style={[s.exactInput, Platform.OS === "web" ? ({ outlineStyle: "none" } as any) : null]}
+                />
+                <Text style={s.exactUnit}>{yearsWord(yearsOk ? yearsN : 17, lang)}</Text>
+              </Pressable>
+              <Pressable
+                onPress={submitYears}
+                disabled={!yearsOk}
+                accessibilityLabel={tr({ ru: "Готово", en: "Done", kk: "Дайын" })}
+                style={[s.exactGo, !yearsOk && { opacity: 0.35 }]}
+              >
+                <Ionicons name="arrow-forward" size={22} color="#000000" />
+              </Pressable>
+            </View>
+          </Animated.View>
         </Animated.View>
       ) : null}
     </KeyboardAvoidingView>
@@ -298,4 +351,20 @@ const s = StyleSheet.create({
   chipOn: { backgroundColor: "#FFFFFF" },
   chipTxt: { fontSize: 16, color: "#FFFFFF", fontFamily: "Geologica_700Bold" },
   chipTxtOn: { color: "#000000" },
+  exact: { marginTop: 26 },
+  exactHint: { fontSize: 14, lineHeight: 19, color: "rgba(255,255,255,0.6)", fontFamily: "Geologica_500Medium" },
+  exactRow: { marginTop: 12, flexDirection: "row", alignItems: "center", gap: 10 },
+  exactField: {
+    flexDirection: "row",
+    alignItems: "center",
+    height: 52,
+    paddingHorizontal: 18,
+    borderRadius: 26,
+    backgroundColor: "#151517",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+  },
+  exactInput: { width: 44, padding: 0, fontSize: 18, color: "#FFFFFF", fontFamily: "Geologica_700Bold", textAlign: "right" },
+  exactUnit: { marginLeft: 6, fontSize: 16, color: "rgba(255,255,255,0.6)", fontFamily: "Geologica_600SemiBold" },
+  exactGo: { width: 52, height: 52, borderRadius: 26, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
 });

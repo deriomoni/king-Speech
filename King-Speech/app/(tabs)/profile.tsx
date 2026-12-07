@@ -61,9 +61,9 @@ const TILE_PALETTES: Record<"diary" | "studio" | "library" | "coins", TilePalett
   library: { color: "#F7F6F2", ink: TILE_INK }, // light paper, colourful books
   coins: { color: "#5C5BEE", ink: "#FFFFFF" }, // Röntgen — white ink reads better
 };
+import DiaryTileArt from "@/components/profile/DiaryTileArt";
 import ProfileMenuPopover, { type MenuAnchor, type MenuOption } from "@/components/profile/ProfileMenuPopover";
 import {
-  CASSETTE,
   QUILL,
   COINS,
   RANK_SHIELD,
@@ -526,11 +526,7 @@ export default function ProfileScreen() {
               sub={pickLang(lang, { ru: "Расскажи о дне", en: "Tell about your day", kk: "Күніңді айтып бер" })}
               titleSize={TILE_TITLE}
               blob={{ corner: "tl", radius: TILE_BLOB }}
-              art={
-                <View pointerEvents="none" style={[styles.tileArt, { top: rs(30) }]}>
-                  <SvgXml xml={themedSvg(CASSETTE, "dark")} width={rs(122)} height={rs(78)} />
-                </View>
-              }
+              art={<DiaryTileArt />}
               onPress={() => router.push("/diary")}
             />
             <SoftTile

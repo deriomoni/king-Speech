@@ -24,7 +24,7 @@ function Glass({
   radius,
   blur = 36,
   rim = "rgba(255,255,255,0.22)",
-  grain = true,
+  grain = false, // no grain on the plan cards (design edits, Dec 2026)
   style,
   children,
 }: {
