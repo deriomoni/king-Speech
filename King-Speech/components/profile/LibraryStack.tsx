@@ -18,15 +18,15 @@ type Book = {
   mark?: { kind: "square" | "diamond" | "lines"; c: string };
 };
 
-// bottom → top
+// bottom → top — minimal: plain spines, at most one band
 const STACK: Book[] = [
-  { x: 40, w: 106, h: 14, c: CREAM, bands: [{ x: 4, w: 11, c: "#FF5C34" }, { x: 88, w: 18, c: "#B9CF2E" }], mark: { kind: "square", c: CREAM } },
-  { x: 49, w: 90, h: 12, c: "#FF7BAC", bands: [{ x: 66, w: 13, c: CREAM }] },
-  { x: 44, w: 92, h: 5, c: "#86BBD0", bands: [{ x: 70, w: 22, c: "#F2B33A" }] },
-  { x: 52, w: 88, h: 12, c: "#F5DF4E", mark: { kind: "diamond", c: "#ED773C" } },
-  { x: 46, w: 96, h: 12, c: "#FF5C34", bands: [{ x: 0, w: 10, c: "#FAEB86" }, { x: 78, w: 12, c: CREAM }] },
-  { x: 55, w: 84, h: 5, c: "#D3B6D4", mark: { kind: "lines", c: "#6C1F41" } },
-  { x: 58, w: 80, h: 12, c: "#9FC6A0", bands: [{ x: 0, w: 13, c: "#FF7BAC" }] },
+  { x: 40, w: 106, h: 14, c: CREAM, bands: [{ x: 88, w: 18, c: "#B9CF2E" }] },
+  { x: 49, w: 90, h: 12, c: "#FF7BAC" },
+  { x: 44, w: 92, h: 5, c: "#86BBD0" },
+  { x: 52, w: 88, h: 12, c: "#F5DF4E", bands: [{ x: 0, w: 12, c: "#ED773C" }] },
+  { x: 46, w: 96, h: 12, c: "#FF5C34" },
+  { x: 55, w: 84, h: 5, c: "#D3B6D4" },
+  { x: 58, w: 80, h: 12, c: "#9FC6A0", bands: [{ x: 66, w: 14, c: CREAM }] },
 ];
 
 export default function LibraryStack({ width, height }: { width: number; height: number }) {
@@ -65,14 +65,10 @@ export default function LibraryStack({ width, height }: { width: number; height:
       {/* two tall books leaning on the stack, pivoting on their bottom-left corners */}
       <G transform={`rotate(16 6 ${base})`}>
         <Rect x={6} y={base - 80} width={11} height={80} rx={1} fill="#9BB7D3" />
-        <Rect x={6} y={base - 70} width={11} height={1.6} fill={CREAM} />
-        <Rect x={6} y={base - 66} width={11} height={1.6} fill={CREAM} />
-        <Rect x={6} y={base - 14} width={11} height={1.6} fill={CREAM} />
         <Rect x={14.5} y={base - 80} width={2.5} height={80} fill={SHADE} />
       </G>
       <G transform={`rotate(11 20 ${base})`}>
         <Rect x={20} y={base - 88} width={12} height={88} rx={1} fill="#FDAC53" />
-        <Rect x={20} y={base - 34} width={12} height={8} fill="#FF5C34" />
         <Rect x={29.5} y={base - 88} width={2.5} height={88} fill={SHADE} />
       </G>
       {books}

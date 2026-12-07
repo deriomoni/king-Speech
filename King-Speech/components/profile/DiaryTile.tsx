@@ -15,6 +15,7 @@ import { pickLang, type Lang } from "@/context/LangContext";
 import { loadDiary } from "@/lib/diaryStorage";
 import { rs } from "@/lib/responsive";
 import { GlassRim, CARD_LIFT } from "@/components/profile/GlassRim";
+import { ArrowButton } from "@/components/profile/SoftTile";
 
 const GOAL = 3;
 const BLUE = "#2B2FB8";
@@ -25,10 +26,14 @@ function sameDay(a: number, b: Date) {
   return d.getFullYear() === b.getFullYear() && d.getMonth() === b.getMonth() && d.getDate() === b.getDate();
 }
 
-/** The pastel glass cassette, 150×104 art space. */
+/** Long hard shadow: the cassette's silhouette swept 45° down-right. */
+const SHADOW_STEPS = Array.from({ length: 30 }, (_, i) => i + 1);
+const SHADOW = "#0B0C45";
+
+/** The pastel glass cassette (150×104) plus its long shadow, 180×134 art space. */
 function GlassCassette({ width }: { width: number }) {
   return (
-    <Svg width={width} height={(width * 104) / 150} viewBox="0 0 150 104">
+    <Svg width={width} height={(width * 134) / 180} viewBox="0 0 180 134">
       <Defs>
         <SvgGradient id="dtFace" x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor="#F1EFFF" />
@@ -43,6 +48,11 @@ function GlassCassette({ width }: { width: number }) {
           <Rect x={6} y={6} width={134} height={80} rx={9} />
         </ClipPath>
       </Defs>
+      {SHADOW_STEPS.map((i) => (
+        <G key={i} transform={`translate(${i} ${i}) rotate(7 75 50)`}>
+          <Rect x={6} y={6} width={138} height={89} rx={9} fill={SHADOW} />
+        </G>
+      ))}
       <G transform="rotate(7 75 50)">
         {/* thickness: the edge under the face, offset down-right */}
         <Rect x={10} y={15} width={134} height={80} rx={9} fill="url(#dtEdge)" />
@@ -61,7 +71,6 @@ function GlassCassette({ width }: { width: number }) {
             <G key={cx}>
               <Circle cx={cx} cy={42} r={7.6} fill="#DCDDF8" />
               <Circle cx={cx} cy={42} r={4.6} fill={WINDOW} />
-              <Path d={`M${cx} 38.6 V45.4 M${cx - 3.4} 42 H${cx + 3.4}`} stroke="#DCDDF8" strokeWidth={1.4} />
             </G>
           ))}
           {/* foot with holes */}
@@ -88,14 +97,14 @@ function GlassCassette({ width }: { width: number }) {
   );
 }
 
-/** Corner ring: fills a third per recording, a check at 3/3. */
+/** Inline ring before «Сегодня»: fills a third per recording, a check at 3/3. */
 function ProgressRing({ done }: { done: number }) {
-  const s = rs(30);
+  const s = rs(14);
   if (done >= GOAL) {
     return (
       <Animated.View entering={ZoomIn.springify().damping(11)} style={[st.ring, { width: s, height: s, borderRadius: s / 2, backgroundColor: "#FFFFFF" }]}>
-        <Svg width={s * 0.55} height={s * 0.55} viewBox="0 0 24 24">
-          <Path d="M5 12.5l4.5 4.5L19 7.5" stroke={BLUE} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <Svg width={s * 0.7} height={s * 0.7} viewBox="0 0 24 24">
+          <Path d="M5 12.5l4.5 4.5L19 7.5" stroke={BLUE} strokeWidth={4.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </Svg>
       </Animated.View>
     );
@@ -105,14 +114,14 @@ function ProgressRing({ done }: { done: number }) {
   return (
     <View style={[st.ring, { width: s, height: s }]}>
       <Svg width={s} height={s} viewBox="0 0 30 30">
-        <Circle cx={15} cy={15} r={r} stroke="rgba(255,255,255,0.28)" strokeWidth={3} fill="none" />
+        <Circle cx={15} cy={15} r={r} stroke="rgba(255,255,255,0.3)" strokeWidth={4} fill="none" />
         {done > 0 ? (
           <Circle
             cx={15}
             cy={15}
             r={r}
             stroke="#FFFFFF"
-            strokeWidth={3}
+            strokeWidth={4}
             fill="none"
             strokeLinecap="round"
             strokeDasharray={`${(c * done) / GOAL} ${c}`}
@@ -171,19 +180,20 @@ export default function DiaryTile({
           style={StyleSheet.absoluteFill}
         />
         <View pointerEvents="none" style={st.art}>
-          <GlassCassette width={rs(132)} />
+          <GlassCassette width={rs(150)} />
         </View>
-        <View pointerEvents="none" style={st.ringPos}>
-          <ProgressRing done={done} />
-        </View>
-        <View pointerEvents="none" style={st.band}>
+        <View pointerEvents="none" style={st.head}>
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={st.title}>
             {t({ ru: "Аудио-дневник", en: "Audio diary", kk: "Аудиокүнделік" })}
           </Text>
-          <Text numberOfLines={1} style={st.sub}>
-            {t({ ru: "Сегодня", en: "Today", kk: "Бүгін" })} · {done}/{GOAL}
-          </Text>
+          <View style={st.subRow}>
+            <ProgressRing done={done} />
+            <Text numberOfLines={1} style={st.sub}>
+              {t({ ru: "Сегодня", en: "Today", kk: "Бүгін" })} · {done}/{GOAL}
+            </Text>
+          </View>
         </View>
+        <ArrowButton />
         <GlassRim radii={radii} />
       </Pressable>
     </View>
@@ -192,10 +202,10 @@ export default function DiaryTile({
 
 const st = StyleSheet.create({
   clip: { overflow: "hidden" },
-  art: { position: "absolute", left: 0, right: rs(10), top: rs(30), alignItems: "center" },
-  ringPos: { position: "absolute", top: rs(12), right: rs(12) },
+  art: { position: "absolute", left: rs(10), top: rs(66) },
   ring: { alignItems: "center", justifyContent: "center" },
-  band: { position: "absolute", left: rs(14), right: rs(14), bottom: 0, height: rs(62), justifyContent: "center" },
+  head: { position: "absolute", left: rs(14), right: rs(14), top: rs(14) },
+  subRow: { flexDirection: "row", alignItems: "center", gap: rs(5), marginTop: rs(3) },
   title: { fontFamily: "Geologica_700Bold", fontSize: rs(16), letterSpacing: -0.3, color: "#FFFFFF" },
-  sub: { fontFamily: "Geologica_500Medium", fontSize: rs(11.5), color: "rgba(255,255,255,0.68)", marginTop: rs(2) },
+  sub: { fontFamily: "Geologica_500Medium", fontSize: rs(11.5), color: "rgba(255,255,255,0.68)" },
 });

@@ -21,6 +21,15 @@ export function ArrowUpRight({ color, size }: { color: string; size: number }) {
 }
 
 
+/** Solid white round button with a dark ↗, pinned to the card's bottom-right. */
+export function ArrowButton() {
+  return (
+    <View pointerEvents="none" style={styles.arrowBtn}>
+      <ArrowUpRight color="#1F1E1D" size={rs(15)} />
+    </View>
+  );
+}
+
 export default function SoftTile({
   height,
   palette,
@@ -38,7 +47,10 @@ export default function SoftTile({
   textAt = "bottom",
   align = "left",
   badge,
+  arrowBottom = false,
 }: {
+  /** a white ↗ button in the bottom-right corner (profile bento cards) */
+  arrowBottom?: boolean;
   /** small outlined label (e.g. «Получите бесплатные монеты») */
   badge?: { text: string; left?: number; top?: number };
   /** one oversized rounded corner (design px radius) for an organic shape */
@@ -142,6 +154,7 @@ export default function SoftTile({
           <ArrowUpRight color={ink} size={rs(16)} />
         </View>
       )}
+      {arrowBottom ? <ArrowButton /> : null}
       <GlassRim radii={radii} />
       </Pressable>
     </View>
@@ -153,7 +166,7 @@ const styles = StyleSheet.create({
   rim: { borderWidth: 1, borderColor: "rgba(255,255,255,0.28)" },
   textBox: { position: "absolute", left: rs(14), justifyContent: "center" },
   title: { fontFamily: "Geologica_700Bold", letterSpacing: -0.3 },
-  sub: { fontFamily: "Geologica_500Medium", opacity: 0.68, marginTop: rs(2) },
+  sub: { fontFamily: "Geologica_500Medium", opacity: 0.68, marginTop: rs(3) },
   round: {
     position: "absolute",
     top: rs(10),
@@ -183,5 +196,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   badgeText: { fontFamily: "Geologica_600SemiBold", fontSize: rs(10), letterSpacing: 0.1 },
+  arrowBtn: {
+    position: "absolute",
+    right: rs(12),
+    bottom: rs(12),
+    width: rs(34),
+    height: rs(34),
+    borderRadius: rs(17),
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   pillText: { fontFamily: "Geologica_700Bold", fontSize: rs(14) },
 });

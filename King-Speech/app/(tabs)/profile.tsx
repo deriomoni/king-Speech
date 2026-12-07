@@ -52,7 +52,6 @@ const TILE_INK = "#1F1E1D";
 const TILE_H = 196;
 const TILE_BAND = 62;
 const TILE_TITLE = 16;
-const TILE_BLOB = 46;
 const TILE_PALETTES: Record<"diary" | "studio" | "library" | "coins", TilePalette> = {
   // each colour drifts to a neighbouring hue at the bottom
   diary: { color: "#A0A3FF", ink: TILE_INK }, // Raman
@@ -521,7 +520,7 @@ export default function ProfileScreen() {
               lang={lang}
               height={TILE_H}
               style={{ flex: 1 }}
-              radii={{ borderRadius: 26, borderTopLeftRadius: rs(TILE_BLOB) }}
+              radii={{ borderRadius: 26 }}
               onPress={() => router.push("/diary")}
             />
             <SoftTile
@@ -532,7 +531,8 @@ export default function ProfileScreen() {
               title={pickLang(lang, { ru: "Библиотека", en: "Library", kk: "Кітапхана" })}
               sub={pickLang(lang, { ru: "Ваших записей", en: "of your recordings", kk: "Жазбаларыңыздың" })}
               titleSize={TILE_TITLE}
-              blob={{ corner: "tr", radius: TILE_BLOB }}
+              textAt="top"
+              arrowBottom
               art={
                 <>
                   <LinearGradient
@@ -541,8 +541,8 @@ export default function ProfileScreen() {
                     end={{ x: 1, y: 1 }}
                     style={StyleSheet.absoluteFill}
                   />
-                  <View pointerEvents="none" style={[styles.tileArt, { top: rs(22) }]}>
-                    <LibraryStack width={rs(134)} height={rs(89)} />
+                  <View pointerEvents="none" style={[styles.tileArt, { top: rs(60) }]}>
+                    <LibraryStack width={rs(126)} height={rs(84)} />
                   </View>
                 </>
               }
