@@ -87,7 +87,6 @@ function PromptRow({
         <View style={[s.check, { borderWidth: 2, borderColor: stroke }]} />
       )}
       <Text style={[s.promptText, { color, opacity: done ? 0.45 : 1 }]}>{text}</Text>
-      {!done ? <Ionicons name="mic" size={rs(17)} color={color} style={{ opacity: 0.55 }} /> : null}
     </Pressable>
   );
 }

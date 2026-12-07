@@ -82,6 +82,8 @@ export default function DiaryRecordScreen() {
 
   const [phase, setPhase] = useState<Phase>("ready");
   const params = useLocalSearchParams<{ prompt?: string }>();
+  // A question of the day (opened from «На сегодня») is fixed — no shuffle.
+  const fixedQ = params.prompt !== undefined;
   const [qIdx, setQIdx] = useState(() => {
     const p = Number(params.prompt);
     return Number.isInteger(p) && p >= 0 && p < DIARY_QUESTIONS.length ? p : pickQuestion(-1);
@@ -408,6 +410,7 @@ export default function DiaryRecordScreen() {
           ) : (
             <View style={[s.question, { backgroundColor: cardBg }]}>
               <Text style={[s.questionText, { color: c.text }]}>{pickLang(lang, q)}</Text>
+              {!fixedQ && (
               <Pressable
                 onPress={() => setQIdx((i) => pickQuestion(i))}
                 hitSlop={10}
@@ -417,6 +420,7 @@ export default function DiaryRecordScreen() {
               >
                 <Ionicons name="shuffle" size={rs(18)} color={c.text} />
               </Pressable>
+              )}
             </View>
           )}
 
