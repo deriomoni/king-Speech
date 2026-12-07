@@ -69,7 +69,7 @@ export default function ProfileSetupScreen() {
   const [age, setAge] = useState<string | null>(null);
   // not sure which range? type the exact age instead
   const [years, setYears] = useState("");
-  const yearsRef = useRef<TextInput>(null);
+  const yearsRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const yearsN = parseInt(years, 10);
   const yearsOk = Number.isFinite(yearsN) && yearsN >= 4 && yearsN <= 110;
   const submitYears = () => {
