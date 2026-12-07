@@ -57,7 +57,7 @@ const TILE_PALETTES: Record<"diary" | "studio" | "library" | "coins", TilePalett
   // each colour drifts to a neighbouring hue at the bottom
   diary: { color: "#A0A3FF", ink: TILE_INK }, // Raman
   studio: { color: "#5B3DB8", ink: "#F4F2EE", flat: true }, // deep violet, solid
-  library: { color: "#EE5C9E", ink: "#FFFFFF" }, // hot pink, a stack of books
+  library: { color: "#1C1B22", ink: "#FFFFFF" }, // dark card, a stack of brick-coloured books
   coins: { color: "#5C5BEE", ink: "#FFFFFF" }, // Röntgen — white ink reads better
 };
 import DiaryTile from "@/components/profile/DiaryTile";
@@ -536,7 +536,7 @@ export default function ProfileScreen() {
               art={
                 <>
                   <LinearGradient
-                    colors={["#FF8FC0", "#EE5C9E", "#C9407F"]}
+                    colors={["#2C2A35", "#1C1B22", "#141318"]}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
                     style={StyleSheet.absoluteFill}

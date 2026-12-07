@@ -1,12 +1,14 @@
-// Profile · «Аудио-дневник» card (owner's reference, Dec 2026): a reminders-
-// style card — the title sits in a coloured gradient frame, below it a cream
-// sheet with a short reflection checklist for the day. Each diary recording
-// made today ticks the next point (a filled circle with a check).
+// Profile · «Аудио-дневник» card (owner's reference, Dec 2026): a royal-blue
+// card with a pastel glass cassette — lavender → pink face, a deep violet
+// extruded edge for thickness, a label with ruled lines, a dark window with
+// two reels and a pink tape strip, a diagonal glint — tilted a little.
+// Under it «Аудио-дневник · Сегодня n/3»; a ring in the corner fills with each
+// recording made today and turns into a check at 3/3.
 import React, { useCallback, useState } from "react";
 import { View, Text, StyleSheet, Pressable, type ViewStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect } from "expo-router";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Circle, ClipPath, Defs, G, LinearGradient as SvgGradient, Path, Rect, Stop } from "react-native-svg";
 import Animated, { ZoomIn } from "react-native-reanimated";
 import * as Haptics from "@/lib/haptics";
 import { pickLang, type Lang } from "@/context/LangContext";
@@ -14,30 +16,111 @@ import { loadDiary } from "@/lib/diaryStorage";
 import { rs } from "@/lib/responsive";
 import { GlassRim, CARD_LIFT } from "@/components/profile/GlassRim";
 
-const INK = "#1E1838";
-const SHEET = "#FFFBF5";
-
-const POINTS = [
-  { ru: "Радость дня", en: "A joy", kk: "Күн қуанышы" },
-  { ru: "Что было трудно", en: "A struggle", kk: "Не қиын болды" },
-  { ru: "Урок дня", en: "A lesson", kk: "Күн сабағы" },
-];
+const GOAL = 3;
+const BLUE = "#2B2FB8";
+const WINDOW = "#15122A";
 
 function sameDay(a: number, b: Date) {
   const d = new Date(a);
   return d.getFullYear() === b.getFullYear() && d.getMonth() === b.getMonth() && d.getDate() === b.getDate();
 }
 
-function Tick({ done }: { done: boolean }) {
-  const s = rs(17);
-  return done ? (
-    <Animated.View entering={ZoomIn.springify().damping(12)} style={[st.tick, { width: s, height: s, borderRadius: s / 2, backgroundColor: INK }]}>
-      <Svg width={s * 0.62} height={s * 0.62} viewBox="0 0 24 24">
-        <Path d="M5 12.5l4.5 4.5L19 7.5" stroke="#FFFFFF" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+/** The pastel glass cassette, 150×104 art space. */
+function GlassCassette({ width }: { width: number }) {
+  return (
+    <Svg width={width} height={(width * 104) / 150} viewBox="0 0 150 104">
+      <Defs>
+        <SvgGradient id="dtFace" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#F1EFFF" />
+          <Stop offset="0.5" stopColor="#D6D0FF" />
+          <Stop offset="1" stopColor="#F9BFD5" />
+        </SvgGradient>
+        <SvgGradient id="dtEdge" x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor="#4B3FCF" />
+          <Stop offset="1" stopColor="#B4579A" />
+        </SvgGradient>
+        <ClipPath id="dtClip">
+          <Rect x={6} y={6} width={134} height={80} rx={9} />
+        </ClipPath>
+      </Defs>
+      <G transform="rotate(7 75 50)">
+        {/* thickness: the edge under the face, offset down-right */}
+        <Rect x={10} y={15} width={134} height={80} rx={9} fill="url(#dtEdge)" />
+        {/* face */}
+        <Rect x={6} y={6} width={134} height={80} rx={9} fill="url(#dtFace)" />
+        <G clipPath="url(#dtClip)">
+          {/* label */}
+          <Rect x={15} y={13} width={116} height={48} rx={5} fill="#A9A2F0" opacity={0.35} />
+          <Rect x={22} y={19} width={100} height={1} fill="#FFFFFF" opacity={0.85} />
+          <Rect x={22} y={24} width={64} height={1} fill="#FFFFFF" opacity={0.85} />
+          {/* window */}
+          <Rect x={31} y={31} width={84} height={22} rx={11} fill={WINDOW} />
+          <Rect x={57} y={36} width={32} height={12} rx={2} fill="#F49DB8" />
+          <Path d="M66 36 L76 36 L68 48 L58 48 Z" fill="#FFFFFF" opacity={0.35} />
+          {[43, 103].map((cx) => (
+            <G key={cx}>
+              <Circle cx={cx} cy={42} r={7.6} fill="#DCDDF8" />
+              <Circle cx={cx} cy={42} r={4.6} fill={WINDOW} />
+              <Path d={`M${cx} 38.6 V45.4 M${cx - 3.4} 42 H${cx + 3.4}`} stroke="#DCDDF8" strokeWidth={1.4} />
+            </G>
+          ))}
+          {/* foot with holes */}
+          <Path d="M35 86 L43 70 L103 70 L111 86 Z" fill="#B7AEF6" opacity={0.55} />
+          <Circle cx={53} cy={79} r={2.2} fill="#5446CF" />
+          <Circle cx={93} cy={79} r={2.2} fill="#5446CF" />
+          <Rect x={66} y={77} width={4} height={4} rx={1} fill="#5446CF" />
+          <Rect x={76} y={77} width={4} height={4} rx={1} fill="#5446CF" />
+          {/* glint */}
+          <Path d="M96 6 L118 6 L74 86 L52 86 Z" fill="#FFFFFF" opacity={0.22} />
+        </G>
+        {/* screws + rim */}
+        {[
+          [13, 13],
+          [133, 13],
+          [13, 79],
+          [133, 79],
+        ].map(([x, y]) => (
+          <Circle key={`${x}-${y}`} cx={x} cy={y} r={1.7} fill="#8F86E6" />
+        ))}
+        <Rect x={6.5} y={6.5} width={133} height={79} rx={8.5} fill="none" stroke="#FFFFFF" strokeOpacity={0.7} strokeWidth={1} />
+      </G>
+    </Svg>
+  );
+}
+
+/** Corner ring: fills a third per recording, a check at 3/3. */
+function ProgressRing({ done }: { done: number }) {
+  const s = rs(30);
+  if (done >= GOAL) {
+    return (
+      <Animated.View entering={ZoomIn.springify().damping(11)} style={[st.ring, { width: s, height: s, borderRadius: s / 2, backgroundColor: "#FFFFFF" }]}>
+        <Svg width={s * 0.55} height={s * 0.55} viewBox="0 0 24 24">
+          <Path d="M5 12.5l4.5 4.5L19 7.5" stroke={BLUE} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </Svg>
+      </Animated.View>
+    );
+  }
+  const r = 12;
+  const c = 2 * Math.PI * r;
+  return (
+    <View style={[st.ring, { width: s, height: s }]}>
+      <Svg width={s} height={s} viewBox="0 0 30 30">
+        <Circle cx={15} cy={15} r={r} stroke="rgba(255,255,255,0.28)" strokeWidth={3} fill="none" />
+        {done > 0 ? (
+          <Circle
+            cx={15}
+            cy={15}
+            r={r}
+            stroke="#FFFFFF"
+            strokeWidth={3}
+            fill="none"
+            strokeLinecap="round"
+            strokeDasharray={`${(c * done) / GOAL} ${c}`}
+            transform="rotate(-90 15 15)"
+          />
+        ) : null}
       </Svg>
-    </Animated.View>
-  ) : (
-    <View style={[st.tick, { width: s, height: s, borderRadius: s / 2, borderWidth: 1.5, borderColor: "rgba(30,24,56,0.28)" }]} />
+    </View>
   );
 }
 
@@ -67,8 +150,7 @@ export default function DiaryTile({
       };
     }, []),
   );
-
-  const done = Math.min(today, POINTS.length);
+  const done = Math.min(today, GOAL);
   const t = (v: { ru: string; en: string; kk: string }) => pickLang(lang, v);
 
   return (
@@ -82,41 +164,26 @@ export default function DiaryTile({
         style={({ pressed }) => [StyleSheet.absoluteFill, radii, st.clip, pressed && { transform: [{ scale: 0.98 }] }]}
       >
         <LinearGradient
-          colors={["#8E8BFF", "#B49CFF", "#F0B8E4"]}
+          colors={["#3B4CE6", BLUE, "#4A2DB0"]}
           locations={[0, 0.55, 1]}
           start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0.6 }}
+          end={{ x: 1, y: 1 }}
           style={StyleSheet.absoluteFill}
         />
-
-        {/* title in the coloured frame */}
-        <View style={st.head}>
+        <View pointerEvents="none" style={st.art}>
+          <GlassCassette width={rs(132)} />
+        </View>
+        <View pointerEvents="none" style={st.ringPos}>
+          <ProgressRing done={done} />
+        </View>
+        <View pointerEvents="none" style={st.band}>
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={st.title}>
             {t({ ru: "Аудио-дневник", en: "Audio diary", kk: "Аудиокүнделік" })}
           </Text>
           <Text numberOfLines={1} style={st.sub}>
-            {t({ ru: "Сегодня", en: "Today", kk: "Бүгін" })} · {done}/{POINTS.length}
+            {t({ ru: "Сегодня", en: "Today", kk: "Бүгін" })} · {done}/{GOAL}
           </Text>
         </View>
-
-        {/* cream sheet with the day's reflection */}
-        <View style={st.sheet}>
-          <Text numberOfLines={1} style={st.sheetTitle}>
-            {t({ ru: "Итоги дня", en: "My day", kk: "Күн қорытындысы" })}
-          </Text>
-          {POINTS.map((p, i) => {
-            const ok = i < done;
-            return (
-              <View key={i} style={st.row}>
-                <Tick done={ok} />
-                <Text numberOfLines={1} style={[st.point, !ok && st.pointTodo]}>
-                  {t(p)}
-                </Text>
-              </View>
-            );
-          })}
-        </View>
-
         <GlassRim radii={radii} />
       </Pressable>
     </View>
@@ -125,25 +192,10 @@ export default function DiaryTile({
 
 const st = StyleSheet.create({
   clip: { overflow: "hidden" },
-  head: { position: "absolute", left: rs(20), right: rs(12), top: rs(13) },
-  title: { fontFamily: "Geologica_700Bold", fontSize: rs(15), letterSpacing: -0.3, color: INK },
-  sub: { fontFamily: "Geologica_600SemiBold", fontSize: rs(11), color: "rgba(30,24,56,0.6)", marginTop: rs(1) },
-  sheet: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    top: rs(58),
-    backgroundColor: SHEET,
-    borderTopLeftRadius: rs(24),
-    borderTopRightRadius: rs(24),
-    paddingHorizontal: rs(12),
-    paddingTop: rs(13),
-    gap: rs(8),
-  },
-  sheetTitle: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(16), letterSpacing: -0.4, color: INK, marginBottom: rs(1) },
-  row: { flexDirection: "row", alignItems: "center", gap: rs(7) },
-  tick: { alignItems: "center", justifyContent: "center" },
-  point: { flex: 1, fontFamily: "Geologica_500Medium", fontSize: rs(12), color: INK },
-  pointTodo: { color: "rgba(30,24,56,0.5)" },
+  art: { position: "absolute", left: 0, right: rs(10), top: rs(30), alignItems: "center" },
+  ringPos: { position: "absolute", top: rs(12), right: rs(12) },
+  ring: { alignItems: "center", justifyContent: "center" },
+  band: { position: "absolute", left: rs(14), right: rs(14), bottom: 0, height: rs(62), justifyContent: "center" },
+  title: { fontFamily: "Geologica_700Bold", fontSize: rs(16), letterSpacing: -0.3, color: "#FFFFFF" },
+  sub: { fontFamily: "Geologica_500Medium", fontSize: rs(11.5), color: "rgba(255,255,255,0.68)", marginTop: rs(2) },
 });
