@@ -15,6 +15,9 @@ import Animated, {
   interpolateColor,
   Extrapolation,
   runOnJS,
+  withSequence,
+  withSpring,
+  withTiming,
   type SharedValue,
 } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -36,6 +39,9 @@ const PAD_V = (WHEEL_H - ITEM_H) / 2; // lets the first/last item reach the cent
 const MARKER_X = rs(34); // arc dot x — the fixed selection marker
 const ARC_R = rs(560);
 const MARKER_R = rs(7);
+/** box around the marker (it animates as its own view) and its centre */
+const MARKER_BOX = MARKER_R * 5;
+const MC = MARKER_BOX / 2;
 const SWING_K = rs(26);
 const SWING_MAX = rs(130);
 
@@ -135,6 +141,13 @@ export default function CheatSheetWheel({
 }) {
   const scrollY = useSharedValue(0);
   const lastIdx = useSharedValue(0);
+  // «Дзынь»: each detent kicks the marker toward the scroll direction and it
+  // rings back on a loose spring (a few decaying wobbles), with a small pop.
+  const kick = useSharedValue(0);
+  const pop = useSharedValue(1);
+  const markerSt = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${kick.value}deg` }, { translateY: kick.value * 0.35 }, { scale: pop.value }],
+  }));
   const [idx, setIdx] = useState(0);
   const selected = routes[Math.max(0, Math.min(routes.length - 1, idx))];
 
@@ -148,6 +161,12 @@ export default function CheatSheetWheel({
       scrollY.value = e.contentOffset.y;
       const i = Math.round(e.contentOffset.y / ITEM_H);
       if (i !== lastIdx.value) {
+        const dir = i > lastIdx.value ? 1 : -1;
+        kick.value = withSequence(
+          withTiming(dir * 18, { duration: 55 }),
+          withSpring(0, { damping: 3.5, stiffness: 340, mass: 0.6 }),
+        );
+        pop.value = withSequence(withTiming(1.18, { duration: 55 }), withSpring(1, { damping: 6, stiffness: 320 }));
         lastIdx.value = i;
         runOnJS(onIndex)(i);
       }
@@ -172,15 +191,33 @@ export default function CheatSheetWheel({
             strokeWidth={2.5}
             fill="none"
           />
-          {/* selection marker: a soft-cornered triangle pointing at the item */}
-          <Path
-            d={`M ${MARKER_X - MARKER_R * 0.7} ${WHEEL_H / 2 - MARKER_R * 1.15} L ${MARKER_X + MARKER_R * 1.1} ${WHEEL_H / 2} L ${MARKER_X - MARKER_R * 0.7} ${WHEEL_H / 2 + MARKER_R * 1.15} Z`}
-            fill={markerColor ?? selected.accent}
-            stroke={markerColor ?? selected.accent}
-            strokeWidth={MARKER_R * 0.7}
-            strokeLinejoin="round"
-          />
         </Svg>
+
+        {/* selection marker: a soft-cornered triangle pointing at the item;
+            it «rings» on every detent */}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            {
+              position: "absolute",
+              left: MARKER_X - MARKER_BOX / 2,
+              top: WHEEL_H / 2 - MARKER_BOX / 2,
+              width: MARKER_BOX,
+              height: MARKER_BOX,
+            },
+            markerSt,
+          ]}
+        >
+          <Svg width={MARKER_BOX} height={MARKER_BOX}>
+            <Path
+              d={`M ${MC - MARKER_R * 0.7} ${MC - MARKER_R * 1.15} L ${MC + MARKER_R * 1.1} ${MC} L ${MC - MARKER_R * 0.7} ${MC + MARKER_R * 1.15} Z`}
+              fill={markerColor ?? selected.accent}
+              stroke={markerColor ?? selected.accent}
+              strokeWidth={MARKER_R * 0.7}
+              strokeLinejoin="round"
+            />
+          </Svg>
+        </Animated.View>
 
         <Animated.ScrollView
           onScroll={handler}
