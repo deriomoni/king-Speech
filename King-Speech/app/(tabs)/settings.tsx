@@ -35,7 +35,8 @@ import { bekWaveLogoXml } from "@/assets/figma/settings/bekwave";
 import { allkeyLogoXml } from "@/assets/figma/settings/allkey";
 import RoundStar from "@/components/RoundStar";
 import { rs } from "@/lib/responsive";
-import { usePlan } from "@/lib/subscription";
+import { usePlan, setPlan } from "@/lib/subscription";
+import * as Haptics from "@/lib/haptics";
 import { CROWN_ICON_SVG } from "@/assets/figma/new/svgs";
 
 // The subscription crown — the paywall's hand-built logo, in the theme ink
@@ -378,7 +379,26 @@ export default function SettingsScreen() {
                   theme={theme}
                   icon={icon("play-skip-forward-outline")}
                   label="Skip уровней (dev)"
+                  divider
                   right={sw(isDevSkipEnabled, setDevSkipEnabled)}
+                />
+              )}
+              {/* Dev-only: drop the local plan back to free to test purchases again.
+                  Store builds take the plan from the App Store, so it's hidden there. */}
+              {__DEV__ && (
+                <ListRow
+                  theme={theme}
+                  icon={icon("refresh-outline")}
+                  label="Сброс подписки"
+                  value={plan === "emperor" ? "Император" : plan === "royal" ? "Королевский" : "Бесплатный"}
+                  onPress={
+                    hasRoyal
+                      ? () => {
+                          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+                          setPlan("free");
+                        }
+                      : undefined
+                  }
                 />
               )}
             </Card>
