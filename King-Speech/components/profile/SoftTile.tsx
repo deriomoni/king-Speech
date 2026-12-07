@@ -6,6 +6,7 @@ import * as Haptics from "@/lib/haptics";
 import { rs } from "@/lib/responsive";
 import type { TilePalette } from "@/components/profile/GlossTile";
 import { GlassRim, CARD_LIFT } from "@/components/profile/GlassRim";
+import { OpenCatalogIcon } from "@/components/showtime/ShowTimeIcons";
 
 // Profile bento tile: a solid colour card with the illustration, a title block
 // and an optional action (↗ arrow or labelled pill).
@@ -21,11 +22,11 @@ export function ArrowUpRight({ color, size }: { color: string; size: number }) {
 }
 
 
-/** Solid white round button with a dark ↗, pinned to the card's bottom-right. */
+/** White-outlined round button with the catalog's ↗ (same stroke), bottom-right. */
 export function ArrowButton() {
   return (
     <View pointerEvents="none" style={styles.arrowBtn}>
-      <ArrowUpRight color="#1F1E1D" size={rs(15)} />
+      <OpenCatalogIcon color="#FFFFFF" />
     </View>
   );
 }
@@ -200,10 +201,11 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: rs(12),
     bottom: rs(12),
-    width: rs(34),
-    height: rs(34),
-    borderRadius: rs(17),
-    backgroundColor: "#FFFFFF",
+    width: rs(40),
+    height: rs(40),
+    borderRadius: rs(20),
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
   },

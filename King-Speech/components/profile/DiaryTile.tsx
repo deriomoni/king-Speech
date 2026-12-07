@@ -50,12 +50,12 @@ function GlassCassette({ width }: { width: number }) {
       </Defs>
       {SHADOW_STEPS.map((i) => (
         <G key={i} transform={`translate(${i} ${i}) rotate(7 75 50)`}>
-          <Rect x={6} y={6} width={138} height={89} rx={9} fill={SHADOW} />
+          <Rect x={6} y={6} width={134} height={88} rx={9} fill={SHADOW} />
         </G>
       ))}
       <G transform="rotate(7 75 50)">
-        {/* thickness: the edge under the face, offset down-right */}
-        <Rect x={10} y={15} width={134} height={80} rx={9} fill="url(#dtEdge)" />
+        {/* thickness: the face extruded straight down, sides flush with it */}
+        <Rect x={6} y={14} width={134} height={80} rx={9} fill="url(#dtEdge)" />
         {/* face */}
         <Rect x={6} y={6} width={134} height={80} rx={9} fill="url(#dtFace)" />
         <G clipPath="url(#dtClip)">

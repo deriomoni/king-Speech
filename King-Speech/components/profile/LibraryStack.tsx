@@ -33,8 +33,9 @@ export default function LibraryStack({ width, height }: { width: number; height:
   const base = 96;
   let y = base;
   const books = STACK.map((b, i) => {
-    y -= b.h + 1.2;
-    const top = y;
+    // the bottom book stands on the base line, like the two leaning ones
+    const top = y - b.h;
+    y = top - 1.2;
     const m = b.mark;
     return (
       <G key={i}>
@@ -62,12 +63,12 @@ export default function LibraryStack({ width, height }: { width: number; height:
 
   return (
     <Svg width={width} height={height} viewBox="0 0 150 100" pointerEvents="none">
-      {/* two tall books leaning on the stack, pivoting on their bottom-left corners */}
-      <G transform={`rotate(16 6 ${base})`}>
+      {/* two tall books leaning on the stack, resting on their bottom-right corners */}
+      <G transform={`rotate(16 17 ${base})`}>
         <Rect x={6} y={base - 80} width={11} height={80} rx={1} fill="#9BB7D3" />
         <Rect x={14.5} y={base - 80} width={2.5} height={80} fill={SHADE} />
       </G>
-      <G transform={`rotate(11 20 ${base})`}>
+      <G transform={`rotate(11 32 ${base})`}>
         <Rect x={20} y={base - 88} width={12} height={88} rx={1} fill="#FDAC53" />
         <Rect x={29.5} y={base - 88} width={2.5} height={88} fill={SHADE} />
       </G>
