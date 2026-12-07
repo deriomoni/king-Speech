@@ -46,6 +46,7 @@ import { useLang, Lang } from "@/context/LangContext";
 import { getModuleName } from "@/constants/showtimeLoader";
 import { useAppColors } from "@/hooks/useAppColors";
 import { useDevTools } from "@/context/DevToolsContext";
+import { useRoyalAccess, FREE_PATH_MODULES } from "@/lib/subscription";
 import { PathGradientBackground } from "@/components/path/PathGradientBackground";
 import { PathPatternBackground } from "@/components/path/PathPatternBackground";
 import { getPathBrickColor, darkenHex } from "@/constants/pathPalette";
@@ -412,6 +413,9 @@ function StepBlockBase({
   const isAvail = effectiveStatus === "available";
   const isDone = effectiveStatus === "completed";
   const isLocked = effectiveStatus === "locked";
+  // Free plan: modules past FREE_PATH_MODULES open the subscription instead
+  const { hasRoyal, loaded: planLoaded } = useRoyalAccess();
+  const paywalled = planLoaded && !hasRoyal && !isOpenTestingEnabled && item.module > FREE_PATH_MODULES && !isDone;
   const isDark = themeMode === "dark";
 
   // Skip entry animation for: completed rows, rows beyond the first few,
@@ -537,6 +541,10 @@ function StepBlockBase({
   };
 
   const handlePress = () => {
+    if (paywalled && !isLocked) {
+      router.push("/subscription");
+      return;
+    }
     if (isLocked) {
       wobble();
       return;

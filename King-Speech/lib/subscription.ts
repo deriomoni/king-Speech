@@ -41,6 +41,12 @@ export function usePlan(): Plan | null {
   return plan;
 }
 
+/**
+ * Free plan: the Path is open up to this module (paywall «5 уровней пути»);
+ * Royal / Emperor get the whole path (67 modules).
+ */
+export const FREE_PATH_MODULES = 5;
+
 /** Emperor: coins are unlimited (spending never lowers the balance). */
 export function coinsLabel(n: number): string {
   return Number.isFinite(n) ? String(n) : "∞";

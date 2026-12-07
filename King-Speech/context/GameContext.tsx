@@ -377,7 +377,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [totalXp, setTotalXp] = useState(0);
   const [coins, setCoins] = useState(START_COINS);
   // Emperor: unlimited coins — the stored balance stays, the game sees Infinity
-  const coinsUnlimited = usePlan() === "emperor";
+  const plan = usePlan();
+  const coinsUnlimited = plan === "emperor";
+  // Royal / Emperor: every Show Time entry is free (no daily limit, no coins)
+  const showTimeUnlimited = plan === "royal" || plan === "emperor";
   const [isLoaded, setIsLoaded] = useState(false);
   const [currentRank, setCurrentRankState] = useState(1);
   const [showTimeRecordings, setShowTimeRecordings] = useState<Record<number, ShowTimeRecording[]>>({});
@@ -732,8 +735,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
   };
 
   // ── Show Time daily-free entry ──────────────────────────────────────────────
-  const showTimeFreeAvailable = showTimeLastFree !== localDayStr();
+  const showTimeFreeAvailable = showTimeUnlimited || showTimeLastFree !== localDayStr();
   const consumeShowTimeFree = () => {
+    if (showTimeUnlimited) return;
     const today = localDayStr();
     setShowTimeLastFree(today);
     AsyncStorage.setItem(SHOWTIME_FREE_KEY, today).catch(() => {});
@@ -1406,7 +1410,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       addReadingRecording,
       removeReadingRecording,
     }),
-    [levels, totalXp, coins, coinsUnlimited, showTimeLastFree, isLoaded, currentRank, showTimeRecordings, metricScores, metricSeries, portalCompleted, readingRecordings, activityLog]
+    [levels, totalXp, coins, coinsUnlimited, showTimeUnlimited, showTimeLastFree, isLoaded, currentRank, showTimeRecordings, metricScores, metricSeries, portalCompleted, readingRecordings, activityLog]
   );
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
