@@ -1,6 +1,7 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
-import Svg, { Circle } from "react-native-svg";
+import Svg, { Circle, Defs, LinearGradient, Path, Stop } from "react-native-svg";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Theme } from "@/context/ThemeContext";
 import { pickLang, type Lang } from "@/context/LangContext";
 import { rs } from "@/lib/responsive";
@@ -65,6 +66,25 @@ export function computeStreak(activity: ActivityEntry[], now = new Date()) {
     cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() - 1);
   }
 
+  // Longest run of consecutive full days in the log (the log keeps ~60 days;
+  // the all-time record is kept separately, see RECORD_KEY).
+  let best = 0;
+  let run = 0;
+  const days = [...new Set([...counts.keys()])]
+    .map((k) => {
+      const [y, m, d] = k.split("-").map(Number);
+      return new Date(y, m, d);
+    })
+    .filter(full)
+    .sort((a, b) => a.getTime() - b.getTime());
+  let prev: Date | null = null;
+  for (const d of days) {
+    const next = prev ? new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + 1) : null;
+    run = next && dayKey(next) === dayKey(d) ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = d;
+  }
+
   // Current week, Monday first.
   const mondayOffset = (today.getDay() + 6) % 7;
   const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - mondayOffset);
@@ -78,7 +98,42 @@ export function computeStreak(activity: ActivityEntry[], now = new Date()) {
       isFuture: i > mondayOffset,
     };
   });
-  return { streak, week };
+  return { streak, week, best };
+}
+
+/** All-time best streak (days), never lowered. */
+const RECORD_KEY = "@kingspeech_streak_record_v1";
+
+function daysWord(n: number, lang: Lang) {
+  if (lang === "en") return n === 1 ? "day" : "days";
+  if (lang === "kk") return "күн";
+  const m10 = n % 10;
+  const m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return "день";
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return "дня";
+  return "дней";
+}
+
+/** Flat flame logo: orange → yellow body with a light inner tongue; grey when the streak is 0. */
+function Flame({ size, lit }: { size: number; lit: boolean }) {
+  return (
+    <Svg width={size} height={size * 1.2} viewBox="0 0 20 24">
+      <Defs>
+        <LinearGradient id="skFlame" x1="0" y1="1" x2="0" y2="0">
+          <Stop offset="0" stopColor={lit ? "#FF5C1F" : "#8E8C88"} />
+          <Stop offset="1" stopColor={lit ? "#FFC21F" : "#B5B3AE"} />
+        </LinearGradient>
+      </Defs>
+      <Path
+        d="M10 0.8C11 4.6 15.8 7.2 17.6 11.6C19.6 16.6 16.2 23.2 10 23.2C3.8 23.2 0.4 17.6 2.4 12.6C3.3 10.3 5 9.4 5.6 7.2C7 8.8 7.4 10.2 7.4 11.6C9.4 9.4 9.8 5.2 10 0.8Z"
+        fill="url(#skFlame)"
+      />
+      <Path
+        d="M10.2 12.2C11.4 14.4 14 15.6 14 18.4C14 20.8 12.2 22.4 10 22.4C7.8 22.4 6 20.8 6 18.6C6 16.6 7.6 15.8 8.4 14.2C9 15 9.6 15.4 10 15.6C10.4 14.6 10.4 13.4 10.2 12.2Z"
+        fill={lit ? "#FFE89A" : "#D6D4CF"}
+      />
+    </Svg>
+  );
 }
 
 
@@ -143,7 +198,20 @@ export default function StreakCard({
   activity: ActivityEntry[];
   lang: Lang;
 }) {
-  const { week } = useMemo(() => computeStreak(activity), [activity]);
+  const { week, streak, best } = useMemo(() => computeStreak(activity), [activity]);
+  const [stored, setStored] = useState(0);
+  useEffect(() => {
+    AsyncStorage.getItem(RECORD_KEY)
+      .then((v) => setStored(Math.max(0, parseInt(v ?? "0", 10) || 0)))
+      .catch(() => {});
+  }, []);
+  const record = Math.max(stored, best, streak);
+  useEffect(() => {
+    if (record > stored) {
+      setStored(record);
+      AsyncStorage.setItem(RECORD_KEY, String(record)).catch(() => {});
+    }
+  }, [record, stored]);
   const isDark = theme.mode === "dark";
   const labels = pickLang(lang, { ru: DAY_LABELS_RU, en: DAY_LABELS_EN, kk: DAY_LABELS_KK });
   const trackColor = isDark ? "rgba(240,238,233,0.10)" : "rgba(38,38,40,0.10)";
@@ -183,13 +251,48 @@ export default function StreakCard({
           );
         })}
       </View>
+
+      {/* footer band: current streak | all-time record */}
+      <View style={[styles.band, { backgroundColor: isDark ? "rgba(240,238,233,0.04)" : "rgba(38,38,40,0.035)", borderTopColor: stroke }]}>
+        <View style={styles.bandItem}>
+          <Flame size={rs(15)} lit={streak > 0} />
+          <Text style={[styles.bandText, { color: theme.text }]} numberOfLines={1}>
+            <Text style={styles.bandNum}>{streak}</Text>{" "}
+            {pickLang(lang, {
+              ru: `${daysWord(streak, lang)} в ударе`,
+              en: `${daysWord(streak, lang)} on fire`,
+              kk: "күн қатарынан",
+            })}
+          </Text>
+        </View>
+        <View style={[styles.bandDivider, { backgroundColor: isDark ? "rgba(240,238,233,0.16)" : "rgba(38,38,40,0.16)" }]} />
+        <Text style={[styles.bandText, { color: theme.textMuted }]} numberOfLines={1}>
+          {pickLang(lang, { ru: "Рекорд", en: "Best", kk: "Рекорд" })}{" "}
+          <Text style={[styles.bandNum, { color: theme.text }]}>{record}</Text> {daysWord(record, lang)}
+        </Text>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  band: {
+    marginTop: 14,
+    marginHorizontal: -14,
+    paddingVertical: 11,
+    borderTopWidth: 2,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+  },
+  bandItem: { flexDirection: "row", alignItems: "center", gap: 6 },
+  bandText: { fontSize: 13, fontFamily: "Geologica_600SemiBold" },
+  bandNum: { fontFamily: "Geologica_900Black" },
+  bandDivider: { width: 1.5, height: 16, borderRadius: 1 },
   card: {
-    paddingBottom: 14,
+    overflow: "hidden",
+    paddingBottom: 0,
     borderRadius: 22,
     borderWidth: 2,
     paddingTop: 14,
