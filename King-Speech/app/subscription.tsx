@@ -299,7 +299,6 @@ const STR = {
 };
 
 export default function SubscriptionScreen() {
-  useScreenMusic("premium");
   // The paywall always sits on the dark animated aurora, whatever the app theme.
   const theme = DARK;
   const { lang } = useLang();
@@ -321,6 +320,8 @@ export default function SubscriptionScreen() {
   const [busy, setBusy] = useState(false);
   // the ceremony after a successful purchase
   const [crowned, setCrowned] = useState<Exclude<Plan, "free"> | null>(null);
+  // the premium melody is the soundtrack of the purchase ceremony, not of the paywall
+  useScreenMusic("premium", !!crowned);
   // Royal opens with Oscar's video and the bright «Поздравляю!» screen first
   const [royalIntro, setRoyalIntro] = useState(false);
   const celebrate = (tier: Exclude<Plan, "free">) => {

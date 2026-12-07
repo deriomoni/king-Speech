@@ -1,8 +1,9 @@
 // «Переход на Королевский» — the first part of the Royal purchase ceremony.
 //
 //   video   Oscar raises his hands, an energy ball grows over him, explodes
-//           (≈ 4 s) and the screen fills with rays (assets/video/royal-coronation.mp4)
-//   flash   at the end of the video everything burns out to white
+//           (≈ 4 s) (assets/video/royal-coronation.mp4, played silent — the
+//           paywall's premium melody is the soundtrack)
+//   flash   the explosion burns everything out to white
 //   light   a very bright screen: «Поздравляю! Вы переходите на Королевский уровень»
 //   →       «Продолжить» hands over to <Coronation> (what the plan opened)
 import React, { useEffect, useRef, useState } from "react";
@@ -25,14 +26,14 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import * as Haptics from "@/lib/haptics";
-import { isSfxMuted, playSfx } from "@/lib/sfx";
+import { playSfx } from "@/lib/sfx";
 import { rs } from "@/lib/responsive";
 import { pickLang, type Lang } from "@/context/LangContext";
 import { CROWN_ICON_SVG } from "@/assets/figma/new/svgs";
 
 const VIDEO = require("@/assets/video/royal-coronation.mp4");
-/** The rays fade out near the end — the white flash starts here (seconds). */
-const FLASH_AT = 6.0;
+/** The ball explodes at 4.0 s — the white flash starts with it (seconds). */
+const FLASH_AT = 3.9;
 /** If the video can't start or report time (web autoplay rules, slow device). */
 const FALLBACK_MS = 9000;
 
@@ -69,7 +70,7 @@ export default function RoyalIntro({ lang, onDone }: { lang: Lang; onDone: () =>
   const player = useVideoPlayer(VIDEO, (p) => {
     try {
       p.loop = false;
-      p.muted = isSfxMuted();
+      p.muted = true;
       p.timeUpdateEventInterval = 0.1;
       p.play();
     } catch {}
@@ -102,13 +103,10 @@ export default function RoyalIntro({ lang, onDone }: { lang: Lang; onDone: () =>
       }),
       player.addListener("playToEnd", goLight),
     ];
-    // Browsers may refuse autoplay with sound: retry muted.
+    // a browser may hold back autoplay until the next tick
     const retry = setTimeout(() => {
       try {
-        if (!player.playing && !flashed.current) {
-          player.muted = true;
-          player.play();
-        }
+        if (!player.playing && !flashed.current) player.play();
       } catch {}
     }, 700);
     const fallback = setTimeout(goLight, FALLBACK_MS);
