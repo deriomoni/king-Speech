@@ -34,8 +34,8 @@ const AGES: { id: string; label: L }[] = [
 
 // How to address the player — Russian texts follow it (lib/gender).
 const GENDERS: { id: Gender; label: L }[] = [
-  { id: "female", label: { ru: "Женский", en: "Female", kk: "Әйел" } },
-  { id: "male", label: { ru: "Мужской", en: "Male", kk: "Ер" } },
+  { id: "female", label: { ru: "Женский / она", en: "Female / she", kk: "Әйел" } },
+  { id: "male", label: { ru: "Мужской / он", en: "Male / he", kk: "Ер" } },
   { id: "unspecified", label: { ru: "Не указывать", en: "Prefer not to say", kk: "Көрсетпеймін" } },
 ];
 
@@ -195,13 +195,6 @@ export default function ProfileSetupScreen() {
       {phase === "gender" ? (
         <Animated.View key="gender" entering={FadeIn.duration(800)} exiting={FadeOutUp.duration(400)} style={s.block}>
           <Text style={s.title}>{tr({ ru: "Как к тебе обращаться?", en: "How should we address you?", kk: "Саған қалай жүгінейік?" })}</Text>
-          <Text style={s.note}>
-            {tr({
-              ru: "Чтобы Оскар и тексты говорили с тобой правильно.",
-              en: "So Oscar and the texts speak to you the right way.",
-              kk: "Оскар мен мәтіндер саған дұрыс жүгінуі үшін.",
-            })}
-          </Text>
           <View style={s.chips}>
             {GENDERS.map((g, i) => {
               const on = gender === g.id;

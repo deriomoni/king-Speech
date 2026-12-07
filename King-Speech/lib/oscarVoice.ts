@@ -185,25 +185,36 @@ export function useOscarVoice(line: OscarLine | null, enabled = true, delayMs = 
     let handle: Handle | null = null;
     let clock: ReturnType<typeof setInterval> | null = null;
     let gone = false;
+    // Once a line is over it stays over: iOS sends one more status after the
+    // end (position = duration), which used to undo DONE and freeze the scene.
+    let over = false;
+    const report = (ms: number) => {
+      if (gone || over) return;
+      if (ms >= DONE) over = true;
+      setPos(ms);
+    };
     // no sound: the same timeline on a plain clock
     const runClock = () => {
       const t0 = Date.now();
       setPos(0);
       clock = setInterval(() => {
         const ms = Date.now() - t0;
-        setPos(ms >= length ? DONE : ms);
+        report(ms >= length ? DONE : ms);
         if (ms >= length && clock) clearInterval(clock);
       }, 120);
     };
+    // Safety net: if the player never reports the end (a stalled or interrupted
+    // sound), the line still finishes on time and the scene moves on.
+    const guard = setTimeout(() => {
+      report(DONE);
+    }, delayMs + length + 1500);
     const id = setTimeout(() => {
       if (!src || isSfxMuted()) {
         runClock();
         return;
       }
       setPos(0);
-      play(src, (ms) => {
-        if (!gone) setPos(ms);
-      }).then((h) => {
+      play(src, report).then((h) => {
         if (gone) h?.stop();
         else if (h) handle = take(h);
         else runClock();
@@ -212,6 +223,7 @@ export function useOscarVoice(line: OscarLine | null, enabled = true, delayMs = 
     return () => {
       gone = true;
       clearTimeout(id);
+      clearTimeout(guard);
       if (clock) clearInterval(clock);
       handle?.stop();
     };

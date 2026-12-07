@@ -37,8 +37,8 @@ export default function AccountScreen() {
   const { user, signOut, saveProfile, setPhotoURL, deleteAccount, setGender } = useAuth();
   const [showGender, setShowGender] = useState(false);
   const GENDER_OPTS = [
-    { id: "female" as const, label: pickLang(lang, { ru: "Женский", en: "Female", kk: "Әйел" }) },
-    { id: "male" as const, label: pickLang(lang, { ru: "Мужской", en: "Male", kk: "Ер" }) },
+    { id: "female" as const, label: pickLang(lang, { ru: "Женский / она", en: "Female / she", kk: "Әйел" }) },
+    { id: "male" as const, label: pickLang(lang, { ru: "Мужской / он", en: "Male / he", kk: "Ер" }) },
     { id: "unspecified" as const, label: pickLang(lang, { ru: "Не указывать", en: "Prefer not to say", kk: "Көрсетпеймін" }) },
   ];
   const genderNow = GENDER_OPTS.find((g) => g.id === (user?.gender ?? "unspecified")) ?? GENDER_OPTS[2];
