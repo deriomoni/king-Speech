@@ -1,14 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, Pressable } from "react-native";
-import Animated, { FadeIn, FadeInDown, ZoomIn } from "react-native-reanimated";
+import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "@/lib/haptics";
 import NextChevron from "@/components/NextChevron";
 import { useTheme } from "@/context/ThemeContext";
 import { useLang, pickLang } from "@/context/LangContext";
 import { warmupFonts } from "@/components/warmup/warmupTheme";
-import { BEAT_MS, startBeat, type BeatHandle } from "@/lib/beat";
-import { syllableLabel, type SyllableTask } from "@/constants/voiceDrills";
+import { startBeat, type BeatHandle } from "@/lib/beat";
+import SyllableBeatGrid from "@/components/warmup/SyllableBeatGrid";
+import type { SyllableTask } from "@/constants/voiceDrills";
 import { rs } from "@/lib/responsive";
 
 /**
@@ -28,14 +29,12 @@ export default function SyllableDrillView({ task, topPad, onComplete, onBack }: 
   const { lang } = useLang();
   const [running, setRunning] = useState(false);
   const [setIdx, setSetIdx] = useState(0);
-  const [item, setItem] = useState(0); // flat index within the set
   const [left, setLeft] = useState(task.seconds);
   const beatRef = useRef<BeatHandle | null>(null);
   const doneRef = useRef(onComplete);
   doneRef.current = onComplete;
 
   const set = task.sets[setIdx];
-  const flat = set.rows.flat();
 
   const finish = () => {
     beatRef.current?.stop();
@@ -54,20 +53,6 @@ export default function SyllableDrillView({ task, topPad, onComplete, onBack }: 
 
   useEffect(() => () => beatRef.current?.stop(), []);
 
-  // Item clock — one item per `beatsPerItem` beats.
-  useEffect(() => {
-    if (!running) return;
-    const id = setTimeout(() => {
-      if (item < flat.length - 1) setItem(item + 1);
-      else {
-        setItem(0);
-        setSetIdx((setIdx + 1) % task.sets.length);
-      }
-      Haptics.selectionAsync().catch(() => {});
-    }, BEAT_MS * set.beatsPerItem);
-    return () => clearTimeout(id);
-  }, [running, item, setIdx, flat.length, set.beatsPerItem, task.sets.length]);
-
   // Countdown of the whole task.
   useEffect(() => {
     if (!running) return;
@@ -82,7 +67,6 @@ export default function SyllableDrillView({ task, topPad, onComplete, onBack }: 
 
   const mm = Math.floor(left / 60);
   const ss = String(left % 60).padStart(2, "0");
-  let k = -1;
 
   return (
     <View style={[st.root, { backgroundColor: theme.bg, paddingTop: topPad + rs(8) }]}>
@@ -103,26 +87,7 @@ export default function SyllableDrillView({ task, topPad, onComplete, onBack }: 
           <Text style={[st.hint, { color: theme.textSecondary }]}>{pickLang(lang, set.hint)}</Text>
         </Animated.View>
 
-        <View style={st.grid}>
-          {set.rows.map((row, r) => (
-            <View key={r} style={st.row}>
-              {row.map((syl) => {
-                k += 1;
-                const lit = running && k === item;
-                const past = running && k < item;
-                return lit ? (
-                  <Animated.View key={k} entering={ZoomIn.duration(160)} style={[st.chip, { backgroundColor: theme.accent }]}>
-                    <Text style={[st.syl, { color: theme.accentText }]}>{syllableLabel(syl, lang)}</Text>
-                  </Animated.View>
-                ) : (
-                  <View key={k} style={st.chip}>
-                    <Text style={[st.syl, { color: past ? theme.text + "55" : theme.text }]}>{syllableLabel(syl, lang)}</Text>
-                  </View>
-                );
-              })}
-            </View>
-          ))}
-        </View>
+        <SyllableBeatGrid sets={task.sets} running={running} lang={lang} onSetChange={setSetIdx} />
       </View>
 
       <View style={st.footer}>
@@ -155,10 +120,6 @@ const st = StyleSheet.create({
   kicker: { fontFamily: warmupFonts.title, fontSize: 12.5, letterSpacing: 1 },
   title: { fontFamily: warmupFonts.title, fontSize: 28, lineHeight: 34, marginTop: 4, textAlign: "center" },
   hint: { fontFamily: warmupFonts.body, fontSize: 15, lineHeight: 21, marginTop: 8, textAlign: "center", maxWidth: 320 },
-  grid: { gap: 12, alignItems: "center" },
-  row: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 4 },
-  chip: { paddingHorizontal: 9, paddingVertical: 7, borderRadius: 14 },
-  syl: { fontFamily: warmupFonts.title, fontSize: 20 },
   footer: { paddingBottom: 24, alignItems: "center", gap: 6 },
   cta: { flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 34, height: 56, borderRadius: 32, borderWidth: 2 },
   ctaText: { fontSize: 17, fontFamily: warmupFonts.title },

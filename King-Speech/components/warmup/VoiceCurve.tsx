@@ -118,7 +118,7 @@ export default function VoiceCurve({ shape, letters, passKey, passMs, color, dim
           </SvgText>
         );
       })}
-      <AnimatedCircle r={11} fill={color} stroke="#FFFFFF" strokeWidth={3} animatedProps={ballProps} />
+      <AnimatedCircle r={11} fill={color} animatedProps={ballProps} />
     </Svg>
   );
 }

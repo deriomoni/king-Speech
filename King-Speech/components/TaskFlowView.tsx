@@ -36,7 +36,7 @@ import OscarDeepReport from "@/components/oscar/OscarDeepReport";
 import { useRoyalAccess } from "@/lib/subscription";
 import type { OscarClip } from "@/services/oscarDeep";
 import { rs } from "@/lib/responsive";
-import { InterviewHint, ChallengeWords, ChallengeResultRow } from "@/components/interview/InterviewExtras";
+import { InterviewHint, ChallengeWords, ChallengeResultRow, HINT_LAYOUT } from "@/components/interview/InterviewExtras";
 import {
   ABOUT_YOURSELF_RE,
   INTERVIEW_CHALLENGE_WORDS,
@@ -675,9 +675,18 @@ export default function TaskFlowView({
               : SlideInRight.duration(360)
           }
           exiting={deferred ? FadeOut.duration(CARD_OUT_MS) : SlideOutLeft.duration(240)}
-          style={st.cardWrap}
+          style={isInterview ? st.cardWrapScroll : st.cardWrap}
         >
-          <View
+          {/* Interview: an opened hint can outgrow the stage — scroll inside it
+              instead of spilling under the title or the «Другой вопрос» pill. */}
+          <ScrollView
+            scrollEnabled={isInterview}
+            showsVerticalScrollIndicator={false}
+            style={isInterview ? undefined : st.passThrough}
+            contentContainerStyle={isInterview ? st.cardScrollContent : st.passThroughContent}
+          >
+          <Animated.View
+            layout={isInterview ? HINT_LAYOUT : undefined}
             style={[
               st.card,
               deferred
@@ -698,12 +707,13 @@ export default function TaskFlowView({
             >
               {(questionOverrides[index] ?? task.content) || task.title}
             </Animated.Text>
-          </View>
+          </Animated.View>
           {index === challengeIndex && challengeWords.length ? <ChallengeWords words={challengeWords} lang={lang} /> : null}
           {(() => {
             const h = hintFor(index);
             return h ? <InterviewHint key={`hint-${index}-${h.id}`} tip={h} lang={lang} /> : null;
           })()}
+          </ScrollView>
         </Animated.View>
         )}
       </View>
@@ -1231,6 +1241,10 @@ const st = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 22,
   },
+  cardWrapScroll: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
+  cardScrollContent: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 22, paddingVertical: 12 },
+  passThrough: { flex: 1 },
+  passThroughContent: { flexGrow: 1, justifyContent: "center" },
   card: {
     borderRadius: 22,
     borderWidth: 2,

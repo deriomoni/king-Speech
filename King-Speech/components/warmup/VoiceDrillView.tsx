@@ -70,7 +70,6 @@ export default function VoiceDrillView({ drills, topPad, onComplete, onBack }: P
   const inPass = !!c && cycle >= c.fromCycle && cycle < c.fromCycle + c.passes * 2;
   const passKey = c && inPass ? Math.floor((cycle - c.fromCycle) / 2) + 1 : 0;
 
-  const totalSec = Math.round((drill.cycles.length * CYCLE_MS) / 1000);
   const curveW = Math.min(winW - rs(48), rs(360));
 
   return (
@@ -91,9 +90,6 @@ export default function VoiceDrillView({ drills, topPad, onComplete, onBack }: P
 
       <View style={st.center}>
         <Animated.View key={drill.key} entering={FadeIn.duration(320)} style={st.titleBox}>
-          <Text style={[st.kicker, { color: theme.accentInk }]}>
-            {pickLang(lang, { ru: "ГОЛОС", en: "VOICE", kk: "ДАУЫС" })} · {totalSec} {pickLang(lang, { ru: "сек", en: "sec", kk: "сек" })}
-          </Text>
           <Text style={[st.title, { color: theme.text }]}>{pickLang(lang, drill.title)}</Text>
         </Animated.View>
 

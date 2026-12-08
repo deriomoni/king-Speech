@@ -1,6 +1,9 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, Pressable } from "react-native";
-import Animated, { FadeIn, FadeInDown, LinearTransition } from "react-native-reanimated";
+import Animated, { Easing, FadeIn, LinearTransition } from "react-native-reanimated";
+
+/** Shared by the hint and the question card so both glide together. */
+export const HINT_LAYOUT = LinearTransition.duration(460).easing(Easing.out(Easing.cubic));
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/context/ThemeContext";
 import { pickLang, type Lang } from "@/context/LangContext";
@@ -15,7 +18,7 @@ export function InterviewHint({ tip, lang }: { tip: SpeechTip; lang: Lang }) {
   const { theme } = useTheme();
   const [open, setOpen] = useState(false);
   return (
-    <Animated.View layout={LinearTransition.duration(220)} entering={FadeIn.delay(900).duration(500)} style={st.hintWrap}>
+    <Animated.View layout={HINT_LAYOUT} entering={FadeIn.delay(900).duration(500)} style={st.hintWrap}>
       <Pressable
         onPress={() => setOpen((v) => !v)}
         hitSlop={8}
@@ -23,16 +26,16 @@ export function InterviewHint({ tip, lang }: { tip: SpeechTip; lang: Lang }) {
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
       >
-        <Ionicons name="bulb" size={rs(14)} color={theme.accentInk} />
         <Text style={[st.hintTitle, { color: theme.accentInk }]} numberOfLines={1}>
-          {pickLang(lang, { ru: "Подсказка", en: "Hint", kk: "Кеңес" })} · {pickLang(lang, tip.title)}
+          {pickLang(lang, { ru: "Подсказка", en: "Hint", kk: "Кеңес" })}
         </Text>
         <Ionicons name={open ? "chevron-up" : "chevron-down"} size={rs(14)} color={theme.textMuted} />
       </Pressable>
       {open ? (
-        <Animated.Text entering={FadeInDown.duration(240)} style={[st.hintBody, { color: theme.textSecondary }]}>
-          {pickLang(lang, tip.body)}
-        </Animated.Text>
+        <Animated.View entering={FadeIn.delay(180).duration(420)}>
+          <Text style={[st.hintSub, { color: theme.text }]}>{pickLang(lang, tip.title)}</Text>
+          <Text style={[st.hintBody, { color: theme.textSecondary }]}>{pickLang(lang, tip.body)}</Text>
+        </Animated.View>
       ) : null}
     </Animated.View>
   );
@@ -96,6 +99,7 @@ const st = StyleSheet.create({
   hintWrap: { marginTop: 14, alignSelf: "stretch", paddingHorizontal: 4 },
   hintHead: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "center", maxWidth: "100%" },
   hintTitle: { fontFamily: "Geologica_600SemiBold", fontSize: 14, flexShrink: 1 },
+  hintSub: { fontFamily: "Geologica_700Bold", fontSize: 15, marginTop: 12, textAlign: "center" },
   hintBody: { fontFamily: "Geologica_400Regular", fontSize: 14.5, lineHeight: 21, marginTop: 10 },
   chWrap: { marginTop: 16, alignSelf: "stretch", alignItems: "center", gap: 10 },
   chLabel: { fontFamily: "Geologica_600SemiBold", fontSize: 12.5, letterSpacing: 0.2, textAlign: "center" },

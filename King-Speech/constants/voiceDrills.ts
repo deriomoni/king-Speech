@@ -146,6 +146,13 @@ export function syllableLabel(s: string, lang: "ru" | "en" | "kk"): string {
   return lang === "en" ? s.replace(/[А-Яа-я]/g, (c) => LATIN[c] ?? c) : s;
 }
 
+export const SYLLABLE_SETS: Record<string, SyllableSet> = {
+  kashaA: KASHA_A,
+  kashaB: KASHA_B,
+  zonesA: ZONES_A,
+  zonesB: ZONES_B,
+};
+
 /** A syllable task: the sets played back to back, looped until `seconds` pass. */
 export interface SyllableTask {
   sets: SyllableSet[];
@@ -157,6 +164,6 @@ export interface SyllableTask {
  * ТПКА + ПРА—ТРА—КРА, 3 minutes) on all the others — «почти через каждый модуль».
  */
 export function syllableTaskForModule(moduleId: number): SyllableTask {
-  if ((Math.max(1, moduleId) - 1) % 3 === 0) return { sets: [KASHA_A, KASHA_B], seconds: 50 };
+  if ((Math.max(1, moduleId) - 1) % 3 === 0) return { sets: [KASHA_B, KASHA_A], seconds: 50 }; // easy → hard
   return { sets: [ZONES_A, ZONES_B], seconds: 180 };
 }

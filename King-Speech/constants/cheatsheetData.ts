@@ -79,6 +79,17 @@ export interface ArticulationStep {
   secs: number;
 }
 
+/** Syllables lit on a background beat (warm-up «Убираем кашу во рту»). */
+export interface SyllablesStep {
+  kind: "syllables";
+  id: string;
+  block: BlockKind;
+  title: Loc;
+  intro: Loc;
+  /** Keys of SYLLABLE_SETS (constants/voiceDrills), easy → hard. */
+  sets: string[];
+}
+
 /** Vocal chant / распевка — syllables highlighted in rhythm. */
 export interface ChantStep {
   kind: "chant";
@@ -134,6 +145,7 @@ export interface MannersStep {
 }
 
 export type CheatStep =
+  | SyllablesStep
   | MannersStep
   | BreathingStep
   | ActionStep
@@ -340,6 +352,19 @@ const chantBro: ChantStep = {
   intro: { ru: "Чётко смыкай губы на каждом слоге. Веди голос за подсветкой.", en: "Close your lips crisply on each syllable. Follow the highlight.", kk: "Әр буында еріндеріңізді анық жұмып айтыңыз. Дауысыңызды белгіленген буынмен жүргізіңіз." },
   syllables: ["БА", "БО", "БУ", "БЭ", "БЫ"],
   tempoMs: 600,
+};
+
+const kasha: SyllablesStep = {
+  kind: "syllables",
+  id: "kasha",
+  block: "voice",
+  title: { ru: "Убираем кашу во рту", en: "Clearing the mush", kk: "Ауыздағы ботқаны кетіреміз" },
+  intro: {
+    ru: "Повторяй за подсветкой под бит: от простых слогов к сложным. Активно раскрывай рот.",
+    en: "Repeat after the highlight on the beat, from simple syllables to hard ones. Open your mouth wide.",
+    kk: "Ырғақпен белгіленген буынды қайталаңыз: жеңілден қиынға. Ауызды белсенді ашыңыз.",
+  },
+  sets: ["kashaB", "kashaA"],
 };
 
 // Tongue twisters, grouped conceptually by target sound, with difficulty 1..4.
@@ -672,6 +697,7 @@ export const ROUTES: CheatRoute[] = [
       physiologicalSigh, tipExcitement,
       articulation,
       chant, tipSmile,
+      kasha,
       lipTrill,
       twSasha,
       fixWarm,
@@ -697,6 +723,7 @@ export const ROUTES: CheatRoute[] = [
       tipTempo,
       resonators,
       articulationTongue, tipSmile,
+      kasha,
       twSasha,
       twGreki,
       twTrava,
@@ -731,6 +758,7 @@ export const ROUTES: CheatRoute[] = [
       sirena, tipSmile,
       articulationTongue,
       chantBro,
+      kasha,
       fixWarm,
       twSasha,
       twOsip,
@@ -762,7 +790,7 @@ export interface RefSection {
 export const REFERENCE: RefSection[] = [
   { block: "nerves", steps: [physiologicalSigh, firstLine, shaking] },
   { block: "breath", steps: [diaphragmatic] },
-  { block: "voice", steps: [articulation, articulationTongue, chant, chantBro, resonators, lipTrill, sirena] },
+  { block: "voice", steps: [articulation, articulationTongue, kasha, chant, chantBro, resonators, lipTrill, sirena] },
   { block: "twister", steps: [twSasha, twGreki, twOsip, twTrava, twByk, twKlara, twKopyt, twCherti, twKolpak] },
   { block: "fix", steps: [fixDry, fixWarm] },
   { block: "tip", steps: [tipExcitement, tipTempo, tipPauses, tipEyes, tipPosture] },

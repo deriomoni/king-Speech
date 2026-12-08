@@ -42,6 +42,7 @@ import {
   type CheatStep,
   type ActionStep,
   type ArticulationStep,
+  type SyllablesStep,
   type TwisterStep,
   type TipStep,
   type FinalStep,
@@ -51,6 +52,9 @@ import TipMascot from "@/components/cheatsheet/TipMascot";
 import { markTipSeen, resolveTipSlots } from "@/lib/tipRotation";
 import IllustratedDrill, { getIllustrated } from "@/components/warmup/IllustratedDrill";
 import ChantView from "@/components/cheatsheet/ChantView";
+import SyllableBeatGrid from "@/components/warmup/SyllableBeatGrid";
+import { SYLLABLE_SETS } from "@/constants/voiceDrills";
+import { startBeat, type BeatHandle } from "@/lib/beat";
 
 type AppColors = import("@/constants/colors").AppColors;
 
@@ -85,6 +89,29 @@ function FadingIntro({ text, color, afterMs = 5000 }: { text: string; color: str
 // Opens with a 3-second preview of the step name («Разомни рот»), then the
 // drill itself: its name takes the header's place, the portrait plays below.
 const ART_PREVIEW_MS = 3000;
+
+/** «Убираем кашу во рту»: syllables lit on the background beat, easy → hard. */
+function SyllablesView({ step, lang }: { step: SyllablesStep; lang: Lang }) {
+  const sets = step.sets.map((k) => SYLLABLE_SETS[k]).filter(Boolean);
+  useEffect(() => {
+    let h: BeatHandle | null = null;
+    let gone = false;
+    startBeat().then((b) => {
+      if (gone) b?.stop();
+      else h = b;
+    });
+    return () => {
+      gone = true;
+      h?.stop();
+    };
+  }, []);
+  if (!sets.length) return null;
+  return (
+    <View style={{ flex: 1, justifyContent: "center", width: "100%" }}>
+      <SyllableBeatGrid sets={sets} running lang={lang} />
+    </View>
+  );
+}
 
 function ArticulationView({ step, lang, c, isDark }: { step: ArticulationStep; lang: Lang; c: AppColors; isDark: boolean }) {
   const [i, setI] = useState(0);
@@ -568,7 +595,7 @@ export default function CheatSheetRunner({
   }, [idx, onExit]);
 
   const showExerciseHeader =
-    step.kind === "breathing" || step.kind === "chant" || step.kind === "twister";
+    step.kind === "breathing" || step.kind === "chant" || step.kind === "twister" || step.kind === "syllables";
 
   return (
     <View style={[styles.root, { backgroundColor: c.background }]}>
@@ -615,6 +642,8 @@ export default function CheatSheetRunner({
         {step.kind === "chant" && (
           <ChantView syllables={step.syllables} tempoMs={step.tempoMs} />
         )}
+
+        {step.kind === "syllables" && <SyllablesView step={step} lang={lang} />}
 
         {step.kind === "articulation" && (
           <View style={{ flex: 1, width: "100%" }}>
