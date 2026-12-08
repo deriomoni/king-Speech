@@ -1,0 +1,105 @@
+import React, { useState } from "react";
+import { View, Text, StyleSheet, Pressable } from "react-native";
+import Animated, { FadeIn, FadeInDown, LinearTransition } from "react-native-reanimated";
+import { Ionicons } from "@expo/vector-icons";
+import { useTheme } from "@/context/ThemeContext";
+import { pickLang, type Lang } from "@/context/LangContext";
+import type { SpeechTip } from "@/constants/speechTips";
+import { rs } from "@/lib/responsive";
+
+/**
+ * Under an interview question: a hint on how to build the answer. Collapsed
+ * to its title so the question stays the hero; tap to read the full advice.
+ */
+export function InterviewHint({ tip, lang }: { tip: SpeechTip; lang: Lang }) {
+  const { theme } = useTheme();
+  const [open, setOpen] = useState(false);
+  return (
+    <Animated.View layout={LinearTransition.duration(220)} entering={FadeIn.delay(900).duration(500)} style={st.hintWrap}>
+      <Pressable
+        onPress={() => setOpen((v) => !v)}
+        hitSlop={8}
+        style={st.hintHead}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+      >
+        <Ionicons name="bulb" size={rs(14)} color={theme.accentInk} />
+        <Text style={[st.hintTitle, { color: theme.accentInk }]} numberOfLines={1}>
+          {pickLang(lang, { ru: "Подсказка", en: "Hint", kk: "Кеңес" })} · {pickLang(lang, tip.title)}
+        </Text>
+        <Ionicons name={open ? "chevron-up" : "chevron-down"} size={rs(14)} color={theme.textMuted} />
+      </Pressable>
+      {open ? (
+        <Animated.Text entering={FadeInDown.duration(240)} style={[st.hintBody, { color: theme.textSecondary }]}>
+          {pickLang(lang, tip.body)}
+        </Animated.Text>
+      ) : null}
+    </Animated.View>
+  );
+}
+
+/** «Особое задание»: the words the answer must tie together. */
+export function ChallengeWords({ words, lang }: { words: string[]; lang: Lang }) {
+  const { theme } = useTheme();
+  return (
+    <Animated.View entering={FadeIn.delay(700).duration(500)} style={st.chWrap}>
+      <Text style={[st.chLabel, { color: theme.textMuted }]}>
+        {pickLang(lang, {
+          ru: "Особое задание: свяжи в ответе все слова",
+          en: "Special task: use every word in your answer",
+          kk: "Ерекше тапсырма: жауапта барлық сөзді байланыстырыңыз",
+        })}
+      </Text>
+      <View style={st.chRow}>
+        {words.map((w) => (
+          <View key={w} style={[st.chip, { backgroundColor: theme.accent }]}>
+            <Text style={[st.chipText, { color: theme.accentText }]}>{w}</Text>
+          </View>
+        ))}
+      </View>
+    </Animated.View>
+  );
+}
+
+/** Breakdown line: which challenge words made it into the answer. */
+export function ChallengeResultRow({ words, used, lang }: { words: string[]; used: boolean[]; lang: Lang }) {
+  const { theme } = useTheme();
+  const n = used.filter(Boolean).length;
+  return (
+    <View style={{ gap: rs(8) }}>
+      <Text style={[st.chLabel, { color: theme.textMuted, textAlign: "left" }]}>
+        {pickLang(lang, {
+          ru: `ОСОБОЕ ЗАДАНИЕ · ${n}/${words.length}`,
+          en: `SPECIAL TASK · ${n}/${words.length}`,
+          kk: `ЕРЕКШЕ ТАПСЫРМА · ${n}/${words.length}`,
+        })}
+      </Text>
+      <View style={[st.chRow, { justifyContent: "flex-start" }]}>
+        {words.map((w, k) => (
+          <View
+            key={w}
+            style={[
+              st.chip,
+              used[k] ? { backgroundColor: theme.accent } : { backgroundColor: "transparent", borderWidth: 1, borderColor: theme.cardBorder },
+            ]}
+          >
+            {used[k] ? <Ionicons name="checkmark" size={rs(12)} color={theme.accentText} /> : null}
+            <Text style={[st.chipText, { color: used[k] ? theme.accentText : theme.textMuted }]}>{w}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const st = StyleSheet.create({
+  hintWrap: { marginTop: 14, alignSelf: "stretch", paddingHorizontal: 4 },
+  hintHead: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "center", maxWidth: "100%" },
+  hintTitle: { fontFamily: "Geologica_600SemiBold", fontSize: 14, flexShrink: 1 },
+  hintBody: { fontFamily: "Geologica_400Regular", fontSize: 14.5, lineHeight: 21, marginTop: 10 },
+  chWrap: { marginTop: 16, alignSelf: "stretch", alignItems: "center", gap: 10 },
+  chLabel: { fontFamily: "Geologica_600SemiBold", fontSize: 12.5, letterSpacing: 0.2, textAlign: "center" },
+  chRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16 },
+  chipText: { fontFamily: "Geologica_700Bold", fontSize: 14 },
+});

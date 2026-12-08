@@ -32,6 +32,19 @@ import { aggregateAnalyses } from "@/services/analyzeGenericTask";
 import RoundStar from "@/components/RoundStar";
 import OscarMascot from "@/components/OscarMascot";
 import { rs } from "@/lib/responsive";
+import { InterviewHint, ChallengeWords, ChallengeResultRow } from "@/components/interview/InterviewExtras";
+import {
+  ABOUT_YOURSELF_RE,
+  INTERVIEW_CHALLENGE_WORDS,
+  INTERVIEW_TIPS,
+  PUP_HINT,
+  pickRandom,
+  type SpeechTip,
+} from "@/constants/speechTips";
+import { loadSeen, markSeen, pickLeastSeen } from "@/lib/seenRotation";
+import { matchChallengeWords, CHALLENGE_SHARE, type ChallengeResult } from "@/services/challengeWords";
+import { getModuleFromLevelId } from "@/constants/contentLoader";
+import { getRankForSection } from "@/context/GameContext";
 
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -101,6 +114,7 @@ interface DevRow {
   literacy?: LiteracyResult; // interview only
   ai?: AnswerJudge; // interview only
   accuracy?: TextAccuracy; // tongue-twister only
+  challenge?: ChallengeResult; // interview «особое задание» question only
   own: number; // autonomous score (0..10)
   overall10: number; // final per-answer score
 }
@@ -230,6 +244,37 @@ export default function TaskFlowView({
   const questionAt = (i: number) =>
     questionOverrides[i] ?? (tasks[i]?.content || "");
   const [current, setCurrent] = useState<SpeechAnalysis | null>(null);
+
+  // Interview hints: one per question, rotating so the player meets new ones;
+  // «расскажи о себе» questions always get the ПУП formula instead.
+  const [hintTips, setHintTips] = useState<SpeechTip[]>([]);
+  useEffect(() => {
+    if (!isInterview) return;
+    let alive = true;
+    loadSeen("interview_tips").then(() => {
+      if (!alive) return;
+      const picked = pickLeastSeen("interview_tips", INTERVIEW_TIPS, tasks.length);
+      markSeen("interview_tips", picked.map((t) => t.id));
+      setHintTips(picked);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [isInterview, tasks.length]);
+  const hintFor = (i: number): SpeechTip | null => {
+    if (!isInterview) return null;
+    if (ABOUT_YOURSELF_RE.test(questionAt(i))) return PUP_HINT;
+    return hintTips[i] ?? null;
+  };
+
+  // «Особое задание» on the last interview question: tie 3 words (ranks 1–2)
+  // or 5 words (rank 3+) into the answer. Scored on how many were used.
+  const challengeIndex = isInterview ? tasks.length - 1 : -1;
+  const [challengeWords] = useState<string[]>(() => {
+    if (!isInterview) return [];
+    const rank = getRankForSection(getModuleFromLevelId(levelId)).index;
+    return pickRandom(INTERVIEW_CHALLENGE_WORDS[lang] ?? INTERVIEW_CHALLENGE_WORDS.ru, rank <= 2 ? 3 : 5);
+  });
   const [emptyTake, setEmptyTake] = useState(false);
   const [darken, setDarken] = useState(false);
 
@@ -469,8 +514,19 @@ export default function TaskFlowView({
         }
         const literacy = scoreLiteracy(transcript, durationSec);
         const own = autonomousOverall(analysis, literacy);
-        const ai = await judgeAnswer({ question, transcript, lang });
-        return { question, transcript, durationSec, analysis, literacy, ai, own, overall10: blendFinal(own, ai) };
+        const judgeQ =
+          i === challengeIndex && challengeWords.length
+            ? `${question} (${pickLang(lang, { ru: "особое задание: связать в ответе слова", en: "special task: weave these words into the answer", kk: "ерекше тапсырма: жауапта мына сөздерді байланыстыру" })}: ${challengeWords.join(", ")})`
+            : question;
+        const ai = await judgeAnswer({ question: judgeQ, transcript, lang });
+        const blended = blendFinal(own, ai);
+        if (i === challengeIndex && challengeWords.length) {
+          // Using every word earns the top mark for the special task.
+          const challenge = matchChallengeWords(challengeWords, transcript);
+          const overall10 = (1 - CHALLENGE_SHARE) * blended + CHALLENGE_SHARE * challenge.score10;
+          return { question, transcript, durationSec, analysis, literacy, ai, challenge, own, overall10 };
+        }
+        return { question, transcript, durationSec, analysis, literacy, ai, own, overall10: blended };
       }),
     );
     // Level score = 90% autonomous + 10% AI (per answer), then averaged.
@@ -614,6 +670,11 @@ export default function TaskFlowView({
               {(questionOverrides[index] ?? task.content) || task.title}
             </Animated.Text>
           </View>
+          {index === challengeIndex && challengeWords.length ? <ChallengeWords words={challengeWords} lang={lang} /> : null}
+          {(() => {
+            const h = hintFor(index);
+            return h ? <InterviewHint key={`hint-${index}-${h.id}`} tip={h} lang={lang} /> : null;
+          })()}
         </Animated.View>
         )}
       </View>
@@ -1139,6 +1200,7 @@ function DevReport({
                   </View>
                 </View>
                 <Text style={[st.devQ, { color: theme.text }]}>{r.question}</Text>
+                {r.challenge ? <ChallengeResultRow words={r.challenge.words} used={r.challenge.used} lang={lang} /> : null}
 
                 <PlaybackBar
                   wave={waves[i] ?? []}

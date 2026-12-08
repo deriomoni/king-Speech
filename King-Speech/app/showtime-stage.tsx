@@ -37,6 +37,7 @@ import { leaveTo } from "@/lib/nav";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useLang, Lang, pickLang } from "@/context/LangContext";
 import StageCountdown from "@/components/showtime/StageCountdown";
+import StageTips from "@/components/showtime/StageTips";
 import {
   getShowtimeModule,
   getModuleFromShowtimeId,
@@ -5030,6 +5031,8 @@ export default function ShowtimeStageScreen() {
   const AUTO_SPEEDS = [0.5, 0.75, 1, 1.5, 2];
   const [speedIdx, setSpeedIdx] = useState(1); // default 0.75× — between 0.5× and 1×
   const [countdownOn, setCountdownOn] = useState(false);
+  // Three speaking tips on a black screen between «Выйти на сцену» and the countdown.
+  const [tipsOn, setTipsOn] = useState(false);
   const autoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const introTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [noiseBubbles, setNoiseBubbles] = useState<NoiseBubble[]>([]);
@@ -5592,7 +5595,7 @@ export default function ShowtimeStageScreen() {
 
             <Animated.View entering={pvIn(4)}>
             <Pressable
-              onPress={() => { if (countdownOn) return; paidEntry ? showTimeEntry.begin(() => setCountdownOn(true)) : setCountdownOn(true); }}
+              onPress={() => { if (countdownOn || tipsOn) return; paidEntry ? showTimeEntry.begin(() => setTipsOn(true)) : setTipsOn(true); }}
               style={({ pressed }) => [s.pvCta, { backgroundColor: ui.accent, borderColor: ui.ctaStroke, opacity: pressed ? 0.88 : 1 }]}
             >
               <RecMark size={rs(16)} />
@@ -5607,6 +5610,10 @@ export default function ShowtimeStageScreen() {
             </Animated.View>
           </ScrollView>
         </Animated.View>
+      )}
+
+      {tipsOn && !started && (
+        <StageTips lang={lang} onDone={() => { setTipsOn(false); setCountdownOn(true); }} />
       )}
 
       {/* 5-second countdown with a fresh tip before walking out on stage. */}

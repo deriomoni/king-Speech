@@ -44,6 +44,7 @@ import { headphonesXml } from "@/assets/figma/showtime-stage/svgs";
 import RoundStar from "@/components/RoundStar";
 import { rs } from "@/lib/responsive";
 import { WavePill, WavePlayButton, WaveBars } from "@/components/VoiceWave";
+import { SHOWTIME_AFTER_TIP } from "@/constants/speechTips";
 
 let Audio: any = null;
 if (Platform.OS !== "web") {
@@ -732,6 +733,14 @@ export default function ShowtimePlaybackScreen() {
                   </View>
                 </>
               ) : null}
+            </Animated.View>
+          ) : null}
+
+          {/* "How, not only what" — a standing reminder after every performance. */}
+          {sum ? (
+            <Animated.View entering={FadeIn.delay(800).duration(400)} style={[pb.card, cardStyle, { marginTop: rs(16), gap: rs(12) }]}>
+              <Text style={[pb.label, { color: labelColor }]}>{pickLang(lang, SHOWTIME_AFTER_TIP.title).toUpperCase()}</Text>
+              <Text style={[pb.feedback, { color: theme.text }]}>{pickLang(lang, SHOWTIME_AFTER_TIP.body)}</Text>
             </Animated.View>
           ) : null}
 
