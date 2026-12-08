@@ -40,6 +40,9 @@ import { useLang, pickLang, type Lang } from "@/context/LangContext";
 import { useDevTools } from "@/context/DevToolsContext";
 import VoiceRecorder from "@/components/WaveformVoiceRecorder";
 import ReadingLevelView from "@/components/ReadingLevelView";
+import SlowReadingView from "@/components/reading/SlowReadingView";
+import BreathReadingView from "@/components/reading/BreathReadingView";
+import { getBreathText, isSlowReadingModule } from "@/constants/breathTexts";
 import ReadingResultsView from "@/components/ReadingResultsView";
 import { READING_BG_DARK } from "@/components/reading/readingTheme";
 import StageGlassDialog from "@/components/showtime/StageGlassDialog";
@@ -839,6 +842,17 @@ export default function LevelScreen() {
     setReadingSaving(false);
   };
 
+  // «Речевое дыхание» pre-step (some rank 4–5 modules) — shown once per visit.
+  const [breathDone, setBreathDone] = useState(false);
+  // «Медленное чтение» (even modules): no recording, no analysis — finishing
+  // the text completes the level.
+  const handleSlowReadingDone = () => {
+    const finalScore = 10;
+    completeAllTasksForLevel(levelId, finalScore);
+    setScores([finalScore, finalScore, finalScore]);
+    setTimeout(() => setShowLevelComplete(true), 250);
+  };
+
   const handleReadingFinish = () => {
     setShowReadingReview(false);
     setReadingAudioUri(null);
@@ -971,6 +985,62 @@ export default function LevelScreen() {
     // current line, the progress fill and the listen-back kicker.
     const readingBg = isDark ? READING_BG_DARK : colors.background;
     const readingModuleColor = getPathColors(level.module, isDark).brick;
+    const breathText = getBreathText(level.module, lang);
+    if (breathText && !breathDone) {
+      return (
+        <View style={[styles.container, { backgroundColor: readingBg }]}>
+          <BreathReadingView
+            text={breathText}
+            moduleColor={readingModuleColor}
+            bgColor={readingBg}
+            topPad={topPad}
+            bottomPad={bottomPad}
+            onComplete={() => setBreathDone(true)}
+          />
+        </View>
+      );
+    }
+    if (isSlowReadingModule(level.module)) {
+      return (
+        <View style={[styles.container, { backgroundColor: readingBg }]}>
+          <SlowReadingView
+            fullText={fullText}
+            moduleColor={readingModuleColor}
+            bgColor={readingBg}
+            topPad={topPad}
+            bottomPad={bottomPad}
+            workTitle={workTitle}
+            author={author}
+            onComplete={handleSlowReadingDone}
+          />
+          <Pressable
+            onPress={() => router.back()}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={pickLang(lang, { ru: "Выйти из чтения", en: "Leave the reading", kk: "Оқудан шығу" })}
+            style={({ pressed }) => [styles.closeBtnAbs, { top: topPad + rsz(8), opacity: pressed ? 0.6 : 1, backgroundColor: "transparent" }]}
+          >
+            <Ionicons name="close" size={rsz(24)} color={colors.text} />
+          </Pressable>
+          <LevelCompleteModal
+            visible={showLevelComplete && !clearedBefore.current && victoryEligible}
+            levelTitle={level.title}
+            xpEarned={levelCoins}
+            avgScore={avgScore}
+            bestScore={avgScore}
+            durationSec={levelDurationSec}
+            hasNext={hasNext}
+            onNext={handleLevelCompleteNext}
+            onMap={handleLevelCompleteMap}
+            onClose={handleLevelCompleteMap}
+            lang={lang}
+            colors={colors}
+            isDark={isDark}
+            t={t}
+          />
+        </View>
+      );
+    }
     return (
       <View style={[styles.container, { backgroundColor: readingBg }]}>
         <ReadingLevelView

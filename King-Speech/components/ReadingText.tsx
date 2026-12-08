@@ -110,6 +110,11 @@ interface Props {
   align?: "left" | "center";
   /** Optional face for the CURRENT line only (Figma: Literata SemiBold). */
   activeFontFamily?: string;
+  /** Word mode (slow reading): light ONE word instead of a line. Words before
+   *  it take `read`, the rest `unread`. `activeWordLit=false` = the pause after
+   *  the word (it is already "read", nothing is lit). */
+  activeWord?: number;
+  activeWordLit?: boolean;
 }
 
 function ReadingTextInner({
@@ -123,6 +128,8 @@ function ReadingTextInner({
   onTextLayout,
   align = "left",
   activeFontFamily,
+  activeWord,
+  activeWordLit = true,
 }: Props) {
   // Lines already read keep the `read` tone, the current one lights up, the
   // rest wait in `unread` (Figma 312:4346: 60% · module tint · 26%).
@@ -153,7 +160,17 @@ function ReadingTextInner({
         maxWidth,
       }}
     >
-      {tokens.map((tk, i) => (
+      {activeWord !== undefined
+        ? tokens.map((tk, i) => {
+            const lit = activeWordLit && tk.isWord && tk.wordIndex === activeWord;
+            const color = lit
+              ? colors.active
+              : tk.wordIndex < activeWord || (tk.wordIndex === activeWord && !activeWordLit)
+                ? colors.read
+                : colors.unread;
+            return <Span key={i} text={tk.text} color={color} fontFamily={lit ? activeFontFamily : undefined} />;
+          })
+        : tokens.map((tk, i) => (
         <Span
           key={i}
           text={tk.text}

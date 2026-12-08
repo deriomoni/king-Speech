@@ -3,6 +3,9 @@ import { View, StyleSheet, Text } from "react-native";
 import { router } from "expo-router";
 import BreathingExerciseView from "@/components/warmup/BreathingExerciseView";
 import MouthExerciseView from "@/components/warmup/MouthExerciseView";
+import VoiceDrillView from "@/components/warmup/VoiceDrillView";
+import SyllableDrillView from "@/components/warmup/SyllableDrillView";
+import { syllableTaskForModule, voiceDrillsForModule } from "@/constants/voiceDrills";
 import { getNormalizedWarmup } from "@/constants/contentLoader";
 import type { WarmupScoreResult } from "@/services/warmupScoring";
 import { warmupFonts, warmupTheme } from "@/components/warmup/warmupTheme";
@@ -17,11 +20,15 @@ export interface WarmupCompletePayload {
   pitchResult: WarmupScoreResult | null;
 }
 
-// Two tasks: (1) breathing warm-up, (2) mouth/articulation exercise.
+// Four tasks: (1) breathing warm-up, (2) mouth/articulation exercise,
+// (3) voice drills, (4) diction on the beat.
 // (The etiquette quiz lives in its own «Манеры» mode, not in the warm-up.) The old pitch game needed a native pitch-detection module
 // (unavailable in Expo Go and flaky in general), so it was replaced by the
 // breathing drill.
-type Step = "breathing" | "transition" | "mouth";
+// Dec 2026: + (3) «Голос» (мычок + a curve drill: зевок / сирена / вздох) and
+// (4) syllables on the beat (каша во рту / зоны артикуляции).
+type Step = "breathing" | "mouth" | "voice" | "syllables";
+const STEP_COUNT = 4;
 
 interface Props {
   moduleId: number;
@@ -49,6 +56,17 @@ export default function WarmupLevelView({
   const moduleColor = pal.brick;
 
   const [step, setStep] = useState<Step>("breathing");
+  // «Задание N из 5» card shown for 450 ms between tasks.
+  const [transitionTo, setTransitionTo] = useState<number | null>(null);
+  const goTo = useCallback((next: Step, n: number) => {
+    setTransitionTo(n);
+    setTimeout(() => {
+      setTransitionTo(null);
+      setStep(next);
+    }, 450);
+  }, []);
+  const voiceDrills = React.useMemo(() => voiceDrillsForModule(moduleId), [moduleId]);
+  const syllableTask = React.useMemo(() => syllableTaskForModule(moduleId), [moduleId]);
   const levelStartRef = useRef(Date.now());
   const scoresRef = useRef<number[]>([]);
 
@@ -71,20 +89,19 @@ export default function WarmupLevelView({
       finishAll();
       return;
     }
-    setStep("transition");
-    setTimeout(() => setStep("mouth"), 450);
-  }, [onTaskComplete, data, finishAll]);
+    goTo("mouth", 2);
+  }, [onTaskComplete, data, finishAll, goTo]);
 
   const handleMouthComplete = useCallback(() => {
     onTaskComplete(2, 10);
     scoresRef.current = [...scoresRef.current, 10];
-    finishAll();
-  }, [onTaskComplete, finishAll]);
+    goTo("voice", 3);
+  }, [onTaskComplete, goTo]);
 
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      {step === "breathing" && (
+      {transitionTo === null && step === "breathing" && (
         <BreathingExerciseView
           topPad={topPad}
           moduleColor={moduleColor}
@@ -93,13 +110,19 @@ export default function WarmupLevelView({
         />
       )}
 
-      {step === "transition" && (
+      {transitionTo !== null && (
         <View style={[styles.transition, { paddingTop: topPad, backgroundColor: colors.background }]}>
-          <Text style={[styles.transitionText, { color: theme.accentInk }]}>{pickLang(lang, { ru: "Задание 2 из 2", en: "Task 2 of 2", kk: "Тапсырма 2/2" })}</Text>
+          <Text style={[styles.transitionText, { color: theme.accentInk }]}>
+            {pickLang(lang, {
+              ru: `Задание ${transitionTo} из ${STEP_COUNT}`,
+              en: `Task ${transitionTo} of ${STEP_COUNT}`,
+              kk: `Тапсырма ${transitionTo}/${STEP_COUNT}`,
+            })}
+          </Text>
         </View>
       )}
 
-      {step === "mouth" && data && (
+      {transitionTo === null && step === "mouth" && data && (
         <MouthExerciseView
           exercise={data.task2_mouth}
           infoKey={mouthInfoKey}
@@ -109,6 +132,23 @@ export default function WarmupLevelView({
         />
       )}
 
+      {transitionTo === null && step === "voice" && (
+        <VoiceDrillView
+          drills={voiceDrills}
+          topPad={topPad}
+          onComplete={() => goTo("syllables", 4)}
+          onBack={() => setStep("mouth")}
+        />
+      )}
+
+      {transitionTo === null && step === "syllables" && (
+        <SyllableDrillView
+          task={syllableTask}
+          topPad={topPad}
+          onComplete={() => finishAll()}
+          onBack={() => setStep("voice")}
+        />
+      )}
     </View>
   );
 }
