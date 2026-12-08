@@ -106,7 +106,7 @@ export const KASHA_A: SyllableSet = {
   title: { ru: "Убираем кашу во рту", en: "Clearing the mush", kk: "Ауыздағы ботқаны кетіреміз" },
   hint: { ru: "Повторяй за словами на экране — каждое будет загораться", en: "Repeat after the screen — each item lights up in turn", kk: "Экрандағы сөздерді қайталаңыз — әрқайсысы кезекпен жанады" },
   rows: [["Рлу-лру", "Рло-лро", "Рла-лра"], ["Рлэ-лрэ", "Рли-лри", "Рлы-лры"]],
-  beatsPerItem: 2,
+  beatsPerItem: 1, // one item per beat (sped up Dec 2026)
 };
 
 export const KASHA_B: SyllableSet = {
@@ -114,7 +114,7 @@ export const KASHA_B: SyllableSet = {
   title: { ru: "Убираем кашу во рту", en: "Clearing the mush", kk: "Ауыздағы ботқаны кетіреміз" },
   hint: { ru: "Активно раскрывай рот на слогах", en: "Open your mouth wide on every syllable", kk: "Буындарда ауызды белсенді ашыңыз" },
   rows: [["У — И", "А — Э", "И — Ы"], ["Ру-ро", "Ра-рэ", "Ри-ры"], ["Рлу-рло", "Рла-рлэ", "Рли-рлы"]],
-  beatsPerItem: 2,
+  beatsPerItem: 1, // one item per beat (sped up Dec 2026)
 };
 
 export const ZONES_A: SyllableSet = {
@@ -122,7 +122,7 @@ export const ZONES_A: SyllableSet = {
   title: { ru: "Все зоны артикуляции", en: "Every articulation zone", kk: "Барлық артикуляция аймағы" },
   hint: { ru: "Прорабатывает все зоны артикуляции — лучше перед зеркалом", en: "Works every articulation zone — best in front of a mirror", kk: "Барлық артикуляция аймағын жаттықтырады — айна алдында жасаған жақсы" },
   rows: [["ГБДА", "ГБДО", "ГБДУ", "ГБДИ", "ГБДЫ"], ["ТПКА", "ТПКО", "ТПКУ", "ТПКЭ", "ТПКИ", "ТПКЫ"]],
-  beatsPerItem: 2,
+  beatsPerItem: 1, // one item per beat (sped up Dec 2026)
 };
 
 export const ZONES_B: SyllableSet = {

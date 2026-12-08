@@ -16,7 +16,7 @@ import Animated, {
   FadeInDown,
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
-import { SvgXml } from "react-native-svg";
+import Svg, { Rect, SvgXml } from "react-native-svg";
 import * as Haptics from "@/lib/haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import RiveAnim from "@/components/RiveAnim";
@@ -31,7 +31,6 @@ import { pickLang, type Lang } from "@/context/LangContext";
 import {
   RAYS_SVG,
   TROPHY_GLOW_SVG,
-  SWOOSH_SVG,
   PODIUM_SVG,
   TROPHY_SVG,
   STAR_ON_SVG,
@@ -283,6 +282,7 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
   const pillBump = useAnimatedStyle(() => ({ transform: [{ translateY: -bump.value * 3 * k }] }));
   const pillGlow = useAnimatedStyle(() => ({ opacity: bump.value }));
   const raysSpin = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));
+  const [badgeSize, setBadgeSize] = useState<{ w: number; h: number } | null>(null);
   const badgeWiggle = useAnimatedStyle(() => ({ transform: [{ rotate: `${-3 + wiggle.value}deg` }] }));
 
   const score = Math.max(0, Math.min(10, bestScore || 0));
@@ -299,10 +299,6 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
           ? pickLang(lang, { ru: "ХОРОШО!", en: "GOOD!", kk: "ЖАҚСЫ!" })
           : pickLang(lang, { ru: "ПРОЙДЕНО!", en: "PASSED!", kk: "ӨТІЛДІ!" });
 
-  // the swoosh stretches sideways to the screen edges (no gaps on wide phones)
-  const SWOOSH_WIDE = SWOOSH_SVG.replace("<svg ", '<svg preserveAspectRatio="none" ')
-    // much darker, matte violet (design edits, Dec 2026)
-    .replace("#2E0A78", "#16052C").replace("#1C0552", "#0A0217");
   const at = (x: number, y: number) => ({ position: "absolute" as const, left: u(x), top: u(y) });
   // the result card and its sticker sit a little smaller than in the artboard
   const uc = (n: number) => u(n * 0.86);
@@ -328,8 +324,6 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: "#0F0420" }]}>
       <LinearGradient colors={["#2B0C4C", "#1B0736", "#0F0420"]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
-      {/* below the artboard the dark swoosh runs on to the screen edge */}
-      <View style={{ position: "absolute", left: 0, right: 0, top: offY + u(ART_H) - 2, bottom: 0, backgroundColor: "#0A0217" }} />
 
       <View style={{ position: "absolute", left: offX, top: offY, width: u(ART_W), height: u(ART_H) }}>
         {/* Background · sunburst, glow, swoosh */}
@@ -340,9 +334,7 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
           <View style={at(31, 190)}>
             <SvgXml xml={TROPHY_GLOW_SVG} width={u(340)} height={u(340)} />
           </View>
-          <View style={{ position: "absolute", top: 0, left: -offX, width: W, height: u(ART_H) }}>
-            <SvgXml xml={SWOOSH_WIDE} width={W} height={u(ART_H)} />
-          </View>
+          {/* No dark swoosh: the rays run over the whole screen (Dec 2026). */}
         </View>
 
         {/* Confetti · falling, tumbling, swinging, twinkling */}
@@ -444,13 +436,13 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
           style={{ ...at(29.3, 602.31), width: u(343.4), height: u(129.5), alignItems: "center", justifyContent: "center" }}
         >
           <View style={{ width: uc(338), height: uc(120), transform: [{ rotate: "-3deg" }] }}>
-            <View
-              style={{
-                position: "absolute", left: 0, right: 0, top: uc(8), height: uc(112), borderRadius: uc(30), backgroundColor: "#1A0548",
-                shadowColor: "#1A004D", shadowOffset: { width: 0, height: uc(14) }, shadowOpacity: 0.35, shadowRadius: uc(15), elevation: 10,
-              }}
-            />
-            <View style={{ position: "absolute", left: 0, top: 0, width: uc(338), height: uc(112), borderRadius: uc(30), backgroundColor: "#FFFFFF", elevation: 11 }}>
+            {/* Drawn as vector shapes: a rotated native view with rounded
+                corners showed jagged (aliased) ends on iOS. */}
+            <Svg width={uc(338)} height={uc(120)} style={StyleSheet.absoluteFill}>
+              <Rect x={0} y={uc(8)} width={uc(338)} height={uc(112)} rx={uc(30)} fill="#1A0548" />
+              <Rect x={0} y={0} width={uc(338)} height={uc(112)} rx={uc(30)} fill="#FFFFFF" />
+            </Svg>
+            <View style={{ position: "absolute", left: 0, top: 0, width: uc(338), height: uc(112) }}>
               <Text style={[s.label, { ...atc(28, 28), fontSize: uc(11), letterSpacing: uc(1.1) }]}>{pickLang(lang, { ru: "ОЦЕНКА", en: "SCORE", kk: "БАҒА" })}</Text>
               <View style={{ ...atc(26, 42), flexDirection: "row", alignItems: "baseline" }}>
                 <Text style={[s.value, { fontSize: uc(46), letterSpacing: uc(-0.92) }]}>{scoreStr}</Text>
@@ -470,12 +462,19 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
         >
           <Animated.View entering={STAMP_IN}>
             <Animated.View style={badgeWiggle}>
-              <View style={{ position: "absolute", left: 0, right: 0, top: ub(3), bottom: ub(-3), borderRadius: ub(16), backgroundColor: GOLD_EDGE }} />
+              {/* vector pill (crisp edges while it wiggles), sized to the text */}
+              {badgeSize ? (
+                <Svg width={badgeSize.w} height={badgeSize.h + ub(3)} style={{ position: "absolute", left: 0, top: 0 }}>
+                  <Rect x={0} y={ub(3)} width={badgeSize.w} height={badgeSize.h} rx={ub(16)} fill={GOLD_EDGE} />
+                  <Rect x={ub(1.5)} y={ub(1.5)} width={badgeSize.w - ub(3)} height={badgeSize.h - ub(3)} rx={ub(14.5)} fill={GOLD} stroke="#FFFFFF" strokeWidth={ub(3)} />
+                </Svg>
+              ) : null}
               <View
-                style={{
-                  backgroundColor: GOLD, borderWidth: ub(3), borderColor: "#FFFFFF", borderRadius: ub(16),
-                  paddingHorizontal: ub(16), paddingVertical: ub(7),
+                onLayout={(e) => {
+                  const { width, height } = e.nativeEvent.layout;
+                  if (!badgeSize || Math.abs(badgeSize.w - width) > 0.5 || Math.abs(badgeSize.h - height) > 0.5) setBadgeSize({ w: width, h: height });
                 }}
+                style={{ paddingHorizontal: ub(16), paddingVertical: ub(7), opacity: badgeSize ? 1 : 0 }}
               >
                 <Text style={[s.badgeText, { fontSize: ub(13), letterSpacing: ub(0.78) }]}>{verdict}</Text>
               </View>

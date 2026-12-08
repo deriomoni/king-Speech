@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
+import { loadSeen, markSeen, pickLeastSeen } from "@/lib/seenRotation";
 import {
   View,
   Text,
@@ -315,10 +316,27 @@ function TwisterWord({ text, active, muted }: { text: string; active: boolean; m
   );
 }
 
+const TW_POOL = "getready-twister";
+// Warm the history so the first pick already knows what was shown before.
+loadSeen(TW_POOL);
+
 function TwisterView({ step, lang, c, isDark }: { step: TwisterStep; lang: Lang; c: AppColors; isDark: boolean }) {
   // The twister currently shown — starts from the step, cycles via "Замена".
-  const [tw, setTw] = useState<TwisterStep>(step);
-  useEffect(() => setTw(step), [step]);
+  // Each entry starts on the twister of this difficulty seen longest ago, so
+  // Get Ready brings new twisters every time (falls back to the whole pool).
+  const firstTwister = useCallback((): TwisterStep => {
+    const same = TWISTERS.filter((t) => t.difficulty === step.difficulty);
+    const pool = same.length >= 2 ? same : TWISTERS.length ? TWISTERS : [step];
+    const pick = pickLeastSeen(TW_POOL, pool, 1)[0] ?? step;
+    markSeen(TW_POOL, [pick.id]);
+    return pick;
+  }, [step]);
+  const [tw, setTw] = useState<TwisterStep>(firstTwister);
+  const firstRun = React.useRef(true);
+  useEffect(() => {
+    if (firstRun.current) { firstRun.current = false; return; }
+    setTw(firstTwister());
+  }, [firstTwister]);
 
   const words = React.useMemo(() => tx(tw.text, lang).split(/\s+/).filter(Boolean), [tw, lang]);
   const [active, setActive] = useState(0);
@@ -352,6 +370,7 @@ function TwisterView({ step, lang, c, isDark }: { step: TwisterStep; lang: Lang;
     const pool = TWISTERS.length ? TWISTERS : [step];
     const curIdx = pool.findIndex((t) => t.id === tw.id);
     const next = pool[(curIdx + 1) % pool.length]; // step to the next twister (wraps)
+    markSeen(TW_POOL, [next.id]);
     setPass(0);
     setActive(0);
     setTw(next);

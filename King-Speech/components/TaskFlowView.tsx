@@ -143,9 +143,11 @@ function autonomousOverall(a: SpeechAnalysis, lit: LiteracyResult): number {
   );
 }
 
-// Tongue-twister: no literacy (the text is fixed) — text accuracy is the core,
-// clarity next. All other aspects preserved.
-const TONGUE_WEIGHTS = { accuracy: 0.5, clarity: 0.2, confidence: 0.15, expressiveness: 0.08, volume: 0.07 };
+// Tongue-twister: no literacy (the text is fixed). Clarity, volume and
+// confidence carry the score (Dec 2026); text accuracy still counts, but a
+// loud, crisp, confident take matters more than every word being caught by
+// speech recognition.
+const TONGUE_WEIGHTS = { accuracy: 0.2, clarity: 0.3, confidence: 0.23, expressiveness: 0.05, volume: 0.22 };
 
 function tongueOverall(a: SpeechAnalysis, acc: TextAccuracy): number {
   const s = a.score;
@@ -1151,7 +1153,16 @@ function DevReport({
             const core = isTongue
               ? { label: pickLang(lang, { ru: "Точность текста", en: "Text accuracy", kk: "Мәтін дәлдігі" }), value: r.accuracy?.available ? r.accuracy.score10 : null }
               : { label: pickLang(lang, { ru: "Грамотность", en: "Literacy", kk: "Сауаттылық" }), value: r.literacy?.available ? r.literacy.overall10 : null };
-            const metrics: Array<{ label: string; value: number | null }> = [
+            const metrics: Array<{ label: string; value: number | null }> = isTongue
+              ? [
+                  // voice first for twisters; text accuracy last
+                  { label: pickLang(lang, { ru: "Чёткость", en: "Clarity", kk: "Анықтық" }), value: Number(a.score.clarity ?? 0) },
+                  { label: pickLang(lang, { ru: "Громкость", en: "Volume", kk: "Дауыс қаттылығы" }), value: Number(a.score.volume ?? 0) },
+                  { label: pickLang(lang, { ru: "Уверенность", en: "Confidence", kk: "Сенімділік" }), value: Number(a.score.confidence ?? 0) },
+                  { label: pickLang(lang, { ru: "Выразительность", en: "Expressiveness", kk: "Мәнерлілік" }), value: Number(a.score.expressiveness ?? 0) },
+                  core,
+                ]
+              : [
               core,
               { label: pickLang(lang, { ru: "Уверенность", en: "Confidence", kk: "Сенімділік" }), value: Number(a.score.confidence ?? 0) },
               { label: pickLang(lang, { ru: "Выразительность", en: "Expressiveness", kk: "Мәнерлілік" }), value: Number(a.score.expressiveness ?? 0) },
@@ -1201,6 +1212,8 @@ function DevReport({
 
                 {expanded ? (
                   <View style={{ gap: rs(16) }}>
+                    {/* No transcription for tongue twisters — only the voice. */}
+                    {isTongue ? null : (
                     <View style={{ gap: rs(6) }}>
                       <Text style={[st.devSubLabel, { color: isDark ? "rgba(240,238,233,0.4)" : theme.textMuted }]}>
                         {pickLang(lang, { ru: `ТРАНСКРИБАЦИЯ · ${wordCount} сл.`, en: `TRANSCRIPTION · ${wordCount} w.`, kk: `ТРАНСКРИПЦИЯ · ${wordCount} сөз` })}
@@ -1213,6 +1226,7 @@ function DevReport({
                             : pickLang(lang, { ru: "Речь не распознана - нет связи с сервером", en: "Speech not recognized - no connection to the server", kk: "Сөз танылмады - сервермен байланыс жоқ" })}
                       </Text>
                     </View>
+                    )}
                     <View style={{ gap: rs(12) }}>
                       {metrics.map((m) => (
                         <MetricRow key={m.label} label={m.label} value={m.value} isDark={isDark} />

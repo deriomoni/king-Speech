@@ -9,6 +9,16 @@ import { useTheme } from "@/context/ThemeContext";
 import { pickLang, type Lang } from "@/context/LangContext";
 import type { SpeechTip } from "@/constants/speechTips";
 import { rs } from "@/lib/responsive";
+import Svg, { Path } from "react-native-svg";
+
+/** A check mark with a heavy stroke (Ionicons' one is too thin on a chip). */
+function BoldCheck({ size, color }: { size: number; color: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M4.5 12.5 L10 18 L19.5 6.5" stroke={color} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
+  );
+}
 
 /**
  * Under an interview question: a hint on how to build the answer. Collapsed
@@ -86,7 +96,7 @@ export function ChallengeResultRow({ words, used, lang }: { words: string[]; use
               used[k] ? { backgroundColor: theme.accent } : { backgroundColor: "transparent", borderWidth: 1, borderColor: theme.cardBorder },
             ]}
           >
-            {used[k] ? <Ionicons name="checkmark" size={rs(12)} color={theme.accentText} /> : null}
+            {used[k] ? <BoldCheck size={rs(13)} color={theme.accentText} /> : null}
             <Text style={[st.chipText, { color: used[k] ? theme.accentText : theme.textMuted }]}>{w}</Text>
           </View>
         ))}

@@ -141,6 +141,16 @@ export interface AudioLoudness {
   peak: number;
   meanVolumeDb: number;
   maxVolumeDb: number;
+  /**
+   * Speech-gated loudness (EBU R128 integrated, LUFS): pauses and silence are
+   * gated out, so it reflects how loud the VOICE was, unlike `meanVolumeDb`
+   * which pauses drag down. Missing when ffmpeg gave no value.
+   */
+  speechLufs?: number;
+  /** Momentary loudness (LUFS) every 0.1 s, for "where did the voice drop". */
+  momentary?: number[];
+  /** Pauses of 1.2 s+ inside the take: start time and length, seconds. */
+  pauses?: { start: number; dur: number }[];
 }
 
 /**
@@ -183,8 +193,8 @@ export async function computeLoudness(
         "-i", inputPath,
         "-vn", "-sn", "-dn",        // ignore video / subtitle / data tracks
         "-af", opts.asSpeechWav
-          ? "aformat=sample_fmts=s16:channel_layouts=mono:sample_rates=16000,volumedetect"
-          : "volumedetect",
+          ? "aformat=sample_fmts=s16:channel_layouts=mono:sample_rates=16000,volumedetect,silencedetect=n=-42dB:d=1.2,ebur128"
+          : "volumedetect,silencedetect=n=-42dB:d=1.2,ebur128",
         "-f", "null",
         "-",
       ]);
@@ -210,12 +220,28 @@ export async function computeLoudness(
     const maxVolumeDb = maxMatch ? parseFloat(maxMatch[1]) : -Infinity;
     const dbToLinear = (db: number) => Number.isFinite(db) ? Math.pow(10, db / 20) : 0;
 
+    // EBU R128 summary ("Integrated loudness: I: -23.0 LUFS") and the
+    // per-frame momentary values ("t: 0.4 ... M: -21.8 ...").
+    const iMatch = result.stderr.match(/Integrated loudness:\s*\n\s*I:\s*(-?\d+(?:\.\d+)?)\s*LUFS/);
+    const speechLufs = iMatch ? parseFloat(iMatch[1]) : undefined;
+    const momentary: number[] = [];
+    for (const m of result.stderr.matchAll(/\bt:\s*[\d.]+\s+TARGET:[^M]*M:\s*(-?\d+(?:\.\d+)?)/g)) momentary.push(parseFloat(m[1]));
+    const pauses: { start: number; dur: number }[] = [];
+    for (const m of result.stderr.matchAll(/silence_end:\s*([\d.]+)\s*\|\s*silence_duration:\s*([\d.]+)/g)) {
+      const end = parseFloat(m[1]);
+      const dur = parseFloat(m[2]);
+      pauses.push({ start: Math.max(0, end - dur), dur });
+    }
+
     return {
       ok: true,
       rms: dbToLinear(meanVolumeDb),
       peak: dbToLinear(maxVolumeDb),
       meanVolumeDb,
       maxVolumeDb,
+      speechLufs: speechLufs != null && Number.isFinite(speechLufs) && speechLufs > -69 ? speechLufs : undefined,
+      momentary,
+      pauses,
     };
   } catch {
     return failed;

@@ -5603,13 +5603,9 @@ export default function ShowtimeStageScreen() {
       {tipsOn && !started && (
         <StageTips
           lang={lang}
-          onDone={() => {
-            // Open the countdown first and drop the tips only once it covers
-            // the screen — swapping the two modals in one frame let the
-            // preview flash through between them.
-            setCountdownOn(true);
-            setTimeout(() => setTipsOn(false), 450);
-          }}
+          // Tips → countdown → stage, all in one Modal; it closes as the
+          // performance starts (`started`).
+          onDone={() => { void handleStart(); }}
         />
       )}
 

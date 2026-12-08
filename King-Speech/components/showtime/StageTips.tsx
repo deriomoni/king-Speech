@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { CountdownBody } from "@/components/showtime/StageCountdown";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,6 +19,10 @@ const COUNT = 3;
  * the player sees new ones each time (least recently seen first).
  */
 export default function StageTips({ lang, onDone }: { lang: Lang; onDone: () => void }) {
+  // Tips, then the 5-second countdown in the SAME Modal: on iOS a second
+  // Modal can't open while this one is up, which dropped the player back
+  // onto the preview. `onDone` fires when the countdown ends.
+  const [counting, setCounting] = useState(false);
   const insets = useSafeAreaInsets();
   const [tips, setTips] = useState<SpeechTip[] | null>(null);
   const [k, setK] = useState(0);
@@ -37,7 +42,7 @@ export default function StageTips({ lang, onDone }: { lang: Lang; onDone: () => 
 
   const next = () => {
     Haptics.selectionAsync().catch(() => {});
-    if (!tips || k >= tips.length - 1) onDone();
+    if (!tips || k >= tips.length - 1) setCounting(true);
     else setK(k + 1);
   };
 
@@ -45,6 +50,7 @@ export default function StageTips({ lang, onDone }: { lang: Lang; onDone: () => 
 
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent presentationStyle="overFullScreen" onRequestClose={() => {}}>
+      {counting ? <CountdownBody lang={lang} onDone={onDone} /> : (
       <View style={[s.wrap, { paddingTop: insets.top + rs(24), paddingBottom: insets.bottom + rs(24) }]}>
         <View style={s.center}>
           {tip ? (
@@ -65,6 +71,7 @@ export default function StageTips({ lang, onDone }: { lang: Lang; onDone: () => 
           </Animated.View>
         ) : null}
       </View>
+      )}
     </Modal>
   );
 }

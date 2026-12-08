@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:http";
 import * as fs from "node:fs";
 import { spawnSync } from "node:child_process";
 import * as path from "node:path";
-import { speechToTextFast, computeLoudness, detectAudioFormat, STT_MODEL } from "./replit_integrations/audio/client";
+import { speechToTextFast, computeLoudness, detectAudioFormat, STT_MODEL, type AudioLoudness } from "./replit_integrations/audio/client";
 import { chatComplete, CLAUDE_MODEL } from "./llm";
 import { analyzeOscarDeep, levelKindOf } from "./oscarDeep";
 
@@ -130,7 +130,7 @@ async function judgeInterviewAnswer(
   };
 }
 
-const NO_LOUDNESS = { ok: false, rms: 0, peak: 0, meanVolumeDb: -Infinity, maxVolumeDb: -Infinity };
+const NO_LOUDNESS: AudioLoudness = { ok: false, rms: 0, peak: 0, meanVolumeDb: -Infinity, maxVolumeDb: -Infinity };
 
 /**
  * Transcribe + measure loudness of one upload, in parallel, straight from the
@@ -608,13 +608,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // BEFORE handing it to the AI. This keeps scoring grounded in the real
       // measurement while making sure the model never even sees a technical
       // unit (dBFS) it could otherwise echo back to the player.
+      // Dec 2026: judged on the speech-gated loudness (pauses excluded). The
+      // plain file mean is dragged down by every pause, which made almost
+      // every take read as "quiet" and every tip about volume.
       const loudnessLevel = (() => {
         if (!loud.ok || !Number.isFinite(loud.meanVolumeDb)) return null;
-        if (Number.isFinite(loud.maxVolumeDb) && loud.maxVolumeDb >= -1) return "tooLoud" as const;
+        if (Number.isFinite(loud.maxVolumeDb) && loud.maxVolumeDb >= -0.5 && (loud.speechLufs ?? loud.meanVolumeDb) >= -16) return "tooLoud" as const;
+        if (typeof loud.speechLufs === "number") {
+          if (loud.speechLufs >= -12) return "loud" as const;
+          if (loud.speechLufs >= -31) return "good" as const;
+          if (loud.speechLufs >= -40) return "quiet" as const;
+          return "tooQuiet" as const;
+        }
         if (loud.meanVolumeDb >= -12) return "loud" as const;
-        if (loud.meanVolumeDb >= -20) return "good" as const;
-        if (loud.meanVolumeDb >= -30) return "quiet" as const;
+        if (loud.meanVolumeDb >= -27) return "good" as const;
+        if (loud.meanVolumeDb >= -37) return "quiet" as const;
         return "tooQuiet" as const;
+      })();
+
+      // Where in the take it was weak — measured, not guessed.
+      //  • fade: the voice in the last third vs the first third
+      //  • long pauses inside the speech (leading/trailing silence ignored)
+      const profile = (() => {
+        const m = (loud.momentary ?? []).filter((v) => v > -60);
+        let fade: "fades" | "grows" | "steady" | null = null;
+        if (m.length >= 30) {
+          const third = Math.floor(m.length / 3);
+          const avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+          const diff = avg(m.slice(-third)) - avg(m.slice(0, third));
+          fade = diff <= -5 ? "fades" : diff >= 5 ? "grows" : "steady";
+        }
+        const total = dur ?? 0;
+        const inner = (loud.pauses ?? []).filter((p) => p.start > 0.8 && (!total || p.start + p.dur < total - 0.8));
+        const longPauses = inner.filter((p) => p.dur >= 1.5);
+        const longest = longPauses.reduce((mx, p) => Math.max(mx, p.dur), 0);
+        const where = (t: number) => (!total ? null : t < total / 3 ? "start" : t < (2 * total) / 3 ? "middle" : "end");
+        return { fade, longPauses: longPauses.length, longest, firstLongAt: longPauses[0] ? where(longPauses[0].start) : null };
       })();
       const loudnessText = (() => {
         if (!loudnessLevel) return naLabel;
@@ -624,10 +653,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return map[loudnessLevel];
       })();
 
-      const accuracyPct = isReading && textMatch != null ? Math.round(textMatch * 100) : null;
+      const accuracyPct = textMatch != null ? Math.round(textMatch * 100) : null;
+      const placeWord = (w: string | null) =>
+        w == null ? "" : lang !== "ru" ? ` (first one near the ${w})` : ` (первая — ${w === "start" ? "в начале" : w === "middle" ? "в середине" : "ближе к концу"})`;
+      const fadeText = profile.fade == null
+        ? naLabel
+        : lang !== "ru"
+          ? { fades: "noticeably fades towards the end", grows: "gets stronger towards the end", steady: "steady from start to end" }[profile.fade]
+          : { fades: "заметно затихает к концу", grows: "к концу становится сильнее", steady: "ровный от начала до конца" }[profile.fade];
+      const paceText = wpm == null
+        ? naLabel
+        : lang !== "ru"
+          ? (wpm > 175 ? "racing — too fast" : wpm > 155 ? "a bit fast" : wpm < 90 ? "slow, dragging" : "comfortable")
+          : (wpm > 175 ? "тараторит — слишком быстро" : wpm > 155 ? "немного быстро" : wpm < 90 ? "медленно, затянуто" : "комфортный");
+      const profileLines = lang !== "ru"
+        ? `\n- Pace verdict: ${paceText}\n- Voice across the take: ${fadeText}\n- Long pauses (1.5 s+) inside the speech: ${profile.longPauses}${profile.longPauses ? placeWord(profile.firstLongAt) : ""}`
+        : `\n- Оценка темпа: ${paceText}\n- Голос по ходу выступления: ${fadeText}\n- Длинных пауз (1.5 c+) внутри речи: ${profile.longPauses}${profile.longPauses ? placeWord(profile.firstLongAt) : ""}`;
       const signals = (lang !== "ru"
         ? `Measured signals (rely on these — do NOT guess volume or tempo):\n- Duration: ${dur ? dur.toFixed(1) + " s" : naLabel}\n- Words: ${wordCount}\n- Speech rate: ${wpm ? wpm + " words/min" : naLabel}\n- Voice loudness: ${loudnessText}\n- Filler words detected: ${fillerCount}`
         : `Измеренные сигналы (опирайся на них — НЕ угадывай громкость и темп):\n- Длительность: ${dur ? dur.toFixed(1) + " c" : naLabel}\n- Слов: ${wordCount}\n- Темп речи: ${wpm ? wpm + " слов/мин" : naLabel}\n- Громкость голоса: ${loudnessText}\n- Слов-паразитов: ${fillerCount}`)
+        + profileLines
         + (accuracyPct != null
           ? (lang !== "ru"
             ? `\n- Text accuracy (share of the original text actually read): ${accuracyPct}%`
@@ -661,8 +706,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           })[tier];
 
       const systemPrompt = lang !== "ru"
-        ? `You are a warm, encouraging speech mentor who genuinely believes in the speaker. The speaker is reading a PRE-WRITTEN text aloud — so do NOT judge the text itself: its wording, content, grammar, structure and word choice are NOT graded. Score ONLY how it is VOICED (delivery) on 6 criteria (each 1-5), using the transcription for pacing/fillers AND the measured signals (do not guess volume/tempo — rely on the data):\n1. diction — articulation & intelligibility; lower it for mumbled/garbled/cut-off words.\n2. expressiveness — VOCAL expressiveness: intonation variety, emphasis, emotional colour in the VOICE (not the text's content).\n3. voice — loudness & projection. Use the measured "Voice loudness" level: "clear and confident" = strong (4-5); "a little quiet" or "barely audible" = weak (1-2); "too loud, the voice is overloaded" also loses points.\n4. confidence — steady, firm voice without hesitation; many fillers/false starts lower it.\n5. tempo — from speech rate: a comfortable conversational pace (~110-150 words/min) is best (4-5); racing through (>180) or dragging (<90) lowers it. If rate not measured, judge from phrasing.\n6. pauses — meaningful pauses are good; frequent fillers/hesitation are not (use the filler count).\nCalibration: 5 = experienced speaker, 3 = average, 1 = serious problems. Be honest, but kind — lead with what went well, then gently point to one thing to grow.\nstars: 1 if average < 2.5; 2 if 2.5-3.9; 3 if >= 4.0.\n${leniencyDirective}\nTONE — THIS IS CRITICAL:\n- Write "summary", "tip" and "errors" like a warm human mentor talking to a friend, NEVER like a technical analyzer. The speaker should finish feeling encouraged and motivated, not criticized.\n- NEVER use technical terms or units. Forbidden: dBFS, decibels, dB, clipping, overload, signal, amplitude, frequency, and bare numbers with units. Turn every issue into plain, caring language. For example:\n  • too loud / overloaded → "your voice sounds too loud and a little strained — try speaking a touch softer"\n  • too quiet / barely audible → "you're hard to hear — speak up a bit, with more confidence"\n  • mumbling → "some words blur together — open your mouth a little more and they'll land"\n  • rushing → "you're speeding up a little — give your words room to breathe"\n- "summary", "tip" and "errors" must be about DELIVERY only (mumbling, rushing, monotone, too quiet, fillers) — NEVER about the wording or content of the text.\nReturn STRICTLY JSON: {"stars":<1|2|3>,"diction":<1-5>,"expressiveness":<1-5>,"voice":<1-5>,"confidence":<1-5>,"tempo":<1-5>,"pauses":<1-5>,"summary":"<one warm sentence about delivery>","tip":"<one concrete, kind delivery tip for the weakest criterion>","errors":["<delivery issue in plain, supportive words>", ...]}`
-        : `Ты — тёплый, поддерживающий наставник по речи, который искренне верит в говорящего. Спикер читает вслух ЗАГОТОВЛЕННЫЙ текст — поэтому НЕ оценивай сам текст: его слова, содержание, грамматику, структуру и формулировки НЕ суди. Оценивай ТОЛЬКО то, как это ОЗВУЧЕНО (подачу), по 6 критериям (каждый 1-5), используя транскрипцию для темпа/слов-паразитов И измеренные сигналы (НЕ угадывай громкость/темп — опирайся на данные):\n1. diction — Дикция: чёткость и разборчивость; снижай за смазанные/оборванные слова.\n2. expressiveness — ВОКАЛЬНАЯ выразительность: интонационное разнообразие, акценты, эмоциональная окраска ГОЛОСА (не содержание текста).\n3. voice — Голос/громкость: опирайся на измеренный уровень «Громкость голоса»: «чисто и уверенно» = сильно (4-5); «немного тихо» или «почти не слышно» = слабо (1-2); «слишком громко, голос перегружен» тоже минус.\n4. confidence — Уверенность: ровный, твёрдый голос без колебаний; много слов-паразитов и оговорок снижают балл.\n5. tempo — Темп: по скорости речи: спокойный разговорный темп (~110-150 слов/мин) — лучше всего (4-5); тараторит (>180) или тянет (<90) — ниже. Если скорость не измерена — оцени по построению фраз.\n6. pauses — Паузы: осмысленные паузы хорошо; частые запинки/слова-паразиты плохо (учитывай число слов-паразитов).\nКалибровка: 5 = опытный спикер, 3 = средне, 1 = серьёзные проблемы. Будь честным, но добрым — сначала отметь, что получилось, потом мягко подскажи одно, над чем поработать.\nstars: 1 если средний < 2.5; 2 если 2.5-3.9; 3 если >= 4.0.\n${leniencyDirective}\nТОН — ЭТО КРИТИЧЕСКИ ВАЖНО:\n- Пиши "summary", "tip" и "errors" как тёплый живой наставник, говорящий с другом, НИКОГДА как технический анализатор. После обратной связи игрок должен чувствовать поддержку и желание продолжать, а не критику.\n- НИКОГДА не используй технические термины и единицы. Запрещено: dBFS, децибелы, дБ, клиппинг, перегруз, сигнал, амплитуда, частота и голые числа с единицами. Переводи каждую проблему на простой, тёплый язык. Например:\n  • слишком громко / перегруз → «твой голос звучит слишком громко и немного напряжённо — попробуй говорить чуть мягче»\n  • слишком тихо / почти не слышно → «тебя почти не слышно — говори увереннее и чуть громче»\n  • смазанность → «некоторые слова сливаются — открывай рот чуть шире, и они зазвучат чётко»\n  • спешка → «ты немного ускоряешься — дай словам пространство, не торопись»\n- "summary", "tip" и "errors" — ТОЛЬКО про подачу голосом (смазанность, спешка, монотонность, тихо, слова-паразиты), НИКОГДА про слова или содержание текста.\nВерни СТРОГО JSON: {"stars":<1|2|3>,"diction":<1-5>,"expressiveness":<1-5>,"voice":<1-5>,"confidence":<1-5>,"tempo":<1-5>,"pauses":<1-5>,"summary":"<одно тёплое предложение про подачу>","tip":"<один конкретный, добрый совет по подаче для самого слабого критерия>","errors":["<проблема подачи простыми, поддерживающими словами>", ...]}`;
+        ? `You are a warm, encouraging speech mentor who genuinely believes in the speaker. The speaker is reading a PRE-WRITTEN text aloud — so do NOT judge the text itself: its wording, content, grammar, structure and word choice are NOT graded. Score ONLY how it is VOICED (delivery) on 6 criteria (each 1-5), using the transcription for pacing/fillers AND the measured signals (do not guess volume/tempo — rely on the data):\n1. diction — articulation & intelligibility; lower it for mumbled/garbled/cut-off words.\n2. expressiveness — VOCAL expressiveness: intonation variety, emphasis, emotional colour in the VOICE (not the text's content).\n3. voice — loudness & projection. Use the measured "Voice loudness" level: "clear and confident" = strong (4-5); "a little quiet" or "barely audible" = weak (1-2); "too loud, the voice is overloaded" also loses points.\n4. confidence — steady, firm voice without hesitation; many fillers/false starts lower it. Rushing is a sign of nerves: if the pace verdict is "a bit fast" confidence is at most 3, if "racing" at most 2.\n5. tempo — from speech rate: a comfortable conversational pace (~110-150 words/min) is best (4-5); racing through (>180) or dragging (<90) lowers it. If rate not measured, judge from phrasing.\n6. pauses — meaningful pauses are good; frequent fillers/hesitation are not (use the filler count).\nCalibration: 5 = experienced speaker, 3 = average, 1 = serious problems. Be honest, but kind — lead with what went well, then gently point to one thing to grow.\nstars: 1 if average < 2.5; 2 if 2.5-3.9; 3 if >= 4.0.\n${leniencyDirective}\nTONE — THIS IS CRITICAL:\n- Write "summary", "tip" and "errors" like a warm human mentor talking to a friend, NEVER like a technical analyzer. The speaker should finish feeling encouraged and motivated, not criticized.\n- NEVER use technical terms or units. Forbidden: dBFS, decibels, dB, clipping, overload, signal, amplitude, frequency, and bare numbers with units. Turn every issue into plain, caring language. For example:\n  • too loud / overloaded → "your voice sounds too loud and a little strained — try speaking a touch softer"\n  • too quiet / barely audible → "you're hard to hear — speak up a bit, with more confidence"\n  • mumbling → "some words blur together — open your mouth a little more and they'll land"\n  • rushing → "you're speeding up a little — give your words room to breathe"\n- "summary", "tip" and "errors" must be about DELIVERY only (mumbling, rushing, monotone, too quiet, fillers) — NEVER about the wording or content of the text.\nReturn STRICTLY JSON: {"stars":<1|2|3>,"diction":<1-5>,"expressiveness":<1-5>,"voice":<1-5>,"confidence":<1-5>,"tempo":<1-5>,"pauses":<1-5>,"summary":"<one warm sentence about delivery>","tip":"<one concrete, kind delivery tip for the weakest criterion>","errors":["<delivery issue in plain, supportive words>", ...]}\nFEEDBACK MUST BE SPECIFIC TO THIS TAKE:\n- "tip" targets the LOWEST-scored criterion. Mention loudness ONLY if voice <= 2 — never as a default.\n- "errors": 1-3 items, each about a DIFFERENT problem and grounded in the measured signals or the transcription (fast pace, fading towards the end, long pauses, fillers, skipped lines, monotone, blurred words). Say WHERE when you know it (at the start, in the middle, towards the end). No generic advice that would fit any speech.\n- If the delivery was genuinely good, return fewer errors rather than inventing problems.`
+        : `Ты — тёплый, поддерживающий наставник по речи, который искренне верит в говорящего. Спикер читает вслух ЗАГОТОВЛЕННЫЙ текст — поэтому НЕ оценивай сам текст: его слова, содержание, грамматику, структуру и формулировки НЕ суди. Оценивай ТОЛЬКО то, как это ОЗВУЧЕНО (подачу), по 6 критериям (каждый 1-5), используя транскрипцию для темпа/слов-паразитов И измеренные сигналы (НЕ угадывай громкость/темп — опирайся на данные):\n1. diction — Дикция: чёткость и разборчивость; снижай за смазанные/оборванные слова.\n2. expressiveness — ВОКАЛЬНАЯ выразительность: интонационное разнообразие, акценты, эмоциональная окраска ГОЛОСА (не содержание текста).\n3. voice — Голос/громкость: опирайся на измеренный уровень «Громкость голоса»: «чисто и уверенно» = сильно (4-5); «немного тихо» или «почти не слышно» = слабо (1-2); «слишком громко, голос перегружен» тоже минус.\n4. confidence — Уверенность: ровный, твёрдый голос без колебаний; много слов-паразитов и оговорок снижают балл. Спешка — признак волнения: если оценка темпа «немного быстро» — confidence не выше 3, если «тараторит» — не выше 2.\n5. tempo — Темп: по скорости речи: спокойный разговорный темп (~110-150 слов/мин) — лучше всего (4-5); тараторит (>180) или тянет (<90) — ниже. Если скорость не измерена — оцени по построению фраз.\n6. pauses — Паузы: осмысленные паузы хорошо; частые запинки/слова-паразиты плохо (учитывай число слов-паразитов).\nКалибровка: 5 = опытный спикер, 3 = средне, 1 = серьёзные проблемы. Будь честным, но добрым — сначала отметь, что получилось, потом мягко подскажи одно, над чем поработать.\nstars: 1 если средний < 2.5; 2 если 2.5-3.9; 3 если >= 4.0.\n${leniencyDirective}\nТОН — ЭТО КРИТИЧЕСКИ ВАЖНО:\n- Пиши "summary", "tip" и "errors" как тёплый живой наставник, говорящий с другом, НИКОГДА как технический анализатор. После обратной связи игрок должен чувствовать поддержку и желание продолжать, а не критику.\n- НИКОГДА не используй технические термины и единицы. Запрещено: dBFS, децибелы, дБ, клиппинг, перегруз, сигнал, амплитуда, частота и голые числа с единицами. Переводи каждую проблему на простой, тёплый язык. Например:\n  • слишком громко / перегруз → «твой голос звучит слишком громко и немного напряжённо — попробуй говорить чуть мягче»\n  • слишком тихо / почти не слышно → «тебя почти не слышно — говори увереннее и чуть громче»\n  • смазанность → «некоторые слова сливаются — открывай рот чуть шире, и они зазвучат чётко»\n  • спешка → «ты немного ускоряешься — дай словам пространство, не торопись»\n- "summary", "tip" и "errors" — ТОЛЬКО про подачу голосом (смазанность, спешка, монотонность, тихо, слова-паразиты), НИКОГДА про слова или содержание текста.\nВерни СТРОГО JSON: {"stars":<1|2|3>,"diction":<1-5>,"expressiveness":<1-5>,"voice":<1-5>,"confidence":<1-5>,"tempo":<1-5>,"pauses":<1-5>,"summary":"<одно тёплое предложение про подачу>","tip":"<один конкретный, добрый совет по подаче для самого слабого критерия>","errors":["<проблема подачи простыми, поддерживающими словами>", ...]}\nОБРАТНАЯ СВЯЗЬ ДОЛЖНА БЫТЬ ПРО ЭТО ВЫСТУПЛЕНИЕ:\n- "tip" — про критерий с САМЫМ НИЗКИМ баллом. Про громкость пиши ТОЛЬКО если voice <= 2 — никогда по умолчанию.\n- "errors": 1-3 пункта, каждый про РАЗНУЮ проблему и опирается на измеренные сигналы или транскрипцию (быстрый темп, затухание к концу, длинные паузы, слова-паразиты, пропущенные строки, монотонность, смазанные слова). Говори ГДЕ, если знаешь (в начале, в середине, ближе к концу). Никаких общих советов, подходящих к любой речи.\n- Если подача действительно хорошая — дай меньше пунктов, не выдумывай проблемы.`;
 
       const topicLabel = lang !== "ru" ? "Speech topic" : "Тема выступления";
       const transcriptLabel = lang !== "ru" ? "Transcription" : "Транскрипция";
@@ -700,8 +745,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const dictionScore        = clamp(parsed.diction);
       const expressivenessScore = clamp(parsed.expressiveness);
       const voiceScore          = clamp(parsed.voice);
-      const confidenceScore     = clamp(parsed.confidence);
-      const tempoScore          = clamp(parsed.tempo);
+      // Rushing reads as nerves: a fast pace caps confidence (and tempo) no
+      // matter what the model said (Dec 2026).
+      const paceCap = wpm == null ? 5 : wpm > 175 ? 2 : wpm > 155 ? 3 : 5;
+      const confidenceScore     = Math.min(clamp(parsed.confidence), kid ? Math.max(3, paceCap) : paceCap);
+      const tempoScore          = Math.min(clamp(parsed.tempo), kid ? Math.max(3, paceCap) : paceCap);
       const pausesScore         = clamp(parsed.pauses);
       if (kid) {
         // stars follow the lifted criteria; a child never gets a single star
@@ -729,7 +777,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
           tempo:          tempoScore,
           pauses:         pausesScore,
         },
-        errors: Array.isArray(parsed.errors) ? parsed.errors.slice(0, kid ? 1 : 5) : [],
+        errors: (() => {
+          const ai = Array.isArray(parsed.errors) ? parsed.errors.filter((e: unknown) => typeof e === "string" && e.trim()) : [];
+          if (ai.length) return ai.slice(0, kid ? 1 : 3);
+          // The model gave nothing — fall back to what the recording itself shows.
+          const notes: string[] = [];
+          if (wpm != null && wpm > 155) notes.push(L(lang, { ru: "Ты говоришь быстро — замедлись и дай словам прозвучать.", en: "You're speaking fast — slow down and let the words land.", kk: "Тез сөйлейсіз — баяулап, сөздерге орын беріңіз." }));
+          if (profile.fade === "fades") notes.push(L(lang, { ru: "К концу голос затихает — держи силу до последней фразы.", en: "Your voice fades towards the end — keep the energy to the last line.", kk: "Соңына қарай дауыс бәсеңдейді — күшті соңғы сөйлемге дейін ұстаңыз." }));
+          if (profile.longPauses >= 2) notes.push(L(lang, { ru: "Есть длинные паузы-зависания — держи текст перед глазами и веди мысль дальше.", en: "There are a few long stalls — keep your eyes on the text and carry the thought on.", kk: "Ұзақ кідірістер бар — мәтінге қарап, ойды әрі қарай жалғастырыңыз." }));
+          if (fillerCount >= 3) notes.push(L(lang, { ru: "Проскакивают слова-паразиты — замени их короткой паузой.", en: "Filler words slip in — swap them for a short pause.", kk: "Арам сөздер кездеседі — оларды қысқа кідіріспен алмастырыңыз." }));
+          if (textMatch != null && textMatch < 0.6) notes.push(L(lang, { ru: "Часть текста пропущена — прочитай его целиком.", en: "Part of the text was skipped — read it all the way through.", kk: "Мәтіннің бір бөлігі өткізіліп кетті — оны толық оқыңыз." }));
+          return notes.slice(0, kid ? 1 : 3);
+        })(),
         tip: typeof parsed.tip === "string" ? parsed.tip : undefined,
         // Hidden Show Time tolerance signals (transcript is NOT surfaced).
         textMatch,

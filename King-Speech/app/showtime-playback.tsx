@@ -229,8 +229,14 @@ interface AnalysisResult {
 // handled separately (isSilent → "not counted").
 function summarize(result: AnalysisResult) {
   const { metrics, score } = result;
+  // Rushing reads as nerves: words per minute over ~155 caps confidence
+  // (the server applies the same cap; repeated here for older servers).
+  const wpm = typeof result.wordCount === "number" && result.durationSec && result.durationSec > 3
+    ? result.wordCount / (result.durationSec / 60)
+    : null;
+  const confCap = wpm == null ? 5 : wpm > 175 ? 2 : wpm > 155 ? 3 : 5;
   const deliveryVals = metrics
-    ? [metrics.clarity, metrics.expressiveness, metrics.volume, metrics.confidence]
+    ? [metrics.clarity, metrics.expressiveness, metrics.volume, Math.min(metrics.confidence, confCap)]
     : [];
   const base10 = deliveryVals.length
     ? (deliveryVals.reduce((a, b) => a + b, 0) / deliveryVals.length) * 2
@@ -503,7 +509,16 @@ export default function ShowtimePlaybackScreen() {
           silent: data.silent ?? false,
           feedback: data.feedback ?? "",
           categories: data.categories,
-          metrics: data.metrics,
+          metrics: (() => {
+            // Shown confidence follows the same fast-pace cap as the score.
+            const m = data.metrics;
+            const words = typeof data.wordCount === "number" ? data.wordCount : 0;
+            const secs = typeof data.durationSec === "number" ? data.durationSec : 0;
+            if (!m || secs <= 3) return m;
+            const wpm = words / (secs / 60);
+            const cap = wpm > 175 ? 2 : wpm > 155 ? 3 : 5;
+            return { ...m, confidence: Math.min(m.confidence, cap) };
+          })(),
           errors: data.errors ?? [],
           tip: typeof data.tip === "string" ? data.tip : undefined,
           textMatch: typeof data.textMatch === "number" ? data.textMatch : null,

@@ -31,6 +31,8 @@ export default function SyllableDrillView({ task, topPad, onComplete, onBack }: 
   // The task's clock starts after the 3-2-1 countdown.
   const [ticking, setTicking] = useState(false);
   const [setIdx, setSetIdx] = useState(0);
+  // «Готово» appears once two sets have been played through.
+  const [passes, setPasses] = useState(0);
   const [left, setLeft] = useState(task.seconds);
   const beatRef = useRef<BeatHandle | null>(null);
   const doneRef = useRef(onComplete);
@@ -89,7 +91,7 @@ export default function SyllableDrillView({ task, topPad, onComplete, onBack }: 
           <Text style={[st.hint, { color: theme.textSecondary }]}>{pickLang(lang, set.hint)}</Text>
         </Animated.View>
 
-        <SyllableBeatGrid sets={task.sets} running={running} lang={lang} onSetChange={setSetIdx}
+        <SyllableBeatGrid sets={task.sets} running={running} lang={lang} onSetChange={(i) => { setSetIdx(i); setPasses((p) => p + 1); }}
           onGo={() => setTicking(true)}
           speedUp={task.speedUp}
           onRate={(r) => beatRef.current?.setRate(r)}
@@ -105,7 +107,7 @@ export default function SyllableDrillView({ task, topPad, onComplete, onBack }: 
             </Pressable>
           </Animated.View>
         ) : null}
-        {running ? (
+        {running && passes >= 2 ? (
           <Animated.View entering={FadeInDown.duration(300)}>
             <Pressable onPress={finish} style={({ pressed }) => [st.cta, { backgroundColor: theme.accent, borderColor: theme.ctaStroke, opacity: pressed ? 0.9 : 1 }]}>
               <Text style={[st.ctaText, { color: theme.accentText }]}>{pickLang(lang, { ru: "Готово", en: "Done", kk: "Дайын" })}</Text>

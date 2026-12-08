@@ -30,6 +30,18 @@ function nextTip() {
 const SECONDS = 5;
 
 export default function StageCountdown({ lang, onDone }: { lang: Lang; onDone: () => void }) {
+  // A Modal so it always covers the whole screen (status bar included) on
+  // every device — as a plain layer it sat under the preview on iOS.
+  return (
+    <Modal visible transparent animationType="fade" statusBarTranslucent presentationStyle="overFullScreen" onRequestClose={() => {}}>
+      <CountdownBody lang={lang} onDone={onDone} />
+    </Modal>
+  );
+}
+
+/** The countdown screen itself, for use inside another Modal (iOS can't
+ *  present a second Modal while one is up). */
+export function CountdownBody({ lang, onDone }: { lang: Lang; onDone: () => void }) {
   const tip = useMemo(nextTip, []);
   const [left, setLeft] = useState(SECONDS);
   const doneRef = useRef(onDone);
@@ -51,11 +63,8 @@ export default function StageCountdown({ lang, onDone }: { lang: Lang; onDone: (
     return () => clearInterval(id);
   }, []);
 
-  // A Modal so it always covers the whole screen (status bar included) on
-  // every device — as a plain layer it sat under the preview on iOS.
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent presentationStyle="overFullScreen" onRequestClose={() => {}}>
-    <View style={s.wrap}>
+    <Animated.View entering={FadeIn.duration(300)} style={s.wrap}>
       <Text style={[s.label, { fontFamily: "Geologica_600SemiBold" }]}>
         {pickLang(lang, { ru: "ВЫХОД НА СЦЕНУ ЧЕРЕЗ", en: "ON STAGE IN", kk: "САХНАҒА ШЫҒУҒА" })}
       </Text>
@@ -69,8 +78,7 @@ export default function StageCountdown({ lang, onDone }: { lang: Lang; onDone: (
       <Animated.Text entering={FadeIn.delay(250).duration(500)} style={[s.tip, { fontFamily: "Geologica_700Bold" }]}>
         {pickLang(lang, tip)}
       </Animated.Text>
-    </View>
-    </Modal>
+    </Animated.View>
   );
 }
 

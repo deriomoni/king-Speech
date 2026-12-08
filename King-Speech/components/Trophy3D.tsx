@@ -210,7 +210,13 @@ function parseGlb(buf: ArrayBuffer): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", read(prim.attributes.POSITION));
   if (prim.attributes.NORMAL != null) g.setAttribute("normal", read(prim.attributes.NORMAL));
-  else g.computeVertexNormals();
+  // Quantized (8/16-bit) normals band and shimmer as the trophy turns —
+  // rebuild smooth float normals from the surface instead.
+  const nAttr = g.getAttribute("normal") as THREE.BufferAttribute | undefined;
+  if (!nAttr || !(nAttr.array instanceof Float32Array)) {
+    g.deleteAttribute("normal");
+    g.computeVertexNormals();
+  }
   if (prim.attributes.COLOR_0 != null) g.setAttribute("color", read(prim.attributes.COLOR_0));
   if (prim.indices != null) g.setIndex(read(prim.indices));
   return g;
@@ -298,7 +304,7 @@ export default function Trophy3D({
       const scene = new THREE.Scene();
       // a little above the trophy, looking down at it — the top of the base shows
       const px = w / art[0]; // buffer pixels per artboard unit
-      const camera = new THREE.PerspectiveCamera(33, rw / rh, 0.01, 10);
+      const camera = new THREE.PerspectiveCamera(33, rw / rh, 0.1, 5); // tighter depth range: no z-fighting shimmer
       camera.position.set(0, 0.25, 0.92);
       camera.lookAt(0, 0.085, 0);
 
@@ -309,6 +315,8 @@ export default function Trophy3D({
         vertexShader: GLASS_VERT,
         fragmentShader: GLASS_FRAG,
         defines: { MATTE: 1 },
+        // full float precision: mediump shading rippled on some iPhones
+        precision: "highp",
         uniforms: {
           uDeep: { value: rgb("#A8580C") },
           uBody: { value: rgb("#F6C443") },
