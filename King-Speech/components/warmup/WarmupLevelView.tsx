@@ -125,6 +125,7 @@ export default function WarmupLevelView({
 
       {transitionTo === null && step === "mouth" && data && (
         <MouthExerciseView
+          moduleId={moduleId}
           exercise={data.task2_mouth}
           infoKey={mouthInfoKey}
           topPad={topPad}

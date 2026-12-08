@@ -11,7 +11,7 @@ import { reading as R } from "@/theme/tokens";
 import ReadingText, { tokenizeReading } from "@/components/ReadingText";
 import { readingInk, readingTint } from "@/components/reading/readingTheme";
 import { rs } from "@/lib/responsive";
-import { SpecialTaskBadge, RuleFlash } from "@/components/reading/SpecialTask";
+import { SpecialTaskCard, RuleFlash } from "@/components/reading/SpecialTask";
 
 /**
  * «Медленное чтение» (Reading level, every other module): the same text, but
@@ -153,23 +153,27 @@ export default function SlowReadingView({ fullText, moduleColor, bgColor, topPad
         showsVerticalScrollIndicator={false}
       >
         <Animated.View entering={FadeInDown.duration(420)} style={st.head}>
-          {phase === "idle" ? (
-            <SpecialTaskBadge lang={lang} name={label("Медленное чтение", "Slow reading", "Баяу оқу")} />
-          ) : (
+          {phase !== "idle" ? (
             <Text style={[st.kicker, { color: tint }]}>{label("МЕДЛЕННОЕ ЧТЕНИЕ", "SLOW READING", "БАЯУ ОҚУ")}</Text>
-          )}
+          ) : null}
           {workTitle ? <Text style={[st.title, { color: theme.text }]}>{workTitle}</Text> : null}
           {author ? <Text style={[st.author, { color: readingInk(dark, 0.5) }]}>{author.toUpperCase()}</Text> : null}
-          {phase === "idle" ? (
-            <Text style={[st.how, { color: readingInk(dark, 0.7) }]}>
-              {label(
+        </Animated.View>
+
+        {phase === "idle" ? (
+          <View style={{ marginTop: rs(20) }}>
+            <SpecialTaskCard
+              lang={lang}
+              tint={tint}
+              name={label("Медленное чтение", "Slow reading", "Баяу оқу")}
+              how={label(
                 "Читай вслух только подсвеченное слово. После каждого слова — пауза такой же длины: молчи и держи темп. Так ты отучаешься тараторить и вдумываешься в каждое слово. Запись не ведётся.",
                 "Read aloud only the lit word. After each word comes a pause just as long — stay silent and keep the pace. It breaks the habit of rushing and makes you weigh every word. Nothing is recorded.",
                 "Тек жарқыраған сөзді дауыстап оқыңыз. Әр сөзден кейін дәл сондай ұзақ үзіліс болады — үндемей, қарқынды ұстаңыз. Осылай асығыс сөйлеуден арылып, әр сөзге ой жүгіртесіз. Жазба жүргізілмейді.",
               )}
-            </Text>
-          ) : null}
-        </Animated.View>
+            />
+          </View>
+        ) : null}
 
         <View onLayout={(e) => (canvasTop.current = e.nativeEvent.layout.y)} style={{ marginTop: rs(26) }}>
           <ReadingText
@@ -239,7 +243,6 @@ const st = StyleSheet.create({
   kicker: { fontFamily: "Geologica_700Bold", fontSize: 12.5, letterSpacing: 1.2 },
   title: { fontFamily: "Literata_600SemiBold", fontSize: 28, lineHeight: 34 },
   author: { fontFamily: "Geologica_600SemiBold", fontSize: 12, letterSpacing: 1 },
-  how: { fontFamily: "Geologica_400Regular", fontSize: 15, lineHeight: 22, marginTop: 12, maxWidth: 360 },
   track: { position: "absolute", left: 28, right: 28, height: 4, borderRadius: 2, overflow: "hidden" },
   fill: { height: 4, borderRadius: 2 },
   footer: { position: "absolute", left: 0, right: 0, alignItems: "center" },

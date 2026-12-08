@@ -121,8 +121,16 @@ export const ZONES_A: SyllableSet = {
   key: "zonesA",
   title: { ru: "Все зоны артикуляции", en: "Every articulation zone", kk: "Барлық артикуляция аймағы" },
   hint: { ru: "Прорабатывает все зоны артикуляции — лучше перед зеркалом", en: "Works every articulation zone — best in front of a mirror", kk: "Барлық артикуляция аймағын жаттықтырады — айна алдында жасаған жақсы" },
-  rows: [["ГБДА", "ГБДО", "ГБДУ", "ГБДИ", "ГБДЫ"], ["ТПКА", "ТПКО", "ТПКУ", "ТПКЭ", "ТПКИ", "ТПКЫ"]],
+  rows: [["ГБДА", "ГБДО", "ГБДУ"], ["ГБДЭ", "ГБДИ", "ГБДЫ"]],
   beatsPerItem: 1, // one item per beat (sped up Dec 2026)
+};
+
+export const ZONES_TPK: SyllableSet = {
+  key: "zonesTpk",
+  title: { ru: "ТПКА — ТПКО — ТПКУ", en: "TPKA — TPKO — TPKU", kk: "ТПКА — ТПКО — ТПКУ" },
+  hint: { ru: "Губы, кончик и корень языка — каждый звук отдельно и чётко", en: "Lips, tongue tip and back — every sound crisp and separate", kk: "Ерін, тілдің ұшы мен түбі — әр дыбыс бөлек әрі анық" },
+  rows: [["ТПКА", "ТПКО", "ТПКУ"], ["ТПКЭ", "ТПКИ", "ТПКЫ"]],
+  beatsPerItem: 1,
 };
 
 export const ZONES_B: SyllableSet = {
@@ -151,13 +159,14 @@ export const SYLLABLE_SETS: Record<string, SyllableSet> = {
   kashaB: KASHA_B,
   zonesA: ZONES_A,
   zonesB: ZONES_B,
+  zonesTpk: ZONES_TPK,
 };
 
 /** A syllable task: the sets played back to back, looped until `seconds` pass. */
 export interface SyllableTask {
   sets: SyllableSet[];
   seconds: number;
-  /** from module 10: every pass through a set goes a little faster */
+  /** from module 3: from the second pass on, every pass goes a little faster */
   speedUp?: boolean;
 }
 
@@ -165,12 +174,21 @@ export interface SyllableTask {
 export const SPEED_STEP = 0.1;
 export const SPEED_MAX = 1.6;
 
+/** One syllable family per level, easy → hard, then round again. */
+const SYLLABLE_ROTATION: SyllableSet[] = [KASHA_B, ZONES_A, ZONES_TPK, KASHA_A, ZONES_B];
+/** Drill length grows module by module up to 3 minutes. */
+const SYLLABLE_BASE_SEC = 40;
+const SYLLABLE_STEP_SEC = 15;
+const SYLLABLE_MAX_SEC = 180;
+
 /**
- * «Каша во рту» on every third module; the articulation-zones drill (ГБДА /
- * ТПКА + ПРА—ТРА—КРА, 3 minutes) on all the others — «почти через каждый модуль».
+ * Each level drills ONE syllable family (e.g. only ГБДА…ГБДЫ). From module 3
+ * the second and later passes speed up; the drill gets longer every module
+ * (40 s, 55 s, 70 s … capped at 3 minutes).
  */
 export function syllableTaskForModule(moduleId: number): SyllableTask {
-  const speedUp = moduleId >= 10;
-  if ((Math.max(1, moduleId) - 1) % 3 === 0) return { sets: [KASHA_B, KASHA_A], seconds: 50, speedUp }; // easy → hard
-  return { sets: [ZONES_A, ZONES_B], seconds: 180, speedUp };
+  const m = Math.max(1, moduleId);
+  const set = SYLLABLE_ROTATION[(m - 1) % SYLLABLE_ROTATION.length];
+  const seconds = Math.min(SYLLABLE_MAX_SEC, SYLLABLE_BASE_SEC + (m - 1) * SYLLABLE_STEP_SEC);
+  return { sets: [set], seconds, speedUp: m >= 3 };
 }

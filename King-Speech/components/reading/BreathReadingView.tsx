@@ -17,7 +17,7 @@ import NextChevron from "@/components/NextChevron";
 import { readingInk, readingTint } from "@/components/reading/readingTheme";
 import type { BreathText } from "@/constants/breathTexts";
 import { rs } from "@/lib/responsive";
-import { SpecialTaskBadge, RuleFlash } from "@/components/reading/SpecialTask";
+import { SpecialTaskCard, RuleFlash } from "@/components/reading/SpecialTask";
 
 /**
  * «Речевое дыхание» — pre-step of some high-rank Reading levels. For each
@@ -82,11 +82,9 @@ export default function BreathReadingView({ text, moduleColor, bgColor, topPad, 
   return (
     <View style={[st.root, { backgroundColor: bgColor, paddingTop: topPad + rs(52), paddingBottom: bottomPad + rs(24) }]}>
       <View style={st.head}>
-        {block < 0 ? (
-          <SpecialTaskBadge lang={lang} name={L("Речевое дыхание", "Speech breathing", "Сөйлеу тынысы")} />
-        ) : (
+        {block >= 0 ? (
           <Text style={[st.kicker, { color: tint }]}>{L("РЕЧЕВОЕ ДЫХАНИЕ", "SPEECH BREATHING", "СӨЙЛЕУ ТЫНЫСЫ")}</Text>
-        )}
+        ) : null}
         <Text style={[st.title, { color: theme.text }]}>{text.title}</Text>
         {text.author ? <Text style={[st.author, { color: readingInk(dark, 0.5) }]}>{text.author.toUpperCase()}</Text> : null}
         {block >= 0 ? (
@@ -100,13 +98,18 @@ export default function BreathReadingView({ text, moduleColor, bgColor, topPad, 
 
       <View style={st.stage}>
         {block < 0 ? (
-          <Animated.Text entering={FadeInDown.duration(420)} style={[st.how, { color: readingInk(dark, 0.75) }]}>
-            {L(
-              "Перед каждым блоком сделай спокойный вдох животом, а потом прочитай весь блок вслух на одном выдохе. Блоки растут — дыхание должно становиться длиннее. Не добирай воздух посередине.",
-              "Before each block take a calm belly breath, then read the whole block aloud on one exhale. The blocks grow, so your breath has to last longer. Don't sneak a breath in the middle.",
-              "Әр блоктың алдында іштен сабырлы дем алып, бүкіл блокты бір дем шығарумен дауыстап оқыңыз. Блоктар ұзара береді — тынысыңыз да ұзаруы керек. Ортасында қайта дем алмаңыз.",
-            )}
-          </Animated.Text>
+          <View style={{ alignSelf: "stretch" }}>
+            <SpecialTaskCard
+              lang={lang}
+              tint={tint}
+              name={L("Речевое дыхание", "Speech breathing", "Сөйлеу тынысы")}
+              how={L(
+                "Перед каждым блоком сделай спокойный вдох животом, а потом прочитай весь блок вслух на одном выдохе. Блоки растут — дыхание должно становиться длиннее. Не добирай воздух посередине.",
+                "Before each block take a calm belly breath, then read the whole block aloud on one exhale. The blocks grow, so your breath has to last longer. Don't sneak a breath in the middle.",
+                "Әр блоктың алдында іштен сабырлы дем алып, бүкіл блокты бір дем шығарумен дауыстап оқыңыз. Блоктар ұзара береді — тынысыңыз да ұзаруы керек. Ортасында қайта дем алмаңыз.",
+              )}
+            />
+          </View>
         ) : inhale ? (
           <Animated.View key={`in-${block}`} entering={FadeIn.duration(250)} exiting={FadeOut.duration(200)} style={st.inhaleBox}>
             <Animated.View style={[st.ring, { borderColor: tint, backgroundColor: tint + "22" }, ringStyle]} />

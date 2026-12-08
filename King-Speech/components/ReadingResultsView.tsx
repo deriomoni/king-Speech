@@ -66,7 +66,8 @@ interface Props {
   isDark: boolean;
   t: (key: any) => string;
   lang: Lang;
-  onRetry: () => void;
+  /** Re-record; undefined once the retake limit is used up (button hidden). */
+  onRetry?: () => void;
   onSave: (selfRating: number, saveToLibrary: boolean) => void | Promise<void>;
   /** «Далее» after the save choice — leaves the review. */
   onFinish: () => void;
@@ -439,10 +440,14 @@ export default function ReadingResultsView({
               }
             : undefined
         }
-        onRetry={() => {
-          player.pause();
-          onRetry();
-        }}
+        onRetry={
+          onRetry
+            ? () => {
+                player.pause();
+                onRetry();
+              }
+            : undefined
+        }
         onSave={onSave}
         onFinish={() => {
           player.pause();
@@ -555,13 +560,15 @@ export default function ReadingResultsView({
 
         {/* Actions */}
         <Animated.View entering={FadeInDown.delay(320).duration(500)} style={st.actions}>
-          <Pressable
-            onPress={onRetry}
-            disabled={saving}
-            style={({ pressed }) => [st.secondaryBtn, st.retryBtn, { backgroundColor: theme.btnSecondary }, { opacity: pressed ? 0.85 : 1 }]}
-          >
-            <Text style={[st.retryText, { color: theme.btnSecondaryText }]}>{t("replay")}</Text>
-          </Pressable>
+          {onRetry ? (
+            <Pressable
+              onPress={onRetry}
+              disabled={saving}
+              style={({ pressed }) => [st.secondaryBtn, st.retryBtn, { backgroundColor: theme.btnSecondary }, { opacity: pressed ? 0.85 : 1 }]}
+            >
+              <Text style={[st.retryText, { color: theme.btnSecondaryText }]}>{t("replay")}</Text>
+            </Pressable>
+          ) : null}
           <Pressable
             onPress={() => canSave && Promise.resolve(onSave(selfRating, false)).then(onFinish)}
             disabled={!canSave}
@@ -643,7 +650,8 @@ function ListenStage({
   lang: Lang;
   hasAudio: boolean;
   onClose?: () => void;
-  onRetry: () => void;
+  /** Re-record; undefined once the retake limit is used up (button hidden). */
+  onRetry?: () => void;
   onSave: (rating: number, toLibrary: boolean) => void | Promise<void>;
   onFinish: () => void;
   heardAll: boolean;
@@ -822,11 +830,13 @@ function ListenStage({
               <Ionicons name="play" size={rs(26)} color={bg} style={{ marginLeft: rs(4) }} />
             )}
           </Pressable>
-          <Pressable onPress={onRetry} disabled={saving} hitSlop={10} style={st.lsRetry}>
-            <Text style={[st.lsSpeedText, { color: readingInk(dark, 0.6) }]}>
-              {pickLang(lang, { ru: "Заново", en: "Again", kk: "Қайта" })}
-            </Text>
-          </Pressable>
+          {onRetry ? (
+            <Pressable onPress={onRetry} disabled={saving} hitSlop={10} style={st.lsRetry}>
+              <Text style={[st.lsSpeedText, { color: readingInk(dark, 0.6) }]}>
+                {pickLang(lang, { ru: "Заново", en: "Again", kk: "Қайта" })}
+              </Text>
+            </Pressable>
+          ) : null}
           <Pressable onPress={player.cycleSpeed} hitSlop={10} style={st.lsSpeed}>
             <Text style={[st.lsSpeedText, { color: readingInk(dark, 0.6) }]}>{player.speedLabel}</Text>
           </Pressable>
@@ -861,6 +871,7 @@ function ListenStage({
               style={[
                 st.lsRateBtn,
                 st.lsStarsBar,
+                { backgroundColor: readingInk(dark, 0.06), borderColor: readingInk(dark, 0.1) },
               ]}
             >
               {[1, 2, 3, 4, 5].map((n) => (
@@ -874,7 +885,7 @@ function ListenStage({
                   locked={saving || saved}
                   hint={rating === 0}
                   accent={STAR_GOLD}
-                  trackColor="#262628"
+                  trackColor={readingInk(dark, 0.55)}
                   onPress={() => pick(n)}
                 />
               ))}
@@ -1100,17 +1111,15 @@ const st = StyleSheet.create({
   lsSpeed: { position: "absolute", right: 0, top: 22 },
   lsRetry: { position: "absolute", left: 0, top: 22 },
   lsNextBtn: { flexDirection: "row", gap: 8 },
-  // White bar, black stars that turn gold once picked; taller and a bit
-  // higher than the «Оценить себя» button it replaces.
+  // Neutral (ink-tinted) bar, muted stars that turn gold once picked; taller
+  // and a bit higher than the «Оценить себя» button it replaces.
   lsStarsBar: {
     flexDirection: "row",
     justifyContent: "space-evenly",
-    backgroundColor: "#FFFFFF",
     height: 72,
     borderRadius: 36,
     marginTop: 14,
     borderWidth: 1.5,
-    borderColor: "rgba(38,38,40,0.08)",
   },
   lsSave: { marginTop: 14, alignItems: "center", gap: 12 },
   lsSaveText: { fontFamily: "Geologica_600SemiBold", fontSize: 15.5, textAlign: "center" },

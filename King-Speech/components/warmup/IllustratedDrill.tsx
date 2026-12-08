@@ -57,6 +57,7 @@ export interface IllustratedExercise {
   title: LText;
   /** One short how-to line. */
   desc: LText;
+  /** Portrait frames; empty = text-only exercise (no portrait drawn for it). */
   frames: WarmupArt[];
   /** Gold direction arrow under the portrait, per frame (tube to the side). */
   arrows?: (WarmupArt | undefined)[];
@@ -140,7 +141,175 @@ export const ILLUSTRATED_EXERCISES: IllustratedExercise[] = [
   },
 ];
 
-export const getIllustrated = (key: string) => ILLUSTRATED_EXERCISES.find((e) => e.key === key)!;
+/**
+ * Text-only mouth exercises (no portrait exists for them): classic speech-
+ * therapy articulation drills, each with a clear how-to line and a rhythm.
+ */
+const bt = (label: LText, sec: number): Beat => ({ frame: 0, label, sec });
+export const TEXT_EXERCISES: IllustratedExercise[] = [
+  {
+    key: "spatula",
+    title: L("Лопатка и иголочка", "Spatula and needle", "Күрекше мен ине"),
+    desc: L(
+      "Положи широкий расслабленный язык на нижнюю губу, потом сделай его узким и острым. Чередуй.",
+      "Lay a wide relaxed tongue on your lower lip, then make it narrow and pointed. Alternate.",
+      "Кең, босаңсыған тілді төменгі ерінге қойыңыз, сосын оны жіңішке әрі үшкір етіңіз. Кезектестіріңіз.",
+    ),
+    frames: [],
+    beats: [bt(L("широкий", "wide", "кең"), 2), bt(L("острый", "pointed", "үшкір"), 2)],
+    totalSec: 20,
+  },
+  {
+    key: "clock",
+    title: L("Часики", "Clock pendulum", "Сағат тілі"),
+    desc: L(
+      "Улыбнись, приоткрой рот. Кончиком языка касайся то левого, то правого уголка губ.",
+      "Smile with your mouth slightly open. Touch the left, then the right corner of your lips with the tongue tip.",
+      "Күлімсіреп, аузыңызды сәл ашыңыз. Тілдің ұшымен ерніңіздің сол, сосын оң бұрышына тигізіңіз.",
+    ),
+    frames: [],
+    beats: [bt(L("влево", "left", "солға"), 1), bt(L("вправо", "right", "оңға"), 1)],
+    totalSec: 20,
+  },
+  {
+    key: "swing",
+    title: L("Качели", "Swing", "Әткеншек"),
+    desc: L(
+      "Рот открыт. Кончик языка — за верхние зубы, потом за нижние. Челюсть не двигается.",
+      "Mouth open. Tongue tip behind the upper teeth, then behind the lower ones. Keep the jaw still.",
+      "Ауыз ашық. Тілдің ұшы — үстіңгі тістердің артына, сосын астыңғы тістердің артына. Жақ қозғалмайды.",
+    ),
+    frames: [],
+    beats: [bt(L("вверх", "up", "жоғары"), 1), bt(L("вниз", "down", "төмен"), 1)],
+    totalSec: 20,
+  },
+  {
+    key: "horse",
+    title: L("Лошадка", "Horse clicks", "Ат тұяғы"),
+    desc: L(
+      "Присоси язык к нёбу и резко оторви — громкий щелчок «цок». Губы в улыбке.",
+      "Suck your tongue up to the palate and snap it off — a loud «click». Lips in a smile.",
+      "Тілді таңдайға жабыстырып, кенет ажыратыңыз — қатты «тық» дыбысы. Ерін күлімсіреп тұрады.",
+    ),
+    frames: [],
+    beats: [bt(L("цок", "click", "тық"), 0.8)],
+    totalSec: 16,
+  },
+  {
+    key: "smileTube",
+    title: L("Улыбка — трубочка", "Smile — tube", "Күлкі — түтікше"),
+    desc: L(
+      "Широко улыбнись, показав зубы, затем вытяни сомкнутые губы вперёд трубочкой.",
+      "Smile wide showing your teeth, then push closed lips forward into a tube.",
+      "Тістеріңізді көрсетіп кең күлімсіреңіз, сосын жабық еріндеріңізді алға түтікше етіп созыңыз.",
+    ),
+    frames: [],
+    beats: [bt(L("улыбка", "smile", "күлкі"), 1.5), bt(L("трубочка", "tube", "түтікше"), 1.5)],
+    totalSec: 21,
+  },
+  {
+    key: "brushTeeth",
+    title: L("Чистим зубы языком", "Brush teeth with the tongue", "Тілмен тіс тазалау"),
+    desc: L(
+      "Губы сомкнуты. Проведи языком по внешней стороне зубов: сверху слева направо, снизу обратно.",
+      "Lips closed. Run your tongue along the outside of your teeth: top from left to right, bottom back.",
+      "Ерін жабық. Тілді тістердің сыртқы бетімен жүргізіңіз: үстіңгі жағы солдан оңға, астыңғысы кері.",
+    ),
+    frames: [],
+    beats: [bt(L("сверху", "top", "үстімен"), 2), bt(L("снизу", "bottom", "астымен"), 2)],
+    totalSec: 24,
+  },
+  {
+    key: "yawn",
+    title: L("Зевок", "Yawn", "Есінеу"),
+    desc: L(
+      "Открой рот как при зевке, почувствуй, как поднимается нёбо. На выдохе расслабь челюсть.",
+      "Open your mouth as in a yawn and feel the soft palate lift. Relax your jaw as you breathe out.",
+      "Есінегендей аузыңызды ашып, таңдайдың көтерілгенін сезініңіз. Дем шығарғанда жақты босаңсытыңыз.",
+    ),
+    frames: [],
+    beats: [bt(L("зевок", "yawn", "есінеу"), 3), bt(L("выдох", "breathe out", "дем шығару"), 3)],
+    totalSec: 24,
+  },
+  {
+    key: "lipTrill",
+    title: L("Губной тренаж «бррр»", "Lip trill «brrr»", "Ерін дірілі «бррр»"),
+    desc: L(
+      "Расслабь губы и выдыхай так, чтобы они вибрировали: «бррр». Звук ровный, без рывков.",
+      "Relax your lips and breathe out so that they vibrate: «brrr». Keep the sound even.",
+      "Ерініңізді босаңсытып, дірілдейтіндей дем шығарыңыз: «бррр». Дыбыс бірқалыпты болсын.",
+    ),
+    frames: [],
+    beats: [bt(L("вдох", "breathe in", "дем алу"), 2), bt(L("бррр", "brrr", "бррр"), 4)],
+    totalSec: 24,
+  },
+  {
+    key: "cheeks",
+    title: L("Щёки-шарики", "Cheek balloons", "Шар ұрт"),
+    desc: L(
+      "Надуй обе щёки, затем перегоняй воздух из одной щеки в другую. Губы держи плотно.",
+      "Puff both cheeks, then push the air from one cheek to the other. Keep your lips tight.",
+      "Екі ұртты да үрлеңіз, сосын ауаны бір ұрттан екіншісіне айдаңыз. Ерінді тығыз ұстаңыз.",
+    ),
+    frames: [],
+    beats: [bt(L("обе", "both", "екеуі"), 1.5), bt(L("левая", "left", "сол"), 1.5), bt(L("правая", "right", "оң"), 1.5)],
+    totalSec: 22,
+  },
+  {
+    key: "painter",
+    title: L("Маляр", "Painter", "Сырлаушы"),
+    desc: L(
+      "Улыбнись, открой рот. Кончиком языка «крась» нёбо — от верхних зубов назад и обратно.",
+      "Smile and open your mouth. «Paint» the palate with the tongue tip — from the upper teeth back and forward again.",
+      "Күлімсіреп, аузыңызды ашыңыз. Тілдің ұшымен таңдайды «сырлаңыз» — үстіңгі тістерден артқа және кері.",
+    ),
+    frames: [],
+    beats: [bt(L("назад", "back", "артқа"), 1.5), bt(L("вперёд", "forward", "алға"), 1.5)],
+    totalSec: 21,
+  },
+  {
+    key: "chewHum",
+    title: L("Жуём с «ммм»", "Chew and hum", "«Ммм» деп шайнау"),
+    desc: L(
+      "Губы сомкнуты. Делай широкие жевательные движения и тяни «ммм» — звук уходит в маску лица.",
+      "Lips closed. Make big chewing moves while humming «mmm» — feel the sound buzz in your face.",
+      "Ерін жабық. Кең шайнау қимылын жасап, «ммм» деп созыңыз — дыбыс бетке барып тұрады.",
+    ),
+    frames: [],
+    beats: [bt(L("ммм-ням", "mmm-nyam", "ммм-ням"), 2)],
+    totalSec: 20,
+  },
+  {
+    key: "jawDrop",
+    title: L("Свободная челюсть", "Loose jaw", "Еркін жақ"),
+    desc: L(
+      "Опусти челюсть свободно вниз, как будто она тяжёлая, и чётко скажи «па-та-ка».",
+      "Let your jaw drop loosely as if it were heavy, and say «pa-ta-ka» clearly.",
+      "Жақты ауыр сияқты еркін түсіріп, «па-та-ка» деп анық айтыңыз.",
+    ),
+    frames: [],
+    beats: [bt(L("па", "pa", "па"), 0.7), bt(L("та", "ta", "та"), 0.7), bt(L("ка", "ka", "ка"), 0.7)],
+    totalSec: 18,
+  },
+];
+
+const ALL_EXERCISES = [...ILLUSTRATED_EXERCISES, ...TEXT_EXERCISES];
+export const getIllustrated = (key: string) => ALL_EXERCISES.find((e) => e.key === key) ?? ILLUSTRATED_EXERCISES[0];
+
+/**
+ * Mouth warm-up for a module: module 1 — the four illustrated exercises;
+ * later modules — one illustrated exercise (rotating) plus three text-only ones
+ * (step 5 over a pool of 12, so neighbouring modules never repeat a set).
+ */
+export function mouthExercisesForModule(moduleId: number): IllustratedExercise[] {
+  if (moduleId <= 1) return ILLUSTRATED_EXERCISES;
+  const k = moduleId - 2;
+  const pic = ILLUSTRATED_EXERCISES[k % ILLUSTRATED_EXERCISES.length];
+  const n = TEXT_EXERCISES.length;
+  const start = (k * 5) % n;
+  const texts = [0, 1, 2].map((i) => TEXT_EXERCISES[(start + i) % n]);
+  return [texts[0], pic, texts[1], texts[2]];
+}
 
 // Figma: the chest arrow starts 46.8pt below the top of the figure frame.
 const CHEST_ARROW_TOP = 46.8;
@@ -213,10 +382,11 @@ export default function IllustratedDrill({ exercise, lang, height, seconds, onDo
   }, [exercise, total]);
 
   const b = exercise.beats[beat] ?? exercise.beats[0];
+  const textOnly = exercise.frames.length === 0;
   const art0 = exercise.frames[0];
-  const scale = height / art0.height;
-  const w = art0.width * scale;
-  const h = height;
+  const scale = textOnly ? 1 : height / art0.height;
+  const w = textOnly ? height * 0.72 : art0.width * scale;
+  const h = textOnly ? height * 0.72 : height;
 
   // Chest: the gold arrow rises and fades while the sound is held.
   const rise = useSharedValue(0);
@@ -246,6 +416,18 @@ export default function IllustratedDrill({ exercise, lang, height, seconds, onDo
     return () => cancelAnimation(breathe);
   }, [breathe]);
   const stillOnly = exercise.frames.length === 1 && !exercise.chestArrow;
+  // Text-only: the ring pulses on every beat.
+  const pulse = useSharedValue(0);
+  useEffect(() => {
+    if (!textOnly) return;
+    pulse.value = 1;
+    pulse.value = withTiming(0, { duration: Math.min(900, b.sec * 1000), easing: Easing.out(Easing.quad) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tick, textOnly]);
+  const pulseStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 + pulse.value * 0.06 }],
+    opacity: 0.55 + pulse.value * 0.45,
+  }));
   const breatheStyle = useAnimatedStyle(() => ({
     transform: [{ scale: stillOnly ? 1 + breathe.value * 0.015 : 1 }],
   }));
@@ -256,6 +438,18 @@ export default function IllustratedDrill({ exercise, lang, height, seconds, onDo
 
   return (
     <View style={styles.wrap}>
+      {textOnly ? (
+        <View style={{ width: w, height: h, alignItems: "center", justifyContent: "center" }}>
+          <Animated.View
+            style={[StyleSheet.absoluteFill, { borderRadius: w / 2, borderWidth: 3, borderColor: theme.accent, backgroundColor: theme.accent + "14" }, pulseStyle]}
+          />
+          {!!b.label && (
+            <Animated.Text key={`tb-${tick}`} entering={ZoomIn.duration(260)} style={[styles.ringWord, { color: theme.text }]}>
+              {pickLang(lang, b.label)}
+            </Animated.Text>
+          )}
+        </View>
+      ) : (
       <Animated.View style={[{ width: w, height: h }, breatheStyle]}>
         {exercise.frames.map((art, k) => (
           <Frame key={k} art={art} active={k === b.frame} w={w} h={h} color={theme.text} />
@@ -272,6 +466,7 @@ export default function IllustratedDrill({ exercise, lang, height, seconds, onDo
           </Animated.View>
         )}
       </Animated.View>
+      )}
 
       {hasArrows && (
         <View style={[styles.arrowSlot, { width: arrowW }]}>
@@ -285,7 +480,7 @@ export default function IllustratedDrill({ exercise, lang, height, seconds, onDo
         </View>
       )}
 
-      {exercise.phrase ? (
+      {textOnly ? null : exercise.phrase ? (
         <Text style={[styles.phrase, { color: theme.text }]}>«{pickLang(lang, exercise.phrase)}»</Text>
       ) : (
         <View style={styles.beatSlot}>
@@ -314,6 +509,7 @@ const styles = StyleSheet.create({
   arrowSlot: { height: 22, marginTop: 14 },
   beatSlot: { height: 38, marginTop: 18, justifyContent: "center" },
   beat: { fontFamily: warmupFonts.title, fontSize: 28, letterSpacing: -0.3 },
+  ringWord: { fontFamily: warmupFonts.title, fontSize: 30, letterSpacing: -0.3, textAlign: "center", paddingHorizontal: 12 },
   phrase: {
     fontFamily: warmupFonts.title,
     fontSize: 20,

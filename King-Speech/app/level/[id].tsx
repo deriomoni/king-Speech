@@ -1,3 +1,4 @@
+import { MAX_RETAKES } from "@/constants/retakes";
 import React, { useState, useEffect, useRef } from "react";
 import { appAlert } from "@/lib/appAlert";
 import {
@@ -776,6 +777,15 @@ export default function LevelScreen() {
     }
   };
 
+  // A scored reading take can be re-recorded at most MAX_RETAKES times.
+  const [retakeCount, setRetakeCount] = useState(0);
+  const canRetake = retakeCount < MAX_RETAKES;
+  const handleRetake = () => {
+    if (!canRetake) return;
+    setRetakeCount((n) => n + 1);
+    handleRetry();
+  };
+
   const handleRetry = () => {
     setShowResults(false);
     setCurrentAnalysis(null);
@@ -1093,7 +1103,7 @@ export default function LevelScreen() {
               isDark={isDark}
               t={t}
               lang={lang}
-              onRetry={handleRetry}
+              onRetry={canRetake ? handleRetake : undefined}
               onSave={handleReadingSave}
               onFinish={handleReadingFinish}
               saving={readingSaving}

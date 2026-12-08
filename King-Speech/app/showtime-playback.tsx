@@ -1,3 +1,4 @@
+import { MAX_RETAKES, showtimeRetakesUsed, addShowtimeRetake } from "@/constants/retakes";
 import React, { useState, useEffect, useRef } from "react";
 import { appAlert } from "@/lib/appAlert";
 import { ageGroupParam } from "@/lib/audience";
@@ -382,6 +383,10 @@ export default function ShowtimePlaybackScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runKey]);
   const isTrainer = modeParam === "trainer" || isAuthorRun;
+  // Path level: at most MAX_RETAKES re-records, then «Ещё раз» is hidden.
+  // The standalone Show Time mode (trainer / author / free play) is unlimited.
+  const isPathRun = !isTrainer && !!getLevelById(levelId);
+  const canRetake = !isPathRun || showtimeRetakesUsed(levelId) < MAX_RETAKES;
   const { hasRoyal } = useRoyalAccess();
   const studioTrials = useStudioTrials();
   const [paywallOpen, setPaywallOpen] = useState(false);
@@ -969,6 +974,7 @@ export default function ShowtimePlaybackScreen() {
 
           {/* Actions */}
           <View style={pb.actions}>
+            {canRetake ? (
             <Pressable
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -982,7 +988,8 @@ export default function ShowtimePlaybackScreen() {
                   router.replace({ pathname: "/showtime-stage", params: { source: "author", title: title ?? "", text: scriptTextParam ?? "", category: categoryParam ?? "", draftId: draftIdParam ?? "" } });
                   return;
                 }
-                router.replace({ pathname: "/showtime-stage", params: { levelId, mode: isTrainer ? "trainer" : "game" } });
+                if (isPathRun) addShowtimeRetake(levelId);
+                router.replace({ pathname: "/showtime-stage", params: { levelId, mode: isTrainer ? "trainer" : "game", retake: "1" } });
               }}
               style={({ pressed }) => [
                 pb.btn,
@@ -994,6 +1001,7 @@ export default function ShowtimePlaybackScreen() {
             >
               <Text style={[pb.btnTextSecondary, { color: theme.text }]} numberOfLines={1}>{t("again")}</Text>
             </Pressable>
+            ) : null}
             <Pressable
               onPress={handleDone}
               disabled={completing || isSilent || !analysisResult}

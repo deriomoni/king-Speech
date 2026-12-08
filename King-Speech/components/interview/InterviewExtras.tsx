@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, Pressable } from "react-native";
 import Animated, { Easing, FadeIn, LinearTransition } from "react-native-reanimated";
 
@@ -9,6 +9,7 @@ import { useTheme } from "@/context/ThemeContext";
 import { pickLang, type Lang } from "@/context/LangContext";
 import type { SpeechTip } from "@/constants/speechTips";
 import { rs } from "@/lib/responsive";
+import { fetchAnswerHint, type AnswerHint } from "@/services/answerHint";
 import Svg, { Path } from "react-native-svg";
 
 /** A check mark with a heavy stroke (Ionicons' one is too thin on a chip). */
@@ -21,12 +22,28 @@ function BoldCheck({ size, color }: { size: number; color: string }) {
 }
 
 /**
- * Under an interview question: a hint on how to build the answer. Collapsed
- * to its title so the question stays the hero; tap to read the full advice.
+ * Under an interview question: a hint on how to build the answer to THIS
+ * question (AI advice, not a ready answer); the generic tip is the fallback
+ * while it loads or if the server is unavailable. Collapsed to its title so
+ * the question stays the hero; tap to read the full advice.
  */
-export function InterviewHint({ tip, lang }: { tip: SpeechTip; lang: Lang }) {
+export function InterviewHint({ tip, lang, question }: { tip: SpeechTip; lang: Lang; question?: string }) {
   const { theme } = useTheme();
   const [open, setOpen] = useState(false);
+  const [ai, setAi] = useState<AnswerHint | null>(null);
+  useEffect(() => {
+    if (!question) return;
+    let alive = true;
+    setAi(null);
+    fetchAnswerHint(question, lang).then((h) => {
+      if (alive && h) setAi(h);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [question, lang]);
+  const title = ai ? ai.title : pickLang(lang, tip.title);
+  const body = ai ? ai.body : pickLang(lang, tip.body);
   return (
     <Animated.View layout={HINT_LAYOUT} entering={FadeIn.delay(900).duration(500)} style={st.hintWrap}>
       <Pressable
@@ -43,8 +60,10 @@ export function InterviewHint({ tip, lang }: { tip: SpeechTip; lang: Lang }) {
       </Pressable>
       {open ? (
         <Animated.View entering={FadeIn.delay(180).duration(420)}>
-          <Text style={[st.hintSub, { color: theme.text }]}>{pickLang(lang, tip.title)}</Text>
-          <Text style={[st.hintBody, { color: theme.textSecondary }]}>{pickLang(lang, tip.body)}</Text>
+          <Animated.View key={ai ? "ai" : "tip"} entering={FadeIn.duration(320)}>
+            <Text style={[st.hintSub, { color: theme.text }]}>{title}</Text>
+            <Text style={[st.hintBody, { color: theme.textSecondary }]}>{body}</Text>
+          </Animated.View>
         </Animated.View>
       ) : null}
     </Animated.View>

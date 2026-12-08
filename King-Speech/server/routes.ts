@@ -461,6 +461,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Interview: a hint for THIS question — how to build and phrase the answer
+  // (structure, what to mention, an opening line), never a ready answer.
+  // Cached per question+lang in memory; on any failure the client shows its
+  // generic hint.
+  const hintCache = new Map<string, { title: string; body: string }>();
+  app.post("/api/answer-hint", async (req: Request, res: Response) => {
+    const lang = getLang(req.body);
+    const question = String(req.body?.question ?? "").trim().slice(0, 600);
+    if (question.length < 4) return res.json({ available: false, reason: "empty" });
+    const key = lang + "|" + question.toLowerCase();
+    const hit = hintCache.get(key);
+    if (hit) return res.json({ available: true, ...hit });
+    if (judgeInFlight >= JUDGE_MAX_INFLIGHT) return res.status(503).json({ available: false, reason: "overloaded" });
+    judgeInFlight++;
+    try {
+      const system = withLangDirective(lang, lang === "ru"
+        ? "Ты — коуч по публичным выступлениям. Игрок должен устно ответить на вопрос собеседования. Дай СОВЕТ, как построить ответ именно на этот вопрос: с чего начать, какую структуру взять, что конкретно упомянуть, чего избегать. НЕ давай готовый ответ и не отвечай за игрока. Можно предложить одну начальную фразу-заготовку в кавычках «…». Обращайся на «ты». title — 2–5 слов (суть совета), body — 2–3 коротких предложения, до 280 символов. Верни СТРОГО JSON: {\"title\":\"...\",\"body\":\"...\"}"
+        : lang === "kk"
+          ? "Сіз — шешендік өнер коучысыз. Ойыншы сұхбат сұрағына ауызша жауап беруі керек. Дәл осы сұраққа жауапты қалай құруға КЕҢЕС беріңіз: неден бастау, қандай құрылым, нақты не айту, неден аулақ болу. Дайын жауап БЕРМЕҢІЗ. Тырнақшаға «…» алынған бір бастау сөйлемін ұсынуға болады. «Сіз» деп сөйлеңіз. title — 2–5 сөз, body — 2–3 қысқа сөйлем, 280 таңбаға дейін. Тек JSON қайтарыңыз: {\"title\":\"...\",\"body\":\"...\"}"
+          : "You are a public-speaking coach. The player must answer an interview question aloud. Give ADVICE on how to build the answer to THIS question: how to open, what structure to use, what to mention, what to avoid. Do NOT give a ready answer. You may suggest one opening line in quotes. title — 2–5 words, body — 2–3 short sentences, up to 280 chars. Return STRICTLY JSON: {\"title\":\"...\",\"body\":\"...\"}");
+      let out: string;
+      try {
+        out = await chatComplete({ system, user: question, maxTokens: tokensFor(lang, 220), json: true, model: JUDGE_MODEL });
+      } catch {
+        out = await chatComplete({ system, user: question, maxTokens: tokensFor(lang, 220), json: true });
+      }
+      let parsed: any = {};
+      try { parsed = JSON.parse(out || "{}"); } catch { parsed = {}; }
+      const title = typeof parsed.title === "string" ? parsed.title.trim().slice(0, 60) : "";
+      const body = typeof parsed.body === "string" ? parsed.body.trim().slice(0, 400) : "";
+      if (!title || !body) return res.json({ available: false, reason: "parse" });
+      if (hintCache.size > 2000) hintCache.clear();
+      hintCache.set(key, { title, body });
+      return res.json({ available: true, title, body });
+    } catch (err) {
+      console.error("answer-hint error:", err);
+      return res.status(503).json({ available: false, reason: "error" });
+    } finally {
+      judgeInFlight--;
+    }
+  });
+
   // Show Time PAID feedback formatter (speech-engine §7.4). The client sends
   // ONLY metrics + short worst-case quotes (never audio or the full transcript).
   // Claude acts strictly as an EDITOR: it turns numbers into supportive prose,

@@ -1,3 +1,4 @@
+import { MAX_RETAKES } from "@/constants/retakes";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, StyleSheet, Pressable, Platform, ActivityIndicator, ScrollView } from "react-native";
 import Animated, {
@@ -492,7 +493,13 @@ export default function TaskFlowView({
     }
   };
 
+  // Re-record a scored take at most MAX_RETAKES times per task; then the
+  // button is gone (a take that wasn't heard can always be repeated).
+  const [retakes, setRetakes] = useState<Record<number, number>>({});
+  const canRetake = (retakes[index] ?? 0) < MAX_RETAKES;
   const retryTake = () => {
+    if (!canRetake) return;
+    setRetakes((r) => ({ ...r, [index]: (r[index] ?? 0) + 1 }));
     setCurrent(null);
     setEmptyTake(false);
     setPhase("record");
@@ -732,7 +739,7 @@ export default function TaskFlowView({
           {index === challengeIndex && challengeWords.length ? <ChallengeWords words={challengeWords} lang={lang} /> : null}
           {(() => {
             const h = hintFor(index);
-            return h ? <InterviewHint key={`hint-${index}-${h.id}`} tip={h} lang={lang} /> : null;
+            return h ? <InterviewHint key={`hint-${index}-${h.id}`} tip={h} lang={lang} question={questionAt(index)} /> : null;
           })()}
           </ScrollView>
         </Animated.View>
@@ -819,11 +826,13 @@ export default function TaskFlowView({
                 <NextChevron size={rs(16)} color={theme.accentText} />
               </Pressable>
             </Animated.View>
-            <Pressable onPress={retryTake} hitSlop={8} style={({ pressed }) => [st.retryLink, { opacity: pressed ? 0.5 : 1 }]}>
-              <Text style={[st.retryText, { color: inkSoft, fontFamily: "Geologica_600SemiBold" }]}>
-                {pickLang(lang, { ru: "Переписать", en: "Re-record", kk: "Қайта жазу" })}
-              </Text>
-            </Pressable>
+            {canRetake ? (
+              <Pressable onPress={retryTake} hitSlop={8} style={({ pressed }) => [st.retryLink, { opacity: pressed ? 0.5 : 1 }]}>
+                <Text style={[st.retryText, { color: inkSoft, fontFamily: "Geologica_600SemiBold" }]}>
+                  {pickLang(lang, { ru: "Переписать", en: "Re-record", kk: "Қайта жазу" })}
+                </Text>
+              </Pressable>
+            ) : null}
           </Animated.View>
         )}
       </View>

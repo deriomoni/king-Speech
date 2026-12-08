@@ -1,3 +1,4 @@
+import { resetShowtimeRetakes } from "@/constants/retakes";
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
   View,
@@ -4808,8 +4809,10 @@ export default function ShowtimeStageScreen() {
     category: authorCategoryParam,
     draftId: authorDraftIdParam,
     entry: entryParam,
+    retake: retakeParam,
   } = useLocalSearchParams<{
     entry?: string;
+    retake?: string;
     levelId?: string;
     mode?: string;
     source?: string;
@@ -4828,6 +4831,11 @@ export default function ShowtimeStageScreen() {
   const isAuthor = authorLines.length > 0;
   const levelId = isAuthor ? "author" : levelIdParam ?? "showtime";
   const mode = modeParam ?? "game";
+  // Entered fresh (not via «Ещё раз») → the retake count starts over.
+  useEffect(() => {
+    if (!retakeParam) resetShowtimeRetakes(levelId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Opened from the Show Time tab / theme catalog: the preview's start button
   // is the paid-or-free Show Time entry (free once a day, then SHOW_TIME_COST).
   const paidEntry = entryParam === "showtime" && !isAuthor;

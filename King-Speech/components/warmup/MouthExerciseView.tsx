@@ -10,17 +10,19 @@ import { useTheme } from "@/context/ThemeContext";
 import { useLang, pickLang } from "@/context/LangContext";
 import { MouthHelpDialog } from "@/components/warmup/WarmupHelpDialog";
 import { rs } from "@/lib/responsive";
-import IllustratedExerciseView, { ILLUSTRATED_EXERCISES } from "@/components/warmup/IllustratedExerciseView";
+import IllustratedExerciseView from "@/components/warmup/IllustratedExerciseView";
+import { mouthExercisesForModule } from "@/components/warmup/IllustratedDrill";
 
 /**
  * «Разминка полости рта» (warm-up level, task 2). Start screen, then the four
- * illustrated exercises from the Figma portraits, each animated in rhythm:
- * звук из груди → трубочка в сторону → речь с пробкой → язык по кругу.
- * The per-module text-only exercise and the name/countdown intro were removed
- * (owner): only exercises with a portrait are shown.
+ * exercises of this module (see mouthExercisesForModule), each in rhythm:
+ * Module 1 has the four portrait exercises; later modules mix one portrait
+ * exercise with text-only drills, so every warm-up level is different.
  */
 interface Props {
-  /** Kept for the level API; the illustrated set is the same for every module. */
+  /** Module number: picks this module's set of exercises. */
+  moduleId: number;
+  /** Kept for the level API. */
   exercise?: WarmupMouth;
   infoKey?: string;
   topPad: number;
@@ -28,7 +30,8 @@ interface Props {
   onBack: () => void;
 }
 
-export default function MouthExerciseView({ topPad, onComplete, onBack }: Props) {
+export default function MouthExerciseView({ moduleId, topPad, onComplete, onBack }: Props) {
+  const exercises = React.useMemo(() => mouthExercisesForModule(moduleId), [moduleId]);
   const { lang } = useLang();
   const { colors } = useAppColors();
   const { theme } = useTheme();
@@ -45,7 +48,7 @@ export default function MouthExerciseView({ topPad, onComplete, onBack }: Props)
   };
   const next = () => {
     const n = (idx ?? 0) + 1;
-    if (n >= ILLUSTRATED_EXERCISES.length) {
+    if (n >= exercises.length) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       onCompleteRef.current();
       return;
@@ -56,9 +59,9 @@ export default function MouthExerciseView({ topPad, onComplete, onBack }: Props)
   if (idx !== null) {
     return (
       <IllustratedExerciseView
-        exercise={ILLUSTRATED_EXERCISES[idx]}
+        exercise={exercises[idx]}
         index={idx}
-        count={ILLUSTRATED_EXERCISES.length}
+        count={exercises.length}
         topPad={topPad}
         onDone={next}
         onSkip={next}
