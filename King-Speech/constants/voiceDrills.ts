@@ -105,7 +105,7 @@ export const KASHA_A: SyllableSet = {
   key: "kashaA",
   title: { ru: "Убираем кашу во рту", en: "Clearing the mush", kk: "Ауыздағы ботқаны кетіреміз" },
   hint: { ru: "Повторяй за словами на экране — каждое будет загораться", en: "Repeat after the screen — each item lights up in turn", kk: "Экрандағы сөздерді қайталаңыз — әрқайсысы кезекпен жанады" },
-  rows: [["Рлу-лру", "Рло-лро"], ["Рла-лра", "Рлэ-лрэ"], ["Рли-лри", "Рлы-лры"]],
+  rows: [["Рлу-лру", "Рло-лро", "Рла-лра"], ["Рлэ-лрэ", "Рли-лри", "Рлы-лры"]],
   beatsPerItem: 2,
 };
 
@@ -113,7 +113,7 @@ export const KASHA_B: SyllableSet = {
   key: "kashaB",
   title: { ru: "Убираем кашу во рту", en: "Clearing the mush", kk: "Ауыздағы ботқаны кетіреміз" },
   hint: { ru: "Активно раскрывай рот на слогах", en: "Open your mouth wide on every syllable", kk: "Буындарда ауызды белсенді ашыңыз" },
-  rows: [["У — И", "А — Э", "И — Ы"], ["Ру-ро", "Ра-рэ", "Ри-ры"], ["Рлу-рло", "Рла-рлэ"], ["Рли-рлы"]],
+  rows: [["У — И", "А — Э", "И — Ы"], ["Ру-ро", "Ра-рэ", "Ри-ры"], ["Рлу-рло", "Рла-рлэ", "Рли-рлы"]],
   beatsPerItem: 2,
 };
 
@@ -157,13 +157,20 @@ export const SYLLABLE_SETS: Record<string, SyllableSet> = {
 export interface SyllableTask {
   sets: SyllableSet[];
   seconds: number;
+  /** from module 10: every pass through a set goes a little faster */
+  speedUp?: boolean;
 }
+
+/** Speed-up per set pass and its ceiling (× of the 90 BPM base). */
+export const SPEED_STEP = 0.1;
+export const SPEED_MAX = 1.6;
 
 /**
  * «Каша во рту» on every third module; the articulation-zones drill (ГБДА /
  * ТПКА + ПРА—ТРА—КРА, 3 minutes) on all the others — «почти через каждый модуль».
  */
 export function syllableTaskForModule(moduleId: number): SyllableTask {
-  if ((Math.max(1, moduleId) - 1) % 3 === 0) return { sets: [KASHA_B, KASHA_A], seconds: 50 }; // easy → hard
-  return { sets: [ZONES_A, ZONES_B], seconds: 180 };
+  const speedUp = moduleId >= 10;
+  if ((Math.max(1, moduleId) - 1) % 3 === 0) return { sets: [KASHA_B, KASHA_A], seconds: 50, speedUp }; // easy → hard
+  return { sets: [ZONES_A, ZONES_B], seconds: 180, speedUp };
 }

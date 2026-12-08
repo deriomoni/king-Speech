@@ -16,28 +16,57 @@ import { pickLang, type Lang } from "@/context/LangContext";
 import { useSettings } from "@/context/SettingsContext";
 import { usePlan } from "@/lib/subscription";
 import { rs } from "@/lib/responsive";
+import { loadSeen, markSeen, pickLeastSeen } from "@/lib/seenRotation";
+
+// Warm the corridor history so the first pick already knows what was seen.
+loadSeen("corridor");
 
 export type CorridorKind = "interview" | "tongue" | "showtime";
 
 const BASE_MS = 3500;
 
-const QUOTES: Record<CorridorKind, Record<Lang, [string, string]>> = {
-  interview: {
-    ru: ["Заговори, чтобы я тебя увидел.", "Сократ"],
-    en: ["Speak, so that I may see you.", "Socrates"],
-    kk: ["Сөйле, сені көрейін.", "Сократ"],
-  },
-  tongue: {
-    ru: ["Кто ясно мыслит, тот ясно излагает.", "Никола Буало"],
-    en: ["What is well conceived is clearly said.", "Nicolas Boileau"],
-    kk: ["Анық ойлаған адам анық жеткізеді.", "Никола Буало"],
-  },
-  showtime: {
-    ru: ["Все великие ораторы сначала были плохими ораторами.", "Ральф Уолдо Эмерсон"],
-    en: ["All the great speakers were bad speakers at first.", "Ralph Waldo Emerson"],
-    kk: ["Барлық ұлы шешендер алғашында нашар сөйлеген.", "Ральф Уолдо Эмерсон"],
-  },
-};
+type Quote = { id: string; kinds: CorridorKind[]; text: Record<Lang, string>; by: Record<Lang, string> };
+
+// A pool per corridor kind; the one shown is the least recently seen, so the
+// corridor quote changes from level to level.
+const QUOTES: Quote[] = [
+  { id: "socrates", kinds: ["interview"],
+    text: { ru: "Заговори, чтобы я тебя увидел.", en: "Speak, so that I may see you.", kk: "Сөйле, сені көрейін." },
+    by: { ru: "Сократ", en: "Socrates", kk: "Сократ" } },
+  { id: "epictetus", kinds: ["interview"],
+    text: { ru: "У нас два уха и один рот, чтобы слушать больше, чем говорить.", en: "We have two ears and one mouth so that we can listen twice as much as we speak.", kk: "Бізде екі құлақ пен бір ауыз бар — сөйлегеннен гөрі көбірек тыңдау үшін." },
+    by: { ru: "Эпиктет", en: "Epictetus", kk: "Эпиктет" } },
+  { id: "confucius", kinds: ["interview"],
+    text: { ru: "Благородный человек скромен в словах, но щедр в делах.", en: "The superior man is modest in his speech, but exceeds in his actions.", kk: "Асыл адам сөзде кішіпейіл, ал істе жомарт." },
+    by: { ru: "Конфуций", en: "Confucius", kk: "Конфуций" } },
+  { id: "drucker", kinds: ["interview"],
+    text: { ru: "Самое важное в общении — услышать то, что не было сказано.", en: "The most important thing in communication is hearing what isn't said.", kk: "Қарым-қатынаста ең маңыздысы — айтылмағанды есту." },
+    by: { ru: "Питер Друкер", en: "Peter Drucker", kk: "Питер Друкер" } },
+  { id: "humes", kinds: ["interview", "showtime"],
+    text: { ru: "Искусство общения — это язык лидерства.", en: "The art of communication is the language of leadership.", kk: "Қарым-қатынас өнері — көшбасшылық тілі." },
+    by: { ru: "Джеймс Хьюмс", en: "James Humes", kk: "Джеймс Хьюмс" } },
+  { id: "boileau", kinds: ["tongue"],
+    text: { ru: "Кто ясно мыслит, тот ясно излагает.", en: "What is well conceived is clearly said.", kk: "Анық ойлаған адам анық жеткізеді." },
+    by: { ru: "Никола Буало", en: "Nicolas Boileau", kk: "Никола Буало" } },
+  { id: "quintilian", kinds: ["tongue", "interview"],
+    text: { ru: "Говори не так, чтобы тебя можно было понять, а так, чтобы тебя невозможно было не понять.", en: "Aim not at being possible to understand, but at being impossible to misunderstand.", kk: "Сізді түсінуге болатындай емес, түсінбеу мүмкін болмайтындай сөйлеңіз." },
+    by: { ru: "Квинтилиан", en: "Quintilian", kk: "Квинтилиан" } },
+  { id: "syrus", kinds: ["tongue"],
+    text: { ru: "Речь — зеркало души.", en: "Speech is the mirror of the soul.", kk: "Сөз — жанның айнасы." },
+    by: { ru: "Публилий Сир", en: "Publilius Syrus", kk: "Публилий Сир" } },
+  { id: "twain-pause", kinds: ["tongue", "showtime"],
+    text: { ru: "Точное слово действует сильно, но ни одно слово не сравнится с вовремя сделанной паузой.", en: "The right word may be effective, but no word was ever as effective as a rightly timed pause.", kk: "Дәл сөздің күші зор, бірақ дер кезінде жасалған үзілістен күшті сөз жоқ." },
+    by: { ru: "Марк Твен", en: "Mark Twain", kk: "Марк Твен" } },
+  { id: "angelou", kinds: ["tongue", "showtime"],
+    text: { ru: "Слова значат больше, чем написано на бумаге. Глубокий смысл им даёт человеческий голос.", en: "Words mean more than what is set down on paper. It takes the human voice to infuse them with deeper meaning.", kk: "Сөздің мәні қағазда жазылғаннан тереңірек. Оған тереңдікті адамның дауысы береді." },
+    by: { ru: "Майя Энджелоу", en: "Maya Angelou", kk: "Майя Энджелоу" } },
+  { id: "emerson", kinds: ["showtime"],
+    text: { ru: "Все великие ораторы сначала были плохими ораторами.", en: "All the great speakers were bad speakers at first.", kk: "Барлық ұлы шешендер алғашында нашар сөйлеген." },
+    by: { ru: "Ральф Уолдо Эмерсон", en: "Ralph Waldo Emerson", kk: "Ральф Уолдо Эмерсон" } },
+  { id: "twain-impromptu", kinds: ["showtime"],
+    text: { ru: "Чтобы подготовить хороший экспромт, мне обычно нужно больше трёх недель.", en: "It usually takes me more than three weeks to prepare a good impromptu speech.", kk: "Жақсы суырыпсалма сөзге дайындалу үшін маған әдетте үш аптадан көп уақыт керек." },
+    by: { ru: "Марк Твен", en: "Mark Twain", kk: "Марк Твен" } },
+];
 
 const OSCAR: Record<CorridorKind, "hi" | "happy"> = { interview: "hi", tongue: "happy", showtime: "happy" };
 
@@ -98,7 +127,13 @@ export default function LevelCorridor({
     return () => clearInterval(id);
   }, [durationMs]);
 
-  const [quote, author] = QUOTES[kind][lang] ?? QUOTES[kind].ru;
+  const [q] = useState<Quote>(() => {
+    const pick = pickLeastSeen("corridor", QUOTES.filter((x) => x.kinds.includes(kind)), 1)[0] ?? QUOTES[0];
+    markSeen("corridor", [pick.id]);
+    return pick;
+  });
+  const quote = q.text[lang] ?? q.text.ru;
+  const author = q.by[lang] ?? q.by.ru;
   const progress = elapsed / durationMs;
 
   return (

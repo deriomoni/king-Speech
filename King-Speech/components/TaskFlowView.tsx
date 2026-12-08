@@ -125,8 +125,9 @@ interface DevRow {
 // Autonomous ("own") weights: literacy dominates. Tempo & pauses are NOT scored
 // (internal signals per the spec).
 const V2_WEIGHTS = { literacy: 0.4, confidence: 0.2, expressiveness: 0.18, clarity: 0.14, volume: 0.08 };
-// Final blend: 90% autonomous mechanism + 10% AI judge. AI is relevance-first.
-const AI_SHARE = 0.1;
+// Final blend: 70% autonomous mechanism + 30% AI judge. AI is relevance-first:
+// a fluent answer that misses the question must not score like a good one.
+const AI_SHARE = 0.3;
 const AI_RELEVANCE_W = 0.7; // "did they answer the question" — the primary AI signal
 const AI_COMPETENCE_W = 0.3;
 
@@ -164,6 +165,23 @@ function blendFinal(own: number, ai: AnswerJudge): number {
   if (!ai.available || ai.relevance == null || ai.competence == null) return own;
   const aiScore = AI_RELEVANCE_W * ai.relevance + AI_COMPETENCE_W * ai.competence;
   return (1 - AI_SHARE) * own + AI_SHARE * aiScore;
+}
+
+// Fairness caps for an interview answer (Dec 2026): the voice alone can't
+// carry an answer that says almost nothing or talks past the question.
+//   • under 3 words — nothing to grade: 0;
+//   • under 15 words — too short to really answer: at most 5;
+//   • the AI judge says it's off-topic (relevance ≤ 3): at most 4;
+//     only partly on topic (≤ 5): at most 6.5.
+function fairInterviewScore(score: number, words: number, ai: AnswerJudge): number {
+  let cap = 10;
+  if (words < 3) return 0;
+  if (words < 15) cap = Math.min(cap, 5);
+  if (ai.available && ai.relevance != null) {
+    if (ai.relevance <= 3) cap = Math.min(cap, 4);
+    else if (ai.relevance <= 5) cap = Math.min(cap, 6.5);
+  }
+  return Math.max(0, Math.min(cap, score));
 }
 
 // Recorded answer audio is kept ONLY in memory for the duration of the level so
@@ -552,10 +570,11 @@ export default function TaskFlowView({
         if (i === challengeIndex && challengeWords.length) {
           // Using every word earns the top mark for the special task.
           const challenge = matchChallengeWords(challengeWords, transcript);
-          const overall10 = (1 - CHALLENGE_SHARE) * blended + CHALLENGE_SHARE * challenge.score10;
+          const mixed = (1 - CHALLENGE_SHARE) * blended + CHALLENGE_SHARE * challenge.score10;
+          const overall10 = fairInterviewScore(mixed, literacy.words, ai);
           return { question, transcript, durationSec, analysis, literacy, ai, challenge, own, overall10 };
         }
-        return { question, transcript, durationSec, analysis, literacy, ai, own, overall10: blended };
+        return { question, transcript, durationSec, analysis, literacy, ai, own, overall10: fairInterviewScore(blended, literacy.words, ai) };
       }),
     );
     // Level score = 90% autonomous + 10% AI (per answer), then averaged.

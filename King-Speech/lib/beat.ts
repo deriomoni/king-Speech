@@ -10,7 +10,7 @@ const SRC = require("@/assets/sounds/music/syllable-beat.wav");
 export const BEAT_MS = 60000 / 90;
 const VOLUME = 0.55;
 
-export type BeatHandle = { stop: () => void };
+export type BeatHandle = { stop: () => void; setRate: (rate: number) => void };
 
 export async function startBeat(): Promise<BeatHandle | null> {
   if (isSfxMuted()) return null;
@@ -21,7 +21,10 @@ export async function startBeat(): Promise<BeatHandle | null> {
       el.loop = true;
       el.volume = VOLUME;
       el.play?.().catch(() => {});
-      return { stop: () => { try { el.pause(); el.src = ""; } catch {} } };
+      return {
+        stop: () => { try { el.pause(); el.src = ""; } catch {} },
+        setRate: (r) => { try { el.playbackRate = r; } catch {} },
+      };
     } catch {
       return null;
     }
@@ -32,7 +35,10 @@ export async function startBeat(): Promise<BeatHandle | null> {
     // not the earpiece a previous recording session may have left on).
     await Audio.setAudioModeAsync({ playsInSilentModeIOS: true, allowsRecordingIOS: false }).catch(() => {});
     const { sound } = await Audio.Sound.createAsync(SRC, { volume: VOLUME, shouldPlay: true, isLooping: true });
-    return { stop: () => { sound.unloadAsync().catch(() => {}); } };
+    return {
+      stop: () => { sound.unloadAsync().catch(() => {}); },
+      setRate: (r) => { sound.setRateAsync?.(r, true)?.catch?.(() => {}); },
+    };
   } catch {
     return null;
   }

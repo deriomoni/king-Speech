@@ -665,7 +665,7 @@ export interface CheatRoute {
   steps: CheatStep[];
 }
 
-const mannersStep: MannersStep = { kind: "manners", id: "manners", block: "tip" };
+// «Королевские манеры» live in their own mode, not in Get Ready.
 
 export const ROUTES: CheatRoute[] = [
   {
@@ -702,7 +702,6 @@ export const ROUTES: CheatRoute[] = [
       twSasha,
       fixWarm,
       twGreki, tipMistakesOk,
-      mannersStep,
       finalStep,
     ],
   },
@@ -732,7 +731,6 @@ export const ROUTES: CheatRoute[] = [
       twKlara,
       fixWarm,
       twKopyt, tipMistakesOk,
-      mannersStep,
       finalStep,
     ],
   },
@@ -773,7 +771,6 @@ export const ROUTES: CheatRoute[] = [
       twCherti, tipShine,
       fixWarm,
       twKolpak, tipMistakesOk,
-      mannersStep,
       finalStep,
     ],
   },

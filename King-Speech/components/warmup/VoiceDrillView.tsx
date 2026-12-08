@@ -107,7 +107,14 @@ export default function VoiceDrillView({ drills, topPad, onComplete, onBack }: P
             />
           </View>
         ) : (
-          <HumPulse color={theme.accent} cycle={cycle} label={pickLang(lang, { ru: "ммм", en: "mmm", kk: "ммм" })} />
+          // The «ммм» rings come in softly once the first two cycles are done.
+          cycle >= 2 ? (
+            <Animated.View key={`hum-${drill.key}`} entering={FadeIn.duration(900)}>
+              <HumPulse color={theme.accent} cycle={cycle} label={pickLang(lang, { ru: "ммм", en: "mmm", kk: "ммм" })} />
+            </Animated.View>
+          ) : (
+            <View style={st.humBox} />
+          )
         )}
 
         <View style={st.cueBox}>

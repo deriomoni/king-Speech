@@ -427,8 +427,13 @@ export default function LevelScreen() {
   }, [levelId]);
 
   // Replay of a passed level, or a level without a trophy screen: back to the map.
+  // Warm-up ends on its own «Голос разогрет» screen and goes straight on to
+  // the next level (the interview), not back to the map.
   useEffect(() => {
-    if (showLevelComplete && (clearedBefore.current || !victoryEligible)) handleLevelCompleteMap();
+    if (!showLevelComplete || !(clearedBefore.current || !victoryEligible)) return;
+    if (getBaseType(levelId) === "warmup" && nextLevel) handleLevelCompleteNext();
+    else handleLevelCompleteMap();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showLevelComplete, handleLevelCompleteMap, victoryEligible]);
 
   // First clear: pay the level's coins as the victory screen opens.
@@ -902,7 +907,8 @@ export default function LevelScreen() {
         ? payload.scores.reduce((a, b) => a + b, 0) / payload.scores.length
         : 0;
       completeAllTasksForLevel(levelId, avg);
-      setTimeout(() => setShowLevelComplete(true), 400);
+      // The warm-up's own final screen was already shown — no extra pause.
+      setShowLevelComplete(true);
     },
     [completeAllTasksForLevel, levelId],
   );

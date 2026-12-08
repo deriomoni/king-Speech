@@ -89,7 +89,11 @@ export default function SyllableDrillView({ task, topPad, onComplete, onBack }: 
           <Text style={[st.hint, { color: theme.textSecondary }]}>{pickLang(lang, set.hint)}</Text>
         </Animated.View>
 
-        <SyllableBeatGrid sets={task.sets} running={running} lang={lang} onSetChange={setSetIdx} onGo={() => setTicking(true)} />
+        <SyllableBeatGrid sets={task.sets} running={running} lang={lang} onSetChange={setSetIdx}
+          onGo={() => setTicking(true)}
+          speedUp={task.speedUp}
+          onRate={(r) => beatRef.current?.setRate(r)}
+        />
       </View>
 
       <View style={st.footer}>
@@ -101,12 +105,14 @@ export default function SyllableDrillView({ task, topPad, onComplete, onBack }: 
             </Pressable>
           </Animated.View>
         ) : null}
-        <Pressable onPress={finish} hitSlop={8} style={st.skip}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: rs(6) }}>
-            <Text style={[st.skipText, { color: theme.textMuted }]}>{pickLang(lang, { ru: "Пропустить", en: "Skip", kk: "Өткізіп жіберу" })}</Text>
-            <NextChevron color={theme.textMuted} size={rs(12)} />
-          </View>
-        </Pressable>
+        {running ? (
+          <Animated.View entering={FadeInDown.duration(300)}>
+            <Pressable onPress={finish} style={({ pressed }) => [st.cta, { backgroundColor: theme.accent, borderColor: theme.ctaStroke, opacity: pressed ? 0.9 : 1 }]}>
+              <Text style={[st.ctaText, { color: theme.accentText }]}>{pickLang(lang, { ru: "Готово", en: "Done", kk: "Дайын" })}</Text>
+              <NextChevron color={theme.accentText} size={rs(14)} />
+            </Pressable>
+          </Animated.View>
+        ) : null}
       </View>
     </View>
   );
