@@ -1,4 +1,14 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
+import { withEntitlementsPlist, type ConfigPlugin } from "expo/config-plugins";
+
+// expo-notifications always adds the push entitlement (aps-environment), but the
+// app only schedules local reminders — no push server. The App Store profile has
+// no Push capability, so the entitlement broke build 7; drop it.
+const withoutPushEntitlement: ConfigPlugin = (config) =>
+  withEntitlementsPlist(config, (c) => {
+    delete c.modResults["aps-environment"];
+    return c;
+  });
 
 /**
  * EAS / TestFlight config.
@@ -27,6 +37,8 @@ const plugins: ExpoConfig["plugins"] = [
   "expo-image",
   "expo-sharing",
   // Local reminders (lib/notifications) — scheduled on the device, no push server.
+  // listed before expo-notifications: mods run last-registered-first, so this one runs after it
+  withoutPushEntitlement,
   "expo-notifications",
   "expo-splash-screen",
   "expo-status-bar",
