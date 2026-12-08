@@ -52,7 +52,7 @@ const COPY = {
   kicker: { ru: "КОРОЛЕВСКИЙ ПЛАН", en: "ROYAL PLAN", kk: "ПАТША ЖОСПАРЫ" },
   title: { ru: "Поздравляю!", en: "Congratulations!", kk: "Құттықтаймын!" },
   lead: {
-    ru: "Вы переходите\nна Королевский уровень",
+    ru: "Ты переходишь\nна Королевский уровень",
     en: "You're moving up\nto the Royal level",
     kk: "Сіз Патша\nдеңгейіне өтесіз",
   },

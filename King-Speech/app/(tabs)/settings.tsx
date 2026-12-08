@@ -367,49 +367,6 @@ export default function SettingsScreen() {
             </Card>
           </EdgeScale>
 
-          {/* Developer */}
-          <EdgeScale entering={FadeInDown.delay(200).duration(400)}>
-            <SectionLabel theme={theme}>{t("devTools")}</SectionLabel>
-            <Card theme={theme} themeMode={themeMode}>
-              <ListRow
-                theme={theme}
-                icon={icon("construct-outline")}
-                label={t("openTesting")}
-                divider={__DEV__}
-                right={sw(isOpenTestingEnabled, setOpenTestingEnabled)}
-              />
-              {/* Dev-only Skip mode. Gated behind __DEV__ so it never ships to players. */}
-              {__DEV__ && (
-                <ListRow
-                  theme={theme}
-                  icon={icon("play-skip-forward-outline")}
-                  label="Skip уровней (dev)"
-                  divider
-                  right={sw(isDevSkipEnabled, setDevSkipEnabled)}
-                />
-              )}
-              {/* Dev-only: drop the local plan back to free to test purchases again.
-                  Store builds take the plan from the App Store, so it's hidden there. */}
-              {__DEV__ && (
-                <ListRow
-                  theme={theme}
-                  icon={icon("refresh-outline")}
-                  label="Сброс подписки"
-                  value={plan === "emperor" ? "Император" : plan === "royal" ? "Королевский" : "Бесплатный"}
-                  onPress={
-                    hasRoyal
-                      ? () => {
-                          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
-                          setPlan("free");
-                        }
-                      : undefined
-                  }
-                />
-              )}
-            </Card>
-          </EdgeScale>
-
-
           {/* Credits — quiet footer, outside the cards */}
           <EdgeScale>
           <View style={styles.credits}>

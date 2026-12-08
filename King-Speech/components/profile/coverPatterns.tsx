@@ -2,8 +2,9 @@ import type { ImageSourcePropType } from "react-native";
 
 // Catalogue of backgrounds for the profile plate (cover banner). The player
 // doesn't upload a photo — they pick one of these. The artwork lives in Figma
-// (page «Фоны таблички», file MSlyvSMGBE73ZTdKrhsmBL) and is exported at 3×
-// (1068×378) in the exact shape of the plate, avatar notch transparent.
+// (page «Фоны таблички», file MSlyvSMGBE73ZTdKrhsmBL, frames «RECT Plate · …»)
+// and is exported at 3× (1068×378) as a full rectangle — the plate has no
+// avatar notch any more (Dec 2026); the old notch area is filled with pattern.
 // `bg` is the colour around the notch — it is laid under the picture so the
 // plate never shows a gap when the banner is wider than the artwork.
 

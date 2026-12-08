@@ -158,7 +158,7 @@ export default function CoinsScreen() {
       appAlert(
         pickLang(lang, { ru: "Магазин недоступен", en: "Store unavailable", kk: "Дүкен қолжетімсіз" }),
         pickLang(lang, {
-          ru: "Не удалось связаться с App Store. Проверьте интернет и попробуйте ещё раз.",
+          ru: "Не удалось связаться с App Store. Проверь интернет и попробуй ещё раз.",
           en: "Couldn't reach the App Store. Check your connection and try again.",
           kk: "App Store-ға қосылу мүмкін болмады. Интернетті тексеріп, қайталап көріңіз.",
         }),
@@ -176,7 +176,7 @@ export default function CoinsScreen() {
       appAlert(
         pickLang(lang, { ru: "Не получилось", en: "Something went wrong", kk: "Сәтсіз аяқталды" }),
         pickLang(lang, {
-          ru: "Оплата не прошла, деньги не списаны. Попробуйте ещё раз.",
+          ru: "Оплата не прошла, деньги не списаны. Попробуй ещё раз.",
           en: "The payment didn't go through and you weren't charged. Please try again.",
           kk: "Төлем өтпеді, ақша алынбады. Қайталап көріңіз.",
         }),

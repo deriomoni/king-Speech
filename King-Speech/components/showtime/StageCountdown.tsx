@@ -10,13 +10,13 @@ import { type Lang, pickLang } from "@/context/LangContext";
 type Tip = { ru: string; en: string; kk: string };
 
 const TIPS: Tip[] = [
-  { ru: "Дождись, пока софиты включатся", en: "Wait for the spotlights", kk: "Прожекторлар жанғанша күт" },
-  { ru: "Подготовься", en: "Get ready", kk: "Дайындал" },
-  { ru: "Сделай глубокий вдох", en: "Take a deep breath", kk: "Терең дем ал" },
-  { ru: "Говори на выдохе", en: "Speak on the out-breath", kk: "Дем шығарып сөйле" },
-  { ru: "Выпрями спину", en: "Straighten your back", kk: "Арқаңды тікте" },
-  { ru: "Расслабь плечи", en: "Relax your shoulders", kk: "Иығыңды босат" },
-  { ru: "Начни не спеша", en: "Start slowly", kk: "Асықпай баста" },
+  { ru: "Дождись, пока софиты включатся", en: "Wait for the spotlights", kk: "Прожекторлар жанғанша күтіңіз" },
+  { ru: "Подготовься", en: "Get ready", kk: "Дайындалыңыз" },
+  { ru: "Сделай глубокий вдох", en: "Take a deep breath", kk: "Терең дем алыңыз" },
+  { ru: "Говори на выдохе", en: "Speak on the out-breath", kk: "Дем шығарып сөйлеңіз" },
+  { ru: "Выпрями спину", en: "Straighten your back", kk: "Арқаңызды тіктеңіз" },
+  { ru: "Расслабь плечи", en: "Relax your shoulders", kk: "Иығыңызды босатыңыз" },
+  { ru: "Начни не спеша", en: "Start slowly", kk: "Асықпай бастаңыз" },
 ];
 
 let lastTip = -1;

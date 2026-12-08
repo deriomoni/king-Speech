@@ -21,16 +21,16 @@ const HERO_STRETCH = 1.15;
 // Subtitle under «Разогрев»: one line per calendar day, always a nudge to get
 // ready before an important talk.
 const DAILY_TEXTS: { ru: string; en: string; kk: string }[] = [
-  { ru: "Быстро подготовься перед важным выходом.", en: "Get ready fast before your big moment.", kk: "Маңызды шығар алдында тез дайындал." },
-  { ru: "Пара минут — и ты готов к выступлению.", en: "A couple of minutes and you're ready to speak.", kk: "Бірнеше минут — және сен сөйлеуге дайынсың." },
-  { ru: "Разогрей голос, прежде чем выйти к людям.", en: "Warm up your voice before you face the room.", kk: "Адамдарға шықпас бұрын дауысыңды қыздыр." },
-  { ru: "Важная речь впереди? Начни с разминки.", en: "Big talk ahead? Start with a warm-up.", kk: "Алда маңызды сөз бе? Жаттығудан баста." },
-  { ru: "Соберись за пару минут перед выходом.", en: "Pull yourself together in a couple of minutes.", kk: "Шығар алдында бірнеше минутта жинақтал." },
-  { ru: "Подготовь голос и мысли — сцена ждёт.", en: "Ready your voice and thoughts — the stage is waiting.", kk: "Дауыс пен ойды дайында — сахна күтіп тұр." },
-  { ru: "Перед выступлением загляни сюда.", en: "Stop by here before you speak.", kk: "Сөйлер алдында осында кір." },
+  { ru: "Быстро подготовься перед важным выходом.", en: "Get ready fast before your big moment.", kk: "Маңызды шығар алдында тез дайындалыңыз." },
+  { ru: "Пара минут — и ты готов к выступлению.", en: "A couple of minutes and you're ready to speak.", kk: "Бірнеше минут — және сіз сөйлеуге дайынсыз." },
+  { ru: "Разогрей голос, прежде чем выйти к людям.", en: "Warm up your voice before you face the room.", kk: "Адамдарға шықпас бұрын дауысыңызды қыздырыңыз." },
+  { ru: "Важная речь впереди? Начни с разминки.", en: "Big talk ahead? Start with a warm-up.", kk: "Алда маңызды сөз бе? Жаттығудан бастаңыз." },
+  { ru: "Соберись за пару минут перед выходом.", en: "Pull yourself together in a couple of minutes.", kk: "Шығар алдында бірнеше минутта жинақталыңыз." },
+  { ru: "Подготовь голос и мысли — сцена ждёт.", en: "Ready your voice and thoughts — the stage is waiting.", kk: "Дауыс пен ойды дайындаңыз — сахна күтіп тұр." },
+  { ru: "Перед выступлением загляни сюда.", en: "Stop by here before you speak.", kk: "Сөйлер алдында осында кіріңіз." },
   { ru: "Короткая разминка — уверенный старт.", en: "A short warm-up, a confident start.", kk: "Қысқа жаттығу — сенімді бастама." },
-  { ru: "Настройся на речь, пока есть минута.", en: "Tune in to your talk while you have a minute.", kk: "Бір минутың барда сөзге бейімдел." },
-  { ru: "Выйди к слушателям готовым.", en: "Walk out to your audience ready.", kk: "Тыңдаушыларға дайын күйде шық." },
+  { ru: "Настройся на речь, пока есть минута.", en: "Tune in to your talk while you have a minute.", kk: "Бір минутыңыз барда сөзге бейімделіңіз." },
+  { ru: "Выйди к слушателям готовым.", en: "Walk out to your audience ready.", kk: "Тыңдаушыларға дайын күйде шығыңыз." },
 ];
 
 function useDailyText(lang: Lang): string {
@@ -117,7 +117,7 @@ export default function CheatSheetScreen() {
             adjustsFontSizeToFit
             style={[styles.hero, styles.heroTall, { color: colors.text, fontSize: rs(43), lineHeight: rs(50), letterSpacing: -rs(1.7), marginBottom: rs(50) * (HERO_STRETCH - 1) }]}
           >
-            {pickLang(lang, { ru: "Разогрев", en: "Get Ready", kk: "Дайын бол!" })}
+            {pickLang(lang, { ru: "Разогрев", en: "Get Ready", kk: "Дайын болыңыз!" })}
           </Text>
           <Text style={[styles.heroSub, { color: colors.textSecondary }]}>
             {dailyText}
@@ -149,13 +149,13 @@ export default function CheatSheetScreen() {
           onPress={() => setPending(null)}
         >
           <Text style={[styles.countKicker, { color: colors.textSecondary }]}>
-            {pickLang(lang, { ru: "Приготовьтесь", en: "Get ready", kk: "Дайындалыңыз" })}
+            {pickLang(lang, { ru: "Приготовься", en: "Get ready", kk: "Дайындалыңыз" })}
           </Text>
           <Text style={[styles.countNum, { color: pending.accent }]}>
             {count}
           </Text>
           <Text style={[styles.countHint, { color: colors.textMuted }]}>
-            {pickLang(lang, { ru: "Нажмите, чтобы отменить", en: "Tap to cancel", kk: "Болдырмау үшін басыңыз" })}
+            {pickLang(lang, { ru: "Нажми, чтобы отменить", en: "Tap to cancel", kk: "Болдырмау үшін басыңыз" })}
           </Text>
         </Pressable>
       )}

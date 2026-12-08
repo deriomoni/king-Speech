@@ -107,7 +107,7 @@ export default function AccountScreen() {
   const confirmSignOut = () =>
     setDialog({
       title: pickLang(lang, { ru: "Выйти из аккаунта?", en: "Sign out?", kk: "Аккаунттан шығасыз ба?" }),
-      message: pickLang(lang, { ru: "Вы сможете войти снова в любой момент.", en: "You can sign back in at any time.", kk: "Кез келген уақытта қайта кіре аласыз." }),
+      message: pickLang(lang, { ru: "Ты сможешь войти снова в любой момент.", en: "You can sign back in at any time.", kk: "Кез келген уақытта қайта кіре аласыз." }),
       buttons: [
         { label: pickLang(lang, { ru: "Отмена", en: "Cancel", kk: "Болдырмау" }), onPress: closeDialog },
         {
@@ -163,7 +163,7 @@ export default function AccountScreen() {
               setDialog({
                 title: pickLang(lang, { ru: "Нужно войти заново", en: "Please sign in again", kk: "Қайта кіру керек" }),
                 message: pickLang(lang, {
-                  ru: "Для безопасности удалить аккаунт можно только сразу после входа. Выйдите, войдите снова и повторите удаление.",
+                  ru: "Для безопасности удалить аккаунт можно только сразу после входа. Выйди, войди снова и повтори удаление.",
                   en: "For your security, an account can only be deleted right after signing in. Sign out, sign back in and try again.",
                   kk: "Қауіпсіздік үшін аккаунтты тек кіргеннен кейін бірден жоюға болады. Шығып, қайта кіріп, жоюды қайталаңыз.",
                 }),
@@ -173,7 +173,7 @@ export default function AccountScreen() {
               setDialog({
                 title: pickLang(lang, { ru: "Не получилось", en: "Something went wrong", kk: "Сәтсіз аяқталды" }),
                 message: pickLang(lang, {
-                  ru: "Аккаунт не удалён. Проверьте интернет и попробуйте ещё раз.",
+                  ru: "Аккаунт не удалён. Проверь интернет и попробуй ещё раз.",
                   en: "The account wasn't deleted. Check your connection and try again.",
                   kk: "Аккаунт жойылмады. Интернетті тексеріп, қайталап көріңіз.",
                 }),

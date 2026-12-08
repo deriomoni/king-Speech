@@ -376,7 +376,7 @@ export default function VocabPlayView({
                 <TextInput
                   value={fallbackInput}
                   onChangeText={onFallbackChange}
-                  placeholder={pickLang(lang, { ru: "Введите синоним", en: "Type a synonym", kk: "Синоним енгізіңіз" })}
+                  placeholder={pickLang(lang, { ru: "Введи синоним", en: "Type a synonym", kk: "Синоним енгізіңіз" })}
                   placeholderTextColor={ink(0.4)}
                   style={[
                     styles.fallbackInput,
@@ -545,7 +545,7 @@ export default function VocabPlayView({
       {/* ── Pop-ups ─────────────────────────────────────────────────────── */}
       <StageGlassDialog
         visible={modal === "replace"}
-        title={pickLang(lang, { ru: "Вы точно хотите заменить слово?", en: "Are you sure you want to replace the word?", kk: "Сөзді шынымен ауыстырасыз ба?" })}
+        title={pickLang(lang, { ru: "Точно хочешь заменить слово?", en: "Are you sure you want to replace the word?", kk: "Сөзді шынымен ауыстырасыз ба?" })}
         message={canReplace ? undefined : pickLang(lang, { ru: "Не хватает монет. Можно посмотреть рекламу.", en: "Not enough coins. You can watch an ad.", kk: "Монета жетпейді. Жарнама көруге болады." })}
         onRequestClose={onDismissModal}
         buttons={[
@@ -591,7 +591,7 @@ export default function VocabPlayView({
               ? pickLang(lang, { ru: "Реклама за доп. время", en: "Ad for extra time", kk: "Қосымша уақыт үшін жарнама" })
               : pickLang(lang, { ru: "Реклама за подсказку", en: "Ad for a hint", kk: "Көмек үшін жарнама" })
         }
-        message={pickLang(lang, { ru: "Досмотрите короткий ролик, чтобы получить награду.", en: "Watch a short video to get the reward.", kk: "Сыйлық алу үшін қысқа роликті соңына дейін көріңіз." })}
+        message={pickLang(lang, { ru: "Досмотри короткий ролик, чтобы получить награду.", en: "Watch a short video to get the reward.", kk: "Сыйлық алу үшін қысқа роликті соңына дейін көріңіз." })}
         onRequestClose={onAdCancel}
         buttons={[
           { label: pickLang(lang, { ru: "Отмена", en: "Cancel", kk: "Болдырмау" }), variant: "secondary", onPress: onAdCancel },

@@ -31,7 +31,7 @@ const TIERS: Tier[] = [
     emotion: "cool",
     lines: [
       { ru: "Хорошее выступление", en: "A good performance", kk: "Жақсы өнер көрсету" },
-      { ru: "Зал тебя услышал", en: "The hall heard you", kk: "Зал сені естіді" },
+      { ru: "Зал тебя услышал", en: "The hall heard you", kk: "Зал сізді естіді" },
       { ru: "Уверенный шаг вперёд", en: "A confident step forward", kk: "Алға сенімді қадам" },
     ],
   },
@@ -40,7 +40,7 @@ const TIERS: Tier[] = [
     emotion: "notsure",
     lines: [
       { ru: "Неплохое начало", en: "Not a bad start", kk: "Жаман бастама емес" },
-      { ru: "Ты на верном пути", en: "You're on the right track", kk: "Сен дұрыс жолдасың" },
+      { ru: "Ты на верном пути", en: "You're on the right track", kk: "Сіз дұрыс жолдасыз" },
       { ru: "Есть над чем поработать", en: "Some things to work on", kk: "Жұмыс істейтін тұстар бар" },
     ],
   },
@@ -49,13 +49,13 @@ const TIERS: Tier[] = [
     emotion: "sad",
     lines: [
       { ru: "Сцена ждёт реванша", en: "The stage awaits a rematch", kk: "Сахна қайта шығуды күтеді" },
-      { ru: "Попробуй ещё раз", en: "Give it another go", kk: "Тағы бір рет байқап көр" },
+      { ru: "Попробуй ещё раз", en: "Give it another go", kk: "Тағы бір рет байқап көріңіз" },
       { ru: "Разогрев засчитан", en: "Warm-up counted", kk: "Жаттығу есептелді" },
     ],
   },
 ];
 
-const SILENT: L = { ru: "Тебя не было слышно", en: "We couldn't hear you", kk: "Сенің дауысың естілмеді" };
+const SILENT: L = { ru: "Тебя не было слышно", en: "We couldn't hear you", kk: "Сіздің дауысыңыз естілмеді" };
 
 /** Headline + Oscar's emotion for a score; `seed` (0..1) picks the line. */
 export function showtimeHeadline(score10: number | null, silent: boolean, seed: number): { line: L; emotion: OscarEmotion } {

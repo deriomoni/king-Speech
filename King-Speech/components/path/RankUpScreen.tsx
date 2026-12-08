@@ -152,12 +152,12 @@ export default function RankUpScreen({ fromRank, memento = false, preview = fals
   const lead = memento
     ? T("Воспоминание о ранге", "A rank to remember", "Есте сақтар дәреже")
     : isFinal
-      ? T("Ты прошёл все ранги", "You completed every rank", "Сен барлық дәрежеден өттің")
-      : T("Ты переходишь в следующий ранг", "You're moving up to the next rank", "Сен келесі дәрежеге өтесің");
+      ? T("Ты прошёл все ранги", "You completed every rank", "Сіз барлық дәрежеден өттіңіз")
+      : T("Ты переходишь в следующий ранг", "You're moving up to the next rank", "Сіз келесі дәрежеге өтесіз");
   const title = memento
     ? rankTitle(fromRank, lang)
     : isFinal
-      ? T("Твой Голос", "The Voice is Yours", "Дауыс — сенікі")
+      ? T("Твой Голос", "The Voice is Yours", "Дауыс — сіздікі")
       : rankTitle(fromRank + 1, lang);
 
   const handleStart = () => {
@@ -207,7 +207,7 @@ export default function RankUpScreen({ fromRank, memento = false, preview = fals
 
           {/* how they sounded at the very start */}
           <Animated.View entering={FadeInDown.duration(420).delay(220)} style={[s.card, { backgroundColor: card }]}>
-            <Text style={s.cardTitle}>{T("Так звучал твой голос в начале", "How your voice sounded at the start", "Басында дауысың осылай естілді")}</Text>
+            <Text style={s.cardTitle}>{T("Так звучал твой голос в начале", "How your voice sounded at the start", "Басында дауысыңыз осылай естілді")}</Text>
             {take ? (
               <>
                 <View style={{ marginTop: rs(14) }}>
@@ -222,7 +222,7 @@ export default function RankUpScreen({ fromRank, memento = false, preview = fals
                   />
                 </View>
                 <Text style={s.cardHint}>
-                  {T("Послушай — и сравни с тем, как говоришь сейчас.", "Listen — and compare it with how you speak now.", "Тыңдап көр — қазіргі сөйлеуіңмен салыстыр.")}
+                  {T("Послушай — и сравни с тем, как говоришь сейчас.", "Listen — and compare it with how you speak now.", "Тыңдап көріңіз — қазіргі сөйлеуіңізбен салыстырыңыз.")}
                 </Text>
               </>
             ) : (
@@ -230,7 +230,7 @@ export default function RankUpScreen({ fromRank, memento = false, preview = fals
                 {T(
                   "Первая запись чтения появится здесь — пройди уровень «Чтение», и мы её сохраним.",
                   "Your first reading will live here — finish a Reading level and we'll keep it.",
-                  "Алғашқы оқу жазбаң осында болады — «Оқу» деңгейін өт, біз оны сақтаймыз.",
+                  "Алғашқы оқу жазбаңыз осында болады — «Оқу» деңгейін өтіңіз, біз оны сақтаймыз.",
                 )}
               </Text>
             )}
@@ -239,7 +239,7 @@ export default function RankUpScreen({ fromRank, memento = false, preview = fals
           {/* honest highlights — only the ones worth celebrating */}
           {highlights.length > 0 && (
             <Animated.View entering={FadeInDown.duration(420).delay(320)}>
-              <Text style={s.section}>{T("Твой путь в этом ранге", "Your road through this rank", "Осы дәрежедегі жолың")}</Text>
+              <Text style={s.section}>{T("Твой путь в этом ранге", "Your road through this rank", "Осы дәрежедегі жолыңыз")}</Text>
               <View style={s.grid}>
                 {highlights.map((h) => (
                   <View key={h.key} style={[s.tile, { backgroundColor: card }, highlights.length === 1 && { width: "100%" }]}>

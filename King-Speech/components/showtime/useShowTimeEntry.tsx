@@ -82,7 +82,7 @@ export function useShowTimeEntry() {
               kk: "Бүгінгі тегін шығу пайдаланылды.",
             })
           : pickLang(lang, {
-              ru: "Не хватает монет - зарабатывайте их, проходя уровни.",
+              ru: "Не хватает монет - зарабатывай их, проходя уровни.",
               en: "Not enough coins — earn them by finishing levels.",
               kk: "Монета жетпейді - оларды деңгейлерден өтіп жинаңыз.",
             })

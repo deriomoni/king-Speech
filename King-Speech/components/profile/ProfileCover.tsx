@@ -63,10 +63,10 @@ export function NeutralCrowns({ w, h, ink, opacity = 0.07 }: { w: number; h: num
   return <G>{out}</G>;
 }
 
-/** Small preview of the plain plate (catalogue thumbnail), drawn at the design size. */
+/** Small preview of the plain plate (catalogue thumbnail): a plain rectangle, like the plate itself. */
 export function PlainPlateThumb({ fill, ink, stroke }: { fill: string; ink: string; stroke: string }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const d = coverPath(356);
+  const d = "M1 1H355V125H1Z";
   return (
     <Svg width="100%" height="100%" viewBox="0 0 356 126">
       <Defs>
@@ -150,14 +150,14 @@ export default function ProfileCover({
         <Path d={d} fill={pat ? pat.bg : fill} />
         {pat && (
           <G clipPath={`url(#profileCoverClip${uid})`}>
-            {/* artwork is the plate itself (356×126); anchor top-left so the notch lines up */}
+            {/* rectangular artwork (356×126 @3x) covers the whole plate, centred */}
             <SvgImage
               href={pat.image}
               x={0}
               y={0}
               width={svgW}
               height={H + 2}
-              preserveAspectRatio="xMinYMin slice"
+              preserveAspectRatio="xMidYMid slice"
             />
           </G>
         )}

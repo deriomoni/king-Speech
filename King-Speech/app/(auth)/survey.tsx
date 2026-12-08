@@ -19,7 +19,7 @@ type Q = { id: string; title: L; hint?: L; multi: boolean; options: { id: string
 const QUESTIONS: Q[] = [
   {
     id: "why",
-    title: { ru: "Что вдохновило вас начать?", en: "What made you start?", kk: "Бастауға не шабыттандырды?" },
+    title: { ru: "Что вдохновило тебя начать?", en: "What made you start?", kk: "Бастауға не шабыттандырды?" },
     hint: { ru: "Можно выбрать несколько", en: "Pick as many as you like", kk: "Бірнешеуін таңдауға болады" },
     multi: true,
     options: [
@@ -34,7 +34,7 @@ const QUESTIONS: Q[] = [
   },
   {
     id: "where",
-    title: { ru: "Где вам чаще всего нужно говорить?", en: "Where do you speak most often?", kk: "Көбіне қай жерде сөйлеуге тура келеді?" },
+    title: { ru: "Где тебе чаще всего нужно говорить?", en: "Where do you speak most often?", kk: "Көбіне қай жерде сөйлеуге тура келеді?" },
     hint: { ru: "Можно выбрать несколько", en: "Pick as many as you like", kk: "Бірнешеуін таңдауға болады" },
     multi: true,
     options: [
@@ -47,7 +47,7 @@ const QUESTIONS: Q[] = [
   },
   {
     id: "feel",
-    title: { ru: "Как вы сейчас чувствуете себя, когда говорите?", en: "How do you feel when you speak now?", kk: "Қазір сөйлегенде өзіңізді қалай сезінесіз?" },
+    title: { ru: "Как ты сейчас чувствуешь себя, когда говоришь?", en: "How do you feel when you speak now?", kk: "Қазір сөйлегенде өзіңізді қалай сезінесіз?" },
     multi: false,
     options: [
       { id: "nervous", label: { ru: "Сильно волнуюсь", en: "Very nervous", kk: "Қатты толқимын" } },

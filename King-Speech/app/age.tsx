@@ -90,7 +90,7 @@ export default function AgeScreen() {
         <Animated.View entering={FadeInDown.duration(380)}>
           <Text style={[styles.lead, { color: ink(0.6) }]}>
             {pickLang(lang, {
-              ru: "По возрасту мы подбираем темы выступлений, вопросы интервью и ситуации в «Королевских манерах». Если что-то кажется не про вас — поправьте здесь.",
+              ru: "По возрасту мы подбираем темы выступлений, вопросы интервью и ситуации в «Королевских манерах». Если что-то кажется не про тебя — поправь здесь.",
               en: "Your age decides the speech topics, interview questions and Royal manners situations. If something doesn't feel like you, change it here.",
               kk: "Жасыңызға қарай сөз тақырыптарын, сұхбат сұрақтарын және «Корольдік әдептегі» жағдаяттарды таңдаймыз. Бірдеңе сізге сай келмесе, осында өзгертіңіз.",
             })}
@@ -106,7 +106,7 @@ export default function AgeScreen() {
           </View>
           <Text style={[styles.hint, { color: dateBad ? "#FF6B5E" : ink(0.45) }]}>
             {dateBad
-              ? pickLang(lang, { ru: "Проверьте дату", en: "Check the date", kk: "Күнді тексеріңіз" })
+              ? pickLang(lang, { ru: "Проверь дату", en: "Check the date", kk: "Күнді тексеріңіз" })
               : pickLang(lang, {
                   ru: "Необязательно. С датой возраст будет обновляться сам.",
                   en: "Optional. With a date, your age updates by itself.",
@@ -116,8 +116,8 @@ export default function AgeScreen() {
 
           <Text style={[styles.sectionLabel, { color: ink(0.5) }]}>
             {years != null
-              ? pickLang(lang, { ru: "ВАШ ВОЗРАСТ", en: "YOUR AGE", kk: "СІЗДІҢ ЖАСЫҢЫЗ" })
-              : pickLang(lang, { ru: "ИЛИ ВЫБЕРИТЕ ВОЗРАСТ", en: "OR PICK YOUR AGE", kk: "НЕМЕСЕ ЖАСЫҢЫЗДЫ ТАҢДАҢЫЗ" })}
+              ? pickLang(lang, { ru: "ТВОЙ ВОЗРАСТ", en: "YOUR AGE", kk: "СІЗДІҢ ЖАСЫҢЫЗ" })
+              : pickLang(lang, { ru: "ИЛИ ВЫБЕРИ ВОЗРАСТ", en: "OR PICK YOUR AGE", kk: "НЕМЕСЕ ЖАСЫҢЫЗДЫ ТАҢДАҢЫЗ" })}
           </Text>
           <View style={styles.grid}>
             {AGE_IDS.map((id) => {

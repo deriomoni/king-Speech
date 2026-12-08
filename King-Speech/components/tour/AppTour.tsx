@@ -43,7 +43,7 @@ const FOCUS_ROUTE: Record<string, string> = {
 const SENDOFF: L = {
   ru: "По глазам вижу — тебе уже не терпится приступить! Поэтому не буду тебя томить. Вперёд и с песней!",
   en: "I can see it in your eyes — you can't wait to get started! So I won't keep you waiting. Off you go, and good luck!",
-  kk: "Көріп тұрмын, бастағың келіп тұр! Сені ұстамайын. Алға, сәттілік!",
+  kk: "Көріп тұрмын, бастағыңыз келіп тұр! Сізді ұстамайын. Алға, сәттілік!",
 };
 
 function rrect(x: number, y: number, w: number, h: number, r: number) {

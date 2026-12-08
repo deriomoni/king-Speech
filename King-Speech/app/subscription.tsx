@@ -115,7 +115,7 @@ const FAQ: { q: L10n; a: L10n }[] = [
       kk: "Жоспарды қалай ауыстыруға болады?",
     },
     a: {
-      ru: "Выберите другой план на этом экране — магазин приложений сам пересчитает оплату за оставшийся период.",
+      ru: "Выбери другой план на этом экране — магазин приложений сам пересчитает оплату за оставшийся период.",
       en: "Pick a different plan on this screen — the app store will recalculate the payment for the remaining period.",
       kk: "Осы экраннан басқа жоспарды таңдаңыз — қосымшалар дүкені қалған кезеңнің төлемін өзі қайта есептейді.",
     },
@@ -127,7 +127,7 @@ const FAQ: { q: L10n; a: L10n }[] = [
       kk: "Жазылымды тоқтатқаннан кейін прогресс сақтала ма?",
     },
     a: {
-      ru: "Да. Пройденные уровни, монеты и записи останутся с вами — закроется только доступ к платным модулям.",
+      ru: "Да. Пройденные уровни, монеты и записи останутся с тобой — закроется только доступ к платным модулям.",
       en: "Yes. Completed levels, coins and recordings stay with you — only access to paid modules closes.",
       kk: "Иә. Өткен деңгейлер, монеталар мен жазбалар сізде қалады — тек ақылы модульдерге қолжетімділік жабылады.",
     },
@@ -149,7 +149,7 @@ const STR = {
   },
   storeOffTitle: { ru: "Магазин недоступен", en: "Store unavailable", kk: "Дүкен қолжетімсіз" },
   storeOff: {
-    ru: "Не удалось связаться с App Store. Проверьте интернет и попробуйте ещё раз.",
+    ru: "Не удалось связаться с App Store. Проверь интернет и попробуй ещё раз.",
     en: "Couldn't reach the App Store. Check your connection and try again.",
     kk: "App Store-ға қосылу мүмкін болмады. Интернетті тексеріп, қайталап көріңіз.",
   },
@@ -161,7 +161,7 @@ const STR = {
   },
   failTitle: { ru: "Не получилось", en: "Something went wrong", kk: "Сәтсіз аяқталды" },
   fail: {
-    ru: "Оплата не прошла, деньги не списаны. Попробуйте ещё раз.",
+    ru: "Оплата не прошла, деньги не списаны. Попробуй ещё раз.",
     en: "The payment didn't go through and you weren't charged. Please try again.",
     kk: "Төлем өтпеді, ақша алынбады. Қайталап көріңіз.",
   },
@@ -279,7 +279,7 @@ const STR = {
   currentPlan: { ru: "Текущий план", en: "Current plan", kk: "Қазіргі жоспар" },
   buy: { ru: "Приобрести", en: "Get it", kk: "Сатып алу" },
   promoTitle: { ru: "Есть промокод?", en: "Have a promo code?", kk: "Промокодыңыз бар ма?" },
-  promoPlaceholder: { ru: "Введите промокод", en: "Enter promo code", kk: "Промокодты енгізіңіз" },
+  promoPlaceholder: { ru: "Введи промокод", en: "Enter promo code", kk: "Промокодты енгізіңіз" },
   apply: { ru: "Применить", en: "Apply", kk: "Қолдану" },
   faqTitle: { ru: "Частые вопросы", en: "FAQ", kk: "Жиі қойылатын сұрақтар" },
   supportTitle: { ru: "Служба поддержки", en: "Support", kk: "Қолдау қызметі" },

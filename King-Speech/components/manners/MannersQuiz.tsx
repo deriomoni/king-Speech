@@ -179,7 +179,7 @@ export function MannersQuestion({
     <View style={styles.q}>
       <View style={styles.kickerRow}>
         <Text style={[styles.kicker, { color: theme.textMuted }]}>
-          {pickLang(lang, { ru: "Как ты поступишь?", en: "What would you do?", kk: "Сен не істейсің?" })}
+          {pickLang(lang, { ru: "Как ты поступишь?", en: "What would you do?", kk: "Сіз не істейсіз?" })}
         </Text>
       </View>
       {timed && (

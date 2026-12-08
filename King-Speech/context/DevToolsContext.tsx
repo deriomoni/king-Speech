@@ -21,15 +21,17 @@ export function DevToolsProvider({ children }: { children: ReactNode }) {
   const [isDevSkipEnabled, setSkip] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
 
+  // The developer section is gone from Settings (Dec 2026, release prep), so
+  // these switches can't be turned off any more: always start with both off
+  // and clear any value saved by an older build (Open Testing would otherwise
+  // silently stop progress from being saved).
   useEffect(() => {
     Promise.all([
-      AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
-        if (raw === "1") setEnabled(true);
-      }),
-      AsyncStorage.getItem(DEV_SKIP_KEY).then((raw) => {
-        if (raw === "1") setSkip(true);
-      }),
-    ]).finally(() => setIsLoaded(true));
+      AsyncStorage.setItem(STORAGE_KEY, "0"),
+      AsyncStorage.setItem(DEV_SKIP_KEY, "0"),
+    ])
+      .catch(() => {})
+      .finally(() => setIsLoaded(true));
   }, []);
 
   const setOpenTestingEnabled = (v: boolean) => {

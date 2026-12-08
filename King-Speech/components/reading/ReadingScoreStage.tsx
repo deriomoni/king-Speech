@@ -133,7 +133,7 @@ export default function ReadingScoreStage({ analysis, analyzing, coins, lang, to
           <Animated.View entering={FadeInUp.duration(400)} style={[st.card, card, { marginTop: rs(24), gap: rs(10) }]}>
             <Text style={[st.label, { color: label }]}>{t("РАЗБОР", "FEEDBACK", "ТАЛДАУ")}</Text>
             <Text style={[st.body, { color: theme.text }]}>
-              {summary || t("Не удалось разобрать запись. Попробуй прочитать ещё раз.", "Couldn't analyse the take. Try reading it again.", "Жазбаны талдау мүмкін болмады. Қайта оқып көр.")}
+              {summary || t("Не удалось разобрать запись. Попробуй прочитать ещё раз.", "Couldn't analyse the take. Try reading it again.", "Жазбаны талдау мүмкін болмады. Қайта оқып көріңіз.")}
             </Text>
           </Animated.View>
         ) : null}
@@ -230,7 +230,7 @@ export default function ReadingScoreStage({ analysis, analyzing, coins, lang, to
           style={({ pressed }) => [st.cta, { backgroundColor: theme.accent, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
           accessibilityRole="button"
         >
-          <Text style={[st.ctaText, { color: theme.accentText }]}>{t("Оценить себя", "Rate yourself", "Өзіңді бағала")}</Text>
+          <Text style={[st.ctaText, { color: theme.accentText }]}>{t("Оценить себя", "Rate yourself", "Өзіңізді бағалаңыз")}</Text>
           <NextChevron color={theme.accentText} />
         </Pressable>
       </Animated.View>

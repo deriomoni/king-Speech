@@ -503,7 +503,7 @@ export default function ProfileScreen() {
               style={{ flex: 1 }}
               palette={TILE_PALETTES.library}
               title={pickLang(lang, { ru: "Библиотека", en: "Library", kk: "Кітапхана" })}
-              sub={pickLang(lang, { ru: "Ваших записей", en: "of your recordings", kk: "Жазбаларыңыздың" })}
+              sub={pickLang(lang, { ru: "Твоих записей", en: "of your recordings", kk: "Жазбаларыңыздың" })}
               titleSize={TILE_TITLE}
               textAt="top"
               arrowBottom
@@ -588,7 +588,7 @@ export default function ProfileScreen() {
                       ]}
                     >
                       {p ? (
-                        <Image source={p.image} style={styles.coverThumbImg} resizeMode="contain" />
+                        <Image source={p.image} style={styles.coverThumbImg} resizeMode="cover" />
                       ) : (
                         <PlainPlateThumb fill={theme.bg} ink={theme.text} stroke={strokeShape(theme)} />
                       )}
@@ -770,11 +770,12 @@ const styles = StyleSheet.create({
   coverThumb: {
     width: "100%",
     aspectRatio: COVER_ART_RATIO,
-    borderRadius: 14,
+    borderRadius: 8,
     overflow: "hidden",
     padding: 2,
   },
-  coverThumbImg: { width: "100%", height: "100%" },
+  // Rectangular previews, same shape as the plate (Dec 2026).
+  coverThumbImg: { width: "100%", height: "100%", borderRadius: 5 },
   coverCheck: {
     position: "absolute",
     top: 6,

@@ -87,7 +87,7 @@ export default function MannersScreen() {
             {pickLang(lang, {
               ru: "Как держаться достойно: приветствие, разговор, субординация.",
               en: "How to carry yourself: greetings, conversation, rank.",
-              kk: "Өзіңді лайықты ұстау: сәлемдесу, әңгіме, бағыныштылық.",
+              kk: "Өзіңізді лайықты ұстау: сәлемдесу, әңгіме, бағыныштылық.",
             })}
           </Text>
         </Animated.View>

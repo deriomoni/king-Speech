@@ -24,7 +24,7 @@ export function BreathingHelpDialog({ visible, onClose }: { visible: boolean; on
       <View style={styles.body}>
         <Text style={[styles.p, { color: msg }]}>
           {pickLang(lang, {
-            ru: "Дышите вместе с кругом: расширяется - вдох, сжимается - выдох. Текст на круге подскажет ритм.",
+            ru: "Дыши вместе с кругом: расширяется - вдох, сжимается - выдох. Текст на круге подскажет ритм.",
             en: "Breathe with the circle: it grows - inhale, it shrinks - exhale. The text on the circle keeps the rhythm.",
             kk: "Шеңбермен бірге тыныс алыңыз: үлкейсе - дем алыңыз, кішірейсе - дем шығарыңыз. Шеңбердегі мәтін ырғақты айтып тұрады.",
           })}

@@ -192,7 +192,7 @@ export default function ProfileSetupScreen() {
 
       {phase === "name" ? (
         <Animated.View key="name" entering={FadeIn.duration(900)} exiting={FadeOutUp.duration(400)} style={s.block}>
-          <Text style={s.title}>{tr({ ru: "Как тебя зовут?", en: "What's your name?", kk: "Атың кім?" })}</Text>
+          <Text style={s.title}>{tr({ ru: "Как тебя зовут?", en: "What's your name?", kk: "Атыңыз кім?" })}</Text>
           <Animated.View entering={FadeInDown.delay(350).duration(700)}>
             <TextInput
               value={name}
@@ -216,7 +216,7 @@ export default function ProfileSetupScreen() {
 
       {phase === "gender" ? (
         <Animated.View key="gender" entering={FadeIn.duration(800)} exiting={FadeOutUp.duration(400)} style={s.block}>
-          <Text style={s.title}>{tr({ ru: "Как к тебе обращаться?", en: "How should we address you?", kk: "Саған қалай жүгінейік?" })}</Text>
+          <Text style={s.title}>{tr({ ru: "Как к тебе обращаться?", en: "How should we address you?", kk: "Сізге қалай жүгінейік?" })}</Text>
           <View style={s.chips}>
             {GENDERS.map((g, i) => {
               const on = gender === g.id;
@@ -248,12 +248,12 @@ export default function ProfileSetupScreen() {
 
       {phase === "age" ? (
         <Animated.View key="age" entering={FadeIn.duration(800)} style={s.block}>
-          <Text style={s.title}>{tr({ ru: "Сколько тебе лет?", en: "How old are you?", kk: "Жасың нешеде?" })}</Text>
+          <Text style={s.title}>{tr({ ru: "Сколько тебе лет?", en: "How old are you?", kk: "Жасыңыз нешеде?" })}</Text>
           <Text style={s.note}>
             {tr({
               ru: "King Speech подходит для любого возраста — это нужно, чтобы подобрать темы под тебя.",
               en: "King Speech is for any age — this just helps us pick topics for you.",
-              kk: "King Speech кез келген жасқа лайық — бұл саған тақырып таңдау үшін керек.",
+              kk: "King Speech кез келген жасқа лайық — бұл сізге тақырып таңдау үшін керек.",
             })}
           </Text>
           <View style={s.chips}>
@@ -277,7 +277,7 @@ export default function ProfileSetupScreen() {
 
           <Animated.View entering={FadeInDown.delay(250 + AGES.length * 70).duration(500)} style={s.exact}>
             <Text style={s.exactHint}>
-              {tr({ ru: "Не уверен(а), какой диапазон? Впиши свой возраст", en: "Not sure which range? Type your age", kk: "Қай аралық екенін білмейсің бе? Жасыңды жаз" })}
+              {tr({ ru: "Не уверен(а), какой диапазон? Впиши свой возраст", en: "Not sure which range? Type your age", kk: "Қай аралық екенін білмейсіз бе? Жасыңызды жазыңыз" })}
             </Text>
             <View style={s.exactRow}>
               <Pressable style={s.exactField} onPress={() => yearsRef.current?.focus()}>

@@ -529,7 +529,7 @@ export default function ModuleTransitionOverlay({
         <Animated.View style={[{ alignItems: "center" }, headStyle]}>
           <Text style={[styles.title, { color: theme.text }]}>
             {pickLang(lang, {
-              ru: "Вы переходите на\nследующий модуль",
+              ru: "Ты переходишь на\nследующий модуль",
               en: "You're moving on\nto the next module",
               kk: "Сіз келесі\nмодульге өтесіз",
             })}

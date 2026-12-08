@@ -187,14 +187,14 @@ const TranscriptBlock = React.memo(function TranscriptBlock({
     : pickLang(lang, { ru: "Показать всё", en: "Show all", kk: "Барлығын көрсету" });
 
   const cardA11yLabel = pickLang(lang, {
-    ru: "Что мы услышали из вашей записи",
+    ru: "Что мы услышали из твоей записи",
     en: "What we heard from your recording",
     kk: "Жазбаңыздан не естідік",
   });
   const cardA11yHint = isLong
     ? (expanded
-        ? pickLang(lang, { ru: "Нажмите, чтобы свернуть полный текст", en: "Tap to collapse the full transcript", kk: "Толық мәтінді жасыру үшін басыңыз" })
-        : pickLang(lang, { ru: "Нажмите, чтобы показать полный текст", en: "Tap to show the full transcript", kk: "Толық мәтінді көру үшін басыңыз" }))
+        ? pickLang(lang, { ru: "Нажми, чтобы свернуть полный текст", en: "Tap to collapse the full transcript", kk: "Толық мәтінді жасыру үшін басыңыз" })
+        : pickLang(lang, { ru: "Нажми, чтобы показать полный текст", en: "Tap to show the full transcript", kk: "Толық мәтінді көру үшін басыңыз" }))
     : undefined;
 
   return (

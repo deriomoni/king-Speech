@@ -382,7 +382,7 @@ export default function AuthorScreen() {
 
         <Text style={[s.title, { color: c.text }]}>My Studio</Text>
         <Text style={[s.subtitle, { color: c.textMuted }]}>
-          {tr("Твои выступления", "Your speeches", "Сенің сөздерің")}
+          {tr("Твои выступления", "Your speeches", "Сіздің сөздеріңіз")}
         </Text>
 
         {drafts.length === 0 ? (
