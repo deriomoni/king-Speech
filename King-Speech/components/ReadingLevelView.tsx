@@ -45,8 +45,8 @@ import { rs } from "@/lib/responsive";
 
 // Figma 312:4346 reading canvas: Literata 20 on a 34pt line step. The IDLE
 // cover shows the same canvas scaled to 16.56pt (37:5850).
-const BODY_SIZE = 20;
-const BODY_LINE = 34;
+export const BODY_SIZE = 20;
+export const BODY_LINE = 34;
 const IDLE_BODY_SCALE = 16.56 / 20;
 
 type ReadingCategory = "prose" | "poetry" | "fable" | "proverbs" | "legend";
@@ -92,7 +92,7 @@ const READING_HEADER_H = 46; // collapsed caption header height
 const LOADING_MS = 2500;
 
 // Figma cover hero: Geologica Bold 40 (37:5850). Very long titles step down.
-function heroSizeFor(title: string): number {
+export function heroSizeFor(title: string): number {
   return title.length > 34 ? 34 : 40;
 }
 

@@ -18,6 +18,7 @@ import { readingInk, readingTint } from "@/components/reading/readingTheme";
 import type { BreathText } from "@/constants/breathTexts";
 import { rs } from "@/lib/responsive";
 import { SpecialTaskCard, RuleFlash } from "@/components/reading/SpecialTask";
+import { BODY_LINE, BODY_SIZE, heroSizeFor } from "@/components/ReadingLevelView";
 
 /**
  * «Речевое дыхание» — pre-step of some high-rank Reading levels. For each
@@ -85,8 +86,17 @@ export default function BreathReadingView({ text, moduleColor, bgColor, topPad, 
         {block >= 0 ? (
           <Text style={[st.kicker, { color: tint }]}>{L("РЕЧЕВОЕ ДЫХАНИЕ", "SPEECH BREATHING", "СӨЙЛЕУ ТЫНЫСЫ")}</Text>
         ) : null}
-        <Text style={[st.title, { color: theme.text }]}>{text.title}</Text>
-        {text.author ? <Text style={[st.author, { color: readingInk(dark, 0.5) }]}>{text.author.toUpperCase()}</Text> : null}
+        {text.title ? (
+            <Text
+              style={[
+                st.title,
+                { color: theme.text, fontSize: rs(heroSizeFor(text.title)), lineHeight: rs(Math.round(heroSizeFor(text.title) * 1.025)), letterSpacing: -rs(heroSizeFor(text.title)) * 0.02 },
+              ]}
+            >
+              {text.title}
+            </Text>
+          ) : null}
+          {text.author ? <Text numberOfLines={1} style={[st.author, { color: readingInk(dark, 0.55) }]}>{text.author.toUpperCase()}</Text> : null}
         {block >= 0 ? (
           <View style={st.dots}>
             {text.blocks.map((_, k) => (
@@ -169,8 +179,9 @@ const st = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 28 },
   head: { gap: 6 },
   kicker: { fontFamily: "Geologica_700Bold", fontSize: 12.5, letterSpacing: 1.2 },
-  title: { fontFamily: "Literata_600SemiBold", fontSize: 28, lineHeight: 34 },
-  author: { fontFamily: "Geologica_600SemiBold", fontSize: 12, letterSpacing: 1 },
+  // Same type as the regular Reading level (ReadingLevelView): hero title + kicker.
+  title: { fontFamily: "Geologica_700Bold" },
+  author: { fontFamily: "Geologica_700Bold", fontSize: rs(11), letterSpacing: rs(0.55), marginTop: rs(5) },
   dots: { flexDirection: "row", gap: 5, marginTop: 10, flexWrap: "wrap" },
   dot: { width: 18, height: 4, borderRadius: 2 },
   stage: { flex: 1, justifyContent: "center", alignItems: "center" },
@@ -179,7 +190,7 @@ const st = StyleSheet.create({
   ring: { position: "absolute", width: 220, height: 220, borderRadius: 110, borderWidth: 3 },
   inhaleText: { fontFamily: "Geologica_800ExtraBold", fontSize: 30 },
   blockScroll: { flexGrow: 1, justifyContent: "center", paddingVertical: 12 },
-  block: { fontSize: 20, lineHeight: 31 },
+  block: { fontSize: rs(BODY_SIZE), lineHeight: rs(BODY_LINE) },
   oneBreath: { fontFamily: "Geologica_600SemiBold", fontSize: 13, letterSpacing: 0.5, marginTop: 14 },
   footer: { alignItems: "center" },
   cta: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 34, height: 56, borderRadius: 32, borderWidth: 2 },

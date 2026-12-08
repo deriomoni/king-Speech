@@ -12,6 +12,7 @@ import ReadingText, { tokenizeReading } from "@/components/ReadingText";
 import { readingInk, readingTint } from "@/components/reading/readingTheme";
 import { rs } from "@/lib/responsive";
 import { SpecialTaskCard, RuleFlash } from "@/components/reading/SpecialTask";
+import { BODY_LINE, BODY_SIZE, heroSizeFor } from "@/components/ReadingLevelView";
 
 /**
  * «Медленное чтение» (Reading level, every other module): the same text, but
@@ -156,8 +157,17 @@ export default function SlowReadingView({ fullText, moduleColor, bgColor, topPad
           {phase !== "idle" ? (
             <Text style={[st.kicker, { color: tint }]}>{label("МЕДЛЕННОЕ ЧТЕНИЕ", "SLOW READING", "БАЯУ ОҚУ")}</Text>
           ) : null}
-          {workTitle ? <Text style={[st.title, { color: theme.text }]}>{workTitle}</Text> : null}
-          {author ? <Text style={[st.author, { color: readingInk(dark, 0.5) }]}>{author.toUpperCase()}</Text> : null}
+          {workTitle ? (
+            <Text
+              style={[
+                st.title,
+                { color: theme.text, fontSize: rs(heroSizeFor(workTitle)), lineHeight: rs(Math.round(heroSizeFor(workTitle) * 1.025)), letterSpacing: -rs(heroSizeFor(workTitle)) * 0.02 },
+              ]}
+            >
+              {workTitle}
+            </Text>
+          ) : null}
+          {author ? <Text numberOfLines={1} style={[st.author, { color: readingInk(dark, 0.55) }]}>{author.toUpperCase()}</Text> : null}
         </Animated.View>
 
         {phase === "idle" ? (
@@ -184,8 +194,8 @@ export default function SlowReadingView({ fullText, moduleColor, bgColor, topPad
             colors={colors}
             fontFamily={R.type.bodyFont}
             activeFontFamily="Literata_600SemiBold"
-            fontSize={rs(22)}
-            lineHeight={rs(38)}
+            fontSize={rs(BODY_SIZE)}
+            lineHeight={rs(BODY_LINE)}
             onTextLayout={(l) => (linesRef.current = l)}
           />
         </View>
@@ -241,8 +251,9 @@ const st = StyleSheet.create({
   root: { flex: 1 },
   head: { gap: 6 },
   kicker: { fontFamily: "Geologica_700Bold", fontSize: 12.5, letterSpacing: 1.2 },
-  title: { fontFamily: "Literata_600SemiBold", fontSize: 28, lineHeight: 34 },
-  author: { fontFamily: "Geologica_600SemiBold", fontSize: 12, letterSpacing: 1 },
+  // Same type as the regular Reading level (ReadingLevelView): hero title + kicker.
+  title: { fontFamily: "Geologica_700Bold" },
+  author: { fontFamily: "Geologica_700Bold", fontSize: rs(11), letterSpacing: rs(0.55), marginTop: rs(5) },
   track: { position: "absolute", left: 28, right: 28, height: 4, borderRadius: 2, overflow: "hidden" },
   fill: { height: 4, borderRadius: 2 },
   footer: { position: "absolute", left: 0, right: 0, alignItems: "center" },

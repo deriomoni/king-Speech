@@ -6,9 +6,11 @@
 // tongue twisters into Show Time. Plan rules (TestFlight report, Dec 2026):
 //   • free — full length; this is where the corridor ad will go (TODO(ads));
 //   • Royal / Emperor — twice as fast, and Settings can switch corridors off.
+// When the time is up the screen dims slightly, then the level opens and the
+// dim fades away over it — a soft hand-over into the level.
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, Pressable } from "react-native";
-import Animated, { FadeOut } from "react-native-reanimated";
+import Animated, { FadeOut, Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import OscarMascot from "@/components/OscarMascot";
 import { useTheme } from "@/context/ThemeContext";
@@ -24,6 +26,13 @@ loadSeen("corridor");
 export type CorridorKind = "interview" | "tongue" | "showtime" | "vocabulary";
 
 const BASE_MS = 3500;
+const DIM_MS = 320;
+const DIM_TO = 0.45;
+/** exit of the dim: from DIM_TO (not FadeOut's 1) down to nothing */
+const dimOut = () => {
+  "worklet";
+  return { initialValues: { opacity: DIM_TO }, animations: { opacity: withTiming(0, { duration: 420 }) } };
+};
 
 type Quote = { id: string; kinds: CorridorKind[]; text: Record<Lang, string>; by: Record<Lang, string> };
 
@@ -119,6 +128,8 @@ export default function LevelCorridor({
   const doneRef = useRef(false);
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
+  const dim = useSharedValue(0);
+  const dimStyle = useAnimatedStyle(() => ({ opacity: dim.value }));
 
   useEffect(() => {
     const STEP = 50;
@@ -128,7 +139,8 @@ export default function LevelCorridor({
         const next = e + STEP;
         if (next >= durationMs && !doneRef.current) {
           doneRef.current = true;
-          setTimeout(() => onDoneRef.current(), 0);
+          dim.value = withTiming(DIM_TO, { duration: DIM_MS, easing: Easing.in(Easing.quad) });
+          setTimeout(() => onDoneRef.current(), DIM_MS);
         }
         return Math.min(next, durationMs);
       });
@@ -179,6 +191,13 @@ export default function LevelCorridor({
       >
         <Ionicons name="close" size={rs(22)} color={theme.text} />
       </Pressable>
+
+      {/* Hand-over dim: darkens at the end, fades out over the opening level */}
+      <Animated.View
+        pointerEvents="none"
+        exiting={dimOut}
+        style={[StyleSheet.absoluteFill, { backgroundColor: "#000" }, dimStyle]}
+      />
     </View>
   );
 }
