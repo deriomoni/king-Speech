@@ -28,6 +28,8 @@ export default function SyllableDrillView({ task, topPad, onComplete, onBack }: 
   const { theme } = useTheme();
   const { lang } = useLang();
   const [running, setRunning] = useState(false);
+  // The task's clock starts after the 3-2-1 countdown.
+  const [ticking, setTicking] = useState(false);
   const [setIdx, setSetIdx] = useState(0);
   const [left, setLeft] = useState(task.seconds);
   const beatRef = useRef<BeatHandle | null>(null);
@@ -55,7 +57,7 @@ export default function SyllableDrillView({ task, topPad, onComplete, onBack }: 
 
   // Countdown of the whole task.
   useEffect(() => {
-    if (!running) return;
+    if (!ticking) return;
     if (left <= 0) {
       finish();
       return;
@@ -63,7 +65,7 @@ export default function SyllableDrillView({ task, topPad, onComplete, onBack }: 
     const id = setTimeout(() => setLeft(left - 1), 1000);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [running, left]);
+  }, [ticking, left]);
 
   const mm = Math.floor(left / 60);
   const ss = String(left % 60).padStart(2, "0");
@@ -74,7 +76,7 @@ export default function SyllableDrillView({ task, topPad, onComplete, onBack }: 
         <Pressable onPress={() => { beatRef.current?.stop(); onBack(); }} hitSlop={12} style={st.iconBtn}>
           <Ionicons name="chevron-back" size={rs(24)} color={theme.textSecondary} />
         </Pressable>
-        <Text style={[st.timer, { color: running ? theme.text : theme.textMuted }]}>
+        <Text style={[st.timer, { color: ticking ? theme.text : theme.textMuted }]}>
           {mm}:{ss}
         </Text>
         <View style={st.iconBtn} />
@@ -87,7 +89,7 @@ export default function SyllableDrillView({ task, topPad, onComplete, onBack }: 
           <Text style={[st.hint, { color: theme.textSecondary }]}>{pickLang(lang, set.hint)}</Text>
         </Animated.View>
 
-        <SyllableBeatGrid sets={task.sets} running={running} lang={lang} onSetChange={setSetIdx} />
+        <SyllableBeatGrid sets={task.sets} running={running} lang={lang} onSetChange={setSetIdx} onGo={() => setTicking(true)} />
       </View>
 
       <View style={st.footer}>

@@ -5,6 +5,7 @@ import BreathingExerciseView from "@/components/warmup/BreathingExerciseView";
 import MouthExerciseView from "@/components/warmup/MouthExerciseView";
 import VoiceDrillView from "@/components/warmup/VoiceDrillView";
 import SyllableDrillView from "@/components/warmup/SyllableDrillView";
+import WarmupFinale from "@/components/warmup/WarmupFinale";
 import { syllableTaskForModule, voiceDrillsForModule } from "@/constants/voiceDrills";
 import { getNormalizedWarmup } from "@/constants/contentLoader";
 import type { WarmupScoreResult } from "@/services/warmupScoring";
@@ -27,7 +28,7 @@ export interface WarmupCompletePayload {
 // breathing drill.
 // Dec 2026: + (3) «Голос» (мычок + a curve drill: зевок / сирена / вздох) and
 // (4) syllables on the beat (каша во рту / зоны артикуляции).
-type Step = "breathing" | "mouth" | "voice" | "syllables";
+type Step = "breathing" | "mouth" | "voice" | "syllables" | "done";
 const STEP_COUNT = 4;
 
 interface Props {
@@ -145,8 +146,18 @@ export default function WarmupLevelView({
         <SyllableDrillView
           task={syllableTask}
           topPad={topPad}
-          onComplete={() => finishAll()}
+          onComplete={() => setStep("done")}
           onBack={() => setStep("voice")}
+        />
+      )}
+
+      {/* Final screen — after the last task, finished or skipped. */}
+      {transitionTo === null && step === "done" && (
+        <WarmupFinale
+          lang={lang}
+          topPad={topPad}
+          durationSec={Math.max(1, Math.floor((Date.now() - levelStartRef.current) / 1000))}
+          onContinue={() => finishAll()}
         />
       )}
     </View>

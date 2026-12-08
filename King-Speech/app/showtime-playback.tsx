@@ -629,6 +629,28 @@ export default function ShowtimePlaybackScreen() {
     goAfterShowTime();
   };
 
+  // Royal: Oscar v6.7 is the whole review — it opens straight after the stage
+  // (its own loader with the checks), and «Продолжить» completes the level
+  // without the standard review underneath. Only a silent take falls back to
+  // the standard screen, which blocks progression.
+  const royalFlow = hasRoyal && !demoParam && !!recordingUri;
+  const [royalDone, setRoyalDone] = useState(false);
+  const finishRoyal = () => {
+    // Oscar already played the take back — release the leave-guard first so
+    // the navigation in proceed() (next render) isn't blocked.
+    setHasListenedFully(true);
+    setRoyalDone(true);
+  };
+  useEffect(() => {
+    if (!royalDone || !analysisResult || completing) return;
+    if (analysisResult.silent || analysisResult.stars === 0) {
+      setOscarSeen(true);
+      return;
+    }
+    proceed();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [royalDone, analysisResult]);
+
   const handleDone = () => {
     if (completing) return;
     // Block progression if the player said nothing
@@ -974,7 +996,7 @@ export default function ShowtimePlaybackScreen() {
         </Animated.View>
       </ScrollView>
 
-      <SpeechAnalyzingLoader visible={showOscar} lang={lang} />
+      <SpeechAnalyzingLoader visible={showOscar && !royalFlow} lang={lang} />
 
       {victory ? (
         <LevelCompleteModal
@@ -1030,14 +1052,14 @@ export default function ShowtimePlaybackScreen() {
         ]}
       />
 
-      {hasRoyal && !oscarSeen && !demoParam && !!recordingUri && !!analysisResult && !isSilent ? (
+      {royalFlow && !oscarSeen ? (
         <OscarDeepReport
           clips={[{ uri: recordingUri, label: String(title || "Show Time"), text: typeof scriptTextParam === "string" ? scriptTextParam.slice(0, 2000) : undefined }]}
           lang={lang}
           kind={isAuthorRun ? "studio" : "showtime"}
           topPad={topPad}
           bottomPad={bottomPad}
-          onContinue={() => setOscarSeen(true)}
+          onContinue={finishRoyal}
         />
       ) : null}
     </View>

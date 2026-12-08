@@ -28,6 +28,9 @@ export async function startBeat(): Promise<BeatHandle | null> {
   }
   try {
     const { Audio } = require("@/lib/av");
+    // Play even with the iPhone's silent switch on (and through the speaker,
+    // not the earpiece a previous recording session may have left on).
+    await Audio.setAudioModeAsync({ playsInSilentModeIOS: true, allowsRecordingIOS: false }).catch(() => {});
     const { sound } = await Audio.Sound.createAsync(SRC, { volume: VOLUME, shouldPlay: true, isLooping: true });
     return { stop: () => { sound.unloadAsync().catch(() => {}); } };
   } catch {

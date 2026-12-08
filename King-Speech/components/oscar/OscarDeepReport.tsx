@@ -387,7 +387,7 @@ export default function OscarDeepReport({ clips, lang, kind, topPad, bottomPad, 
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.bg, zIndex: 300, elevation: 300 }]}>
-      {!report && !error ? <SpeechAnalyzingLoader visible lang={lang} phrases={steps} footer="Oscar v6.7" /> : null}
+      {!report && !error ? <SpeechAnalyzingLoader visible lang={lang} phrases={steps} footer="Oscar v6.7" checklist /> : null}
 
       {error ? (
         <View style={[st.center, { paddingTop: topPad, paddingHorizontal: rs(32) }]}>

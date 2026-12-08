@@ -35,6 +35,7 @@ import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { leaveTo } from "@/lib/nav";
 import { isKid } from "@/lib/audience";
+import { showtimeDescription } from "@/constants/showtimeDescriptions";
 import { playerGender } from "@/lib/gender";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useLang, Lang, pickLang } from "@/context/LangContext";
@@ -4869,6 +4870,7 @@ export default function ShowtimeStageScreen() {
   const [flightLanding] = useState(() => isFlightLanding(levelId));
   const pvIn = (i: number) => FadeInDown.delay((flightLanding ? 260 : 120) + i * 70).duration(420);
 
+  const topicDesc = isAuthor ? null : showtimeDescription(getModuleFromShowtimeId(levelId), lang, isKid());
   // Theme preview (Figma 310:4346) facts: category, length, difficulty.
   const preview = useMemo(() => {
     const en = lang === "en";
@@ -5521,15 +5523,10 @@ export default function ShowtimeStageScreen() {
             <Text style={[s.pvMeta, { color: isDarkUi ? "rgba(240,238,233,0.5)" : "rgba(38,38,40,0.5)" }]}>{preview.meta}</Text>
             </Animated.View>
             <Animated.View entering={pvIn(1)}>
-            {/* TODO(design): themes carry no description yet — a shared brief
-                stands in until the content gets a per-theme one. */}
-            <Text style={[s.pvDesc, { color: isDarkUi ? "rgba(240,238,233,0.85)" : "rgba(38,38,40,0.85)" }]}>
-              {pickLang(lang, {
-                ru: "Речь, которую нужно произнести вслух перед залом. Прочитай её голосом, а что она значит лично для тебя, поймёшь на сцене.",
-                en: "A speech to say out loud, in front of a hall. Read it with your voice — what it means to you, you'll find out on stage.",
-                kk: "Зал алдында дауыстап айтуға арналған сөз. Оны дауысыңызбен оқыңыз — оның сіз үшін не мәні бар екенін сахнада түсінесіз.",
-              })}
-            </Text>
+            {/* A short description of the topic (constants/showtimeDescriptions). */}
+            {topicDesc ? (
+              <Text style={[s.pvDesc, { color: isDarkUi ? "rgba(240,238,233,0.85)" : "rgba(38,38,40,0.85)" }]}>{topicDesc}</Text>
+            ) : null}
             {theme.timerSeconds !== null && (
               <Text style={[s.pvMeta, { color: isDarkUi ? "rgba(240,238,233,0.5)" : "rgba(38,38,40,0.5)", marginTop: rs(8) }]}>
                 {t("timerLabel")}: {theme.timerSeconds} {t("sec")}

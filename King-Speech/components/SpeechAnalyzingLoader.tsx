@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, Platform } from "react-native";
+import { View, Text, StyleSheet, Platform } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -102,6 +103,30 @@ function RotatingPhrase({ phrases }: { phrases: string[] }) {
   );
 }
 
+/** Oscar's checks, ticked off one by one while the server works. */
+function Checklist({ items }: { items: string[] }) {
+  const { theme } = useTheme();
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setStep((s) => Math.min(items.length - 1, s + 1)), 2600);
+    return () => clearInterval(id);
+  }, [items.length]);
+  return (
+    <View style={styles.checklist}>
+      {items.map((t, i) => {
+        const done = i < step;
+        const on = i <= step;
+        return (
+          <Animated.View key={i} entering={FadeIn.delay(i * 120).duration(400)} style={[styles.checkRow, { opacity: on ? 1 : 0.35 }]}>
+            <Ionicons name={done ? "checkmark-circle" : "ellipse-outline"} size={rs(18)} color={done ? theme.accent : theme.textMuted} />
+            <Text style={[styles.checkText, { color: on ? theme.text : theme.textMuted }]}>{t}</Text>
+          </Animated.View>
+        );
+      })}
+    </View>
+  );
+}
+
 interface Props {
   visible: boolean;
   lang: Lang;
@@ -109,9 +134,11 @@ interface Props {
   phrases?: string[];
   /** a faint caption at the bottom of the screen, e.g. «Oscar v6.7» */
   footer?: string;
+  /** show the phrases as a ticking checklist instead of one rotating line */
+  checklist?: boolean;
 }
 
-export default function SpeechAnalyzingLoader({ visible, lang, phrases: ownPhrases, footer }: Props) {
+export default function SpeechAnalyzingLoader({ visible, lang, phrases: ownPhrases, footer, checklist }: Props) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   // Keep the overlay mounted while it's visible AND while it's fading out.
@@ -163,7 +190,7 @@ export default function SpeechAnalyzingLoader({ visible, lang, phrases: ownPhras
         {/* Oscar "thinks" over the recording while the AI analyzes it */}
         <OscarMascot emotion="notsure" size={rs(RIVE_SIZE)} />
 
-        <RotatingPhrase phrases={phrases} />
+        {checklist ? <Checklist items={phrases} /> : <RotatingPhrase phrases={phrases} />}
 
         <ProgressBar />
       </View>
@@ -202,6 +229,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
     opacity: 0.35,
   },
+  checklist: { alignSelf: "stretch", gap: 12, paddingHorizontal: 16 },
+  checkRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  checkText: { flex: 1, fontSize: 15, lineHeight: 20, fontFamily: "Geologica_500Medium" },
   phraseRow: {
     minHeight: 44,
     alignItems: "center",
