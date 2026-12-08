@@ -1,46 +1,21 @@
-// Profile «Купить монеты» card — owner's reference (design edits, Dec 2026):
-// a dark slab in both themes, a big mint-green two-line title, white subline,
-// a green «В магазин ›» pill; on the right the 3D teal wire cart with three
-// green crown coins (assets/figma/profile/buy-coins-art.png, Higgsfield,
-// regenerated without the iridescent ring inside) and iridescent spheres.
+// Profile «Купить монеты» card — owner's Figma rebuild (Dec 2026, file
+// MSlyvSMGBE73ZTdKrhsmBL, «Buy coins card» 531:3010): a dark slab in both themes,
+// a big mint-green two-line title, white subline, a green «В магазин ›» pill; on
+// the right the vector line-art cart (grey→white, green wheels) with three yellow
+// crown coins flying around it (assets/figma/profile/buyCoinsArt.ts).
 import React from "react";
-import { View, Text, StyleSheet, Pressable, Image } from "react-native";
-import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
+import { View, Text, StyleSheet, Pressable } from "react-native";
+import { SvgXml } from "react-native-svg";
 import Animated, { FadeIn } from "react-native-reanimated";
 import NextChevron from "@/components/NextChevron";
 import { pickLang, type Lang } from "@/context/LangContext";
 import { tapHaptic } from "@/components/settings/SettingsParts";
 import { rs } from "@/lib/responsive";
 import { GlassRim, CARD_LIFT } from "@/components/profile/GlassRim";
-
-const ART = require("@/assets/figma/profile/buy-coins-art.png");
+import { BUY_COINS_ART_XML, BUY_COINS_ART_W, BUY_COINS_ART_H } from "@/assets/figma/profile/buyCoinsArt";
 
 const GREEN = "#3EE08F";
 const PILL = "#1ED67A";
-
-/** A glossy iridescent ball (pink → violet → cyan), lit from the top-left. */
-function Orb({ size, hue }: { size: number; hue: "pink" | "violet" | "blue" }) {
-  const stops =
-    hue === "pink"
-      ? ["#FFFFFF", "#F6C8F2", "#C9A6F5", "#8FD3F4"]
-      : hue === "violet"
-        ? ["#FCE1FF", "#E07BF0", "#A64BE6", "#6A2BC9"]
-        : ["#FFFFFF", "#9DD9FF", "#C08BFF", "#FF8FD8"];
-  const id = `orb-${hue}`;
-  return (
-    <Svg width={size} height={size} viewBox="0 0 100 100">
-      <Defs>
-        <RadialGradient id={id} cx="35%" cy="30%" r="75%">
-          <Stop offset="0" stopColor={stops[0]} />
-          <Stop offset="0.35" stopColor={stops[1]} />
-          <Stop offset="0.7" stopColor={stops[2]} />
-          <Stop offset="1" stopColor={stops[3]} />
-        </RadialGradient>
-      </Defs>
-      <Circle cx={50} cy={50} r={50} fill={`url(#${id})`} />
-    </Svg>
-  );
-}
 
 export default function BuyCoinsCard({ lang, onPress }: { lang: Lang; onPress: () => void }) {
   return (
@@ -52,32 +27,8 @@ export default function BuyCoinsCard({ lang, onPress }: { lang: Lang; onPress: (
       accessibilityRole="button"
       style={({ pressed }) => [styles.card, CARD_LIFT, pressed && { transform: [{ scale: 0.985 }] }]}
     >
-      {/* Spheres behind the art */}
-      <View pointerEvents="none" style={[styles.abs, { top: rs(-22), left: "45%" }]}>
-        <Orb size={rs(56)} hue="pink" />
-      </View>
-      <View pointerEvents="none" style={[styles.abs, { top: rs(-14), right: rs(-16) }]}>
-        <Orb size={rs(44)} hue="violet" />
-      </View>
-      <View pointerEvents="none" style={[styles.abs, { bottom: rs(22), left: "52%" }]}>
-        <Orb size={rs(11)} hue="blue" />
-      </View>
-
-      {/* Soft teal glow under the cart wheels */}
-      <View pointerEvents="none" style={[styles.abs, { right: rs(34), bottom: rs(-26) }]}>
-        <Svg width={rs(120)} height={rs(60)} viewBox="0 0 120 60">
-          <Defs>
-            <RadialGradient id="cartGlow" cx="50%" cy="50%" r="50%">
-              <Stop offset="0" stopColor="#3EE0C8" stopOpacity={0.55} />
-              <Stop offset="1" stopColor="#3EE0C8" stopOpacity={0} />
-            </RadialGradient>
-          </Defs>
-          <Circle cx={60} cy={30} r={30} fill="url(#cartGlow)" />
-        </Svg>
-      </View>
-
       <Animated.View entering={FadeIn.duration(500)} pointerEvents="none" style={styles.art}>
-        <Image source={ART} resizeMode="contain" style={styles.artImg} />
+        <SvgXml xml={BUY_COINS_ART_XML} width="100%" height="100%" />
       </Animated.View>
 
       <View style={styles.copy}>
@@ -105,15 +56,14 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   abs: { position: "absolute" },
-  artImg: { width: "100%", height: "100%" },
   art: {
     position: "absolute",
-    right: rs(-14),
-    top: rs(8),
-    width: rs(158),
-    height: rs(148),
+    right: rs(-6), // a little air between the cart and the subline on narrow phones
+    top: 0,
+    width: rs(BUY_COINS_ART_W),
+    height: rs(BUY_COINS_ART_H),
   },
-  copy: { flex: 1, justifyContent: "center", paddingLeft: rs(18), gap: rs(6) },
+  copy: { flex: 1, paddingTop: rs(30), paddingLeft: rs(18), gap: rs(6) },
   title: {
     color: GREEN,
     fontFamily: "Geologica_800ExtraBold",
@@ -123,7 +73,7 @@ const styles = StyleSheet.create({
   },
   sub: { color: "#F4F2EE", fontFamily: "Geologica_500Medium", fontSize: rs(12), maxWidth: rs(172) },
   pill: {
-    marginTop: rs(8),
+    marginTop: rs(1),
     alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",
