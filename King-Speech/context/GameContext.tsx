@@ -130,7 +130,7 @@ function buildLevelsFromContent(lang: Lang, savedProgress: SavedProgress[] | nul
   const levelsContent = getLevelsData(lang);
   const tasksContent = getTasksData(lang);
 
-  return levelsContent.map((levelInfo, i) => {
+  const built: Level[] = levelsContent.map((levelInfo, i) => {
     const saved = savedProgress?.find((p) => p.levelId === levelInfo.id);
     let taskContent = tasksContent[levelInfo.id] ?? [];
     if (getBaseType(levelInfo.id) === "warmup") {
@@ -162,6 +162,43 @@ function buildLevelsFromContent(lang: Lang, savedProgress: SavedProgress[] | nul
       status: saved?.status ?? (i === 0 ? "available" : "locked") as LevelStatus,
       completed: saved?.completed ?? false,
       xpEarned: saved?.xpEarned ?? 0,
+    };
+  });
+  return repairProgress(built);
+}
+
+/**
+ * Heals progress saved by older builds where Show Time completed its three
+ * tasks in one go and the calls overwrote each other: only the last task stuck
+ * as completed, the level never finished and the next one (Reading) stayed
+ * locked. Show Time tasks are only ever completed together, so a completed
+ * last task means the level was passed.
+ */
+function repairProgress(levels: Level[]): Level[] {
+  let changed = false;
+  const out = levels.map((l) => {
+    if (l.completed || !l.tasks.length || getBaseType(l.id) !== "showtime") return l;
+    const last = l.tasks.reduce((a, b) => (b.taskNumber > a.taskNumber ? b : a));
+    if (last.status !== "completed") return l;
+    changed = true;
+    return {
+      ...l,
+      completed: true,
+      status: "completed" as LevelStatus,
+      xpEarned: l.xpEarned || 10,
+      tasks: l.tasks.map((t) => (t.status === "completed" ? t : { ...t, status: "completed" as TaskStatus, bestScore: t.bestScore ?? last.bestScore })),
+    };
+  });
+  if (!changed) return levels;
+  // Open the level after each repaired one, as completion would have.
+  return out.map((l) => {
+    if (l.status !== "locked") return l;
+    const prev = out.find((p) => p.levelNumber === l.levelNumber - 1);
+    if (!prev?.completed) return l;
+    return {
+      ...l,
+      status: "available" as LevelStatus,
+      tasks: l.tasks.map((t) => (t.taskNumber === 1 ? { ...t, status: "available" as TaskStatus } : t)),
     };
   });
 }
@@ -546,7 +583,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [lang, savedProgress]
   );
 
+  // Latest progress, updated the moment it changes. Completion calls read
+  // from here rather than from the render-time `levels`, so several calls in
+  // a row (e.g. Show Time completing its 3 tasks at once) build on each other
+  // instead of the last one overwriting the others and leaving the next level
+  // locked (Dec 2026 fix).
+  const latestLevels = useRef<Level[]>(levels);
+  latestLevels.current = levels;
+
   const persistProgress = (newLevels: Level[]) => {
+    latestLevels.current = newLevels;
     const progress = extractProgress(newLevels);
     setSavedProgress(progress);
     AsyncStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
@@ -554,6 +600,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   };
 
   const completeTask = (levelId: LevelType, taskNumber: number, score: number) => {
+    const levels = latestLevels.current;
     // A Path level counts once per run — when its last task is done.
     const runLevel = levels.find((l) => l.id === levelId);
     if (runLevel && taskNumber === Math.max(...runLevel.tasks.map((t) => t.taskNumber))) logPathLevel(levelId);
@@ -629,6 +676,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   // For reading levels: complete every task in one shot, unlock the next
   // level, and award XP only once.
   const completeAllTasksForLevel = (levelId: LevelType, score: number) => {
+    const levels = latestLevels.current;
     if (levels.some((l) => l.id === levelId)) logPathLevel(levelId);
     if (isOpenTestingEnabled) return;
     const target = levels.find((l) => l.id === levelId);

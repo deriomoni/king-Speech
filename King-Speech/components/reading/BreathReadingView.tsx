@@ -17,6 +17,7 @@ import NextChevron from "@/components/NextChevron";
 import { readingInk, readingTint } from "@/components/reading/readingTheme";
 import type { BreathText } from "@/constants/breathTexts";
 import { rs } from "@/lib/responsive";
+import { SpecialTaskBadge, RuleFlash } from "@/components/reading/SpecialTask";
 
 /**
  * «Речевое дыхание» — pre-step of some high-rank Reading levels. For each
@@ -42,6 +43,8 @@ export default function BreathReadingView({ text, moduleColor, bgColor, topPad, 
   const tint = readingTint(moduleColor, dark);
   const [block, setBlock] = useState(-1); // -1 = intro
   const [inhale, setInhale] = useState(false);
+  // «Начать» first flashes the rule, then the first breath.
+  const [showRule, setShowRule] = useState(false);
   const ring = useSharedValue(0.35);
 
   useEffect(() => {
@@ -59,6 +62,11 @@ export default function BreathReadingView({ text, moduleColor, bgColor, topPad, 
   const ringStyle = useAnimatedStyle(() => ({ transform: [{ scale: ring.value }], opacity: 0.25 + ring.value * 0.55 }));
 
   const next = () => {
+    if (block < 0 && !showRule) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+      setShowRule(true);
+      return;
+    }
     if (block >= text.blocks.length - 1) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       onComplete();
@@ -74,7 +82,11 @@ export default function BreathReadingView({ text, moduleColor, bgColor, topPad, 
   return (
     <View style={[st.root, { backgroundColor: bgColor, paddingTop: topPad + rs(52), paddingBottom: bottomPad + rs(24) }]}>
       <View style={st.head}>
-        <Text style={[st.kicker, { color: tint }]}>{L("РЕЧЕВОЕ ДЫХАНИЕ", "SPEECH BREATHING", "СӨЙЛЕУ ТЫНЫСЫ")}</Text>
+        {block < 0 ? (
+          <SpecialTaskBadge lang={lang} name={L("Речевое дыхание", "Speech breathing", "Сөйлеу тынысы")} />
+        ) : (
+          <Text style={[st.kicker, { color: tint }]}>{L("РЕЧЕВОЕ ДЫХАНИЕ", "SPEECH BREATHING", "СӨЙЛЕУ ТЫНЫСЫ")}</Text>
+        )}
         <Text style={[st.title, { color: theme.text }]}>{text.title}</Text>
         {text.author ? <Text style={[st.author, { color: readingInk(dark, 0.5) }]}>{text.author.toUpperCase()}</Text> : null}
         {block >= 0 ? (
@@ -110,7 +122,7 @@ export default function BreathReadingView({ text, moduleColor, bgColor, topPad, 
         )}
       </View>
 
-      {!inhale ? (
+      {!inhale && !showRule ? (
         <Animated.View entering={FadeIn.delay(200)} style={st.footer}>
           <Pressable onPress={next} style={({ pressed }) => [st.cta, { backgroundColor: theme.accent, borderColor: theme.ctaStroke, opacity: pressed ? 0.9 : 1 }]}>
             <Text style={[st.ctaText, { color: theme.accentText }]}>
@@ -128,6 +140,23 @@ export default function BreathReadingView({ text, moduleColor, bgColor, topPad, 
             </Pressable>
           ) : null}
         </Animated.View>
+      ) : null}
+
+      {showRule ? (
+        <RuleFlash
+          lang={lang}
+          bgColor={bgColor}
+          rule={L(
+            "Вдох животом — и весь блок на одном выдохе.",
+            "Belly breath in — then the whole block on one exhale.",
+            "Іштен дем алыңыз — бүкіл блок бір дем шығарумен.",
+          )}
+          onDone={() => {
+            setShowRule(false);
+            setBlock(0);
+            setInhale(true);
+          }}
+        />
       ) : null}
     </View>
   );

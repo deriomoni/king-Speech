@@ -11,6 +11,7 @@ import { reading as R } from "@/theme/tokens";
 import ReadingText, { tokenizeReading } from "@/components/ReadingText";
 import { readingInk, readingTint } from "@/components/reading/readingTheme";
 import { rs } from "@/lib/responsive";
+import { SpecialTaskBadge, RuleFlash } from "@/components/reading/SpecialTask";
 
 /**
  * «Медленное чтение» (Reading level, every other module): the same text, but
@@ -64,6 +65,8 @@ export default function SlowReadingView({ fullText, moduleColor, bgColor, topPad
   const [phase, setPhase] = useState<Phase>("idle");
   const [word, setWord] = useState(-1);
   const [lit, setLit] = useState(true);
+  // «Начать» first flashes the rule, then the words start.
+  const [showRule, setShowRule] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Word → pause → next word, each pause as long as its word.
@@ -120,6 +123,10 @@ export default function SlowReadingView({ fullText, moduleColor, bgColor, topPad
 
   const start = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    setShowRule(true);
+  };
+  const begin = () => {
+    setShowRule(false);
     setWord(0);
     setLit(true);
     setPhase("reading");
@@ -146,7 +153,11 @@ export default function SlowReadingView({ fullText, moduleColor, bgColor, topPad
         showsVerticalScrollIndicator={false}
       >
         <Animated.View entering={FadeInDown.duration(420)} style={st.head}>
-          <Text style={[st.kicker, { color: tint }]}>{label("МЕДЛЕННОЕ ЧТЕНИЕ", "SLOW READING", "БАЯУ ОҚУ")}</Text>
+          {phase === "idle" ? (
+            <SpecialTaskBadge lang={lang} name={label("Медленное чтение", "Slow reading", "Баяу оқу")} />
+          ) : (
+            <Text style={[st.kicker, { color: tint }]}>{label("МЕДЛЕННОЕ ЧТЕНИЕ", "SLOW READING", "БАЯУ ОҚУ")}</Text>
+          )}
           {workTitle ? <Text style={[st.title, { color: theme.text }]}>{workTitle}</Text> : null}
           {author ? <Text style={[st.author, { color: readingInk(dark, 0.5) }]}>{author.toUpperCase()}</Text> : null}
           {phase === "idle" ? (
@@ -183,7 +194,7 @@ export default function SlowReadingView({ fullText, moduleColor, bgColor, topPad
       ) : null}
 
       <View style={[st.footer, { bottom: bottomPad + rs(28) }]}>
-        {phase === "idle" ? (
+        {phase === "idle" && showRule ? null : phase === "idle" ? (
           <Animated.View entering={FadeIn.delay(300)}>
             <Pressable onPress={start} style={({ pressed }) => [st.cta, { backgroundColor: theme.accent, borderColor: theme.ctaStroke, opacity: pressed ? 0.9 : 1 }]}>
               <Ionicons name="play" size={rs(14)} color={theme.accentText} />
@@ -205,6 +216,19 @@ export default function SlowReadingView({ fullText, moduleColor, bgColor, topPad
           </Pressable>
         )}
       </View>
+
+      {showRule ? (
+        <RuleFlash
+          lang={lang}
+          bgColor={bgColor}
+          rule={label(
+            "Читай только подсвеченное слово. В паузе — молчи.",
+            "Read only the lit word. Stay silent in the pause.",
+            "Тек жарқыраған сөзді оқыңыз. Үзілісте үндемеңіз.",
+          )}
+          onDone={begin}
+        />
+      ) : null}
     </View>
   );
 }
