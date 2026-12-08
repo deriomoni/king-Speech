@@ -29,6 +29,7 @@ import { PlayTriangleIcon, SearchIcon } from "@/components/showtime/ShowTimeIcon
 import { openShowTimeStage } from "@/components/showtime/useShowTimeEntry";
 import { showtimeCover, showtimeCoverFocusY } from "@/constants/showtimeCovers";
 import CoverImage from "@/components/showtime/CoverImage";
+import { MEMES, MEME_ASPECT } from "@/lib/memes";
 import { CoverFlight, previewRect, squircleRadius, type CoverRect } from "@/components/showtime/CoverFlight";
 import { markFlightLaunch, subscribeFlightReturn } from "@/components/showtime/coverFlightStore";
 import { THEME_CATEGORIES, categoryOf, type ThemeCategoryId } from "@/components/showtime/themeCategories";
@@ -295,7 +296,10 @@ export default function ThemeCatalogScreen() {
         </View>
 
         {keys.length === 0 ? (
-          <Text style={[s.empty, { color: c.textMuted }]}>{tr("Ничего не найдено", "Nothing found", "Ештеңе табылмады")}</Text>
+          <View style={s.emptyWrap}>
+            <Image source={MEMES.thinking} resizeMode="contain" style={{ width: rs(130), height: rs(130) / MEME_ASPECT.thinking }} />
+            <Text style={[s.empty, { color: c.textMuted }]}>{tr("Ничего не найдено", "Nothing found", "Ештеңе табылмады")}</Text>
+          </View>
         ) : (
           <View style={s.grid}>
             {keys.map((k, i) => {
@@ -351,8 +355,9 @@ export default function ThemeCatalogScreen() {
             <Ionicons name="chevron-back" size={rs(26)} color={c.text} />
           </Pressable>
           <View style={s.lockCenter} pointerEvents="none">
+            {/* the crown in a tuxedo invites you to the full catalog */}
+            <Image source={MEMES.tuxedo} resizeMode="contain" style={{ width: rs(180), height: rs(180) / MEME_ASPECT.tuxedo, marginBottom: -rs(14), zIndex: 1 }} />
             <View style={[s.lockNote, { backgroundColor: isLight ? "rgba(255,255,255,0.72)" : "rgba(40,40,44,0.72)" }]}>
-              <Ionicons name="lock-closed" size={rs(22)} color={c.text} />
               <Text style={[s.lockTitle, { color: c.text }]}>
                 {tr("Все темы — с подпиской", "All topics need a subscription", "Барлық тақырыптар — жазылыммен")}
               </Text>
@@ -402,6 +407,7 @@ export default function ThemeCatalogScreen() {
 
 const s = StyleSheet.create({
   container: { flex: 1 },
+  emptyWrap: { alignItems: "center", gap: rs(6), marginTop: rs(12) },
   lockCenter: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", paddingHorizontal: rs(32) },
   lockNote: { borderRadius: rs(24), paddingVertical: rs(22), paddingHorizontal: rs(22), alignItems: "center", gap: rs(8), maxWidth: rs(320) },
   lockTitle: { fontFamily: "Geologica_700Bold", fontSize: rs(17), textAlign: "center" },

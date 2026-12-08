@@ -17,6 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "@/lib/haptics";
 import { rs } from "@/lib/responsive";
 import * as ImagePicker from "expo-image-picker";
+import { MEMES } from "@/lib/memes";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
@@ -54,7 +55,6 @@ export default function AccountScreen() {
   const stroke = isDark ? "rgba(240,238,233,0.06)" : "rgba(38,38,40,0.08)";
 
   const name = user?.name || (pickLang(lang, { ru: "Игрок", en: "Player", kk: "Ойыншы" }));
-  const initial = name.trim().charAt(0).toUpperCase() || "К";
   const email = user?.email || "—";
 
   const back = () => {
@@ -205,7 +205,7 @@ export default function AccountScreen() {
           {user?.photoURL ? (
             <Image source={{ uri: user.photoURL }} style={styles.avatarImg} />
           ) : (
-            <Text style={styles.avatarInitial}>{initial}</Text>
+            <Image source={MEMES.avatarDefault} style={styles.avatarImg} />
           )}
           {uploading ? (
             <View style={styles.avatarBusy}>

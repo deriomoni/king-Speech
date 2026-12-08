@@ -28,6 +28,7 @@ import { PressScale } from "@/components/settings/SettingsParts";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "@/lib/haptics";
 import * as ImagePicker from "expo-image-picker";
+import { MEMES } from "@/lib/memes";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { useGame } from "@/context/GameContext";
 import { coinsLabel } from "@/lib/subscription";
@@ -355,7 +356,6 @@ export default function ProfileScreen() {
   const currentModule = activeLevel?.module ?? (maxCompletedModule || 1);
 
 
-  const initials = (name || "?").split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 1);
 
   const mode = theme.mode;
   // Positions an exported Figma illustration inside a GlossTile (tile coords
@@ -436,7 +436,8 @@ export default function ProfileScreen() {
                     resizeMode="cover"
                   />
                 ) : (
-                  <Text style={[styles.avatarText, { color: theme.text }]}>{initials}</Text>
+                  // no photo yet: the teary-eyed crown is everyone's first avatar
+                  <Image source={MEMES.avatarDefault} style={StyleSheet.absoluteFill} resizeMode="cover" />
                 )}
                 {uploadingAvatar && (
                   <View style={styles.avatarUploading}>

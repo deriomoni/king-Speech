@@ -28,6 +28,8 @@ import { coinsLabel } from "@/lib/subscription";
 import { rs } from "@/lib/responsive";
 import { useScreenMusic } from "@/lib/music";
 import { pickLang, type Lang } from "@/context/LangContext";
+import MemeOverlay from "@/components/memes/MemeOverlay";
+import { MEMES, MEME_ASPECT, takePerfectMeme, type PerfectMeme } from "@/lib/memes";
 import {
   RAYS_SVG,
   TROPHY_GLOW_SVG,
@@ -286,6 +288,21 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
   const badgeWiggle = useAnimatedStyle(() => ({ transform: [{ rotate: `${-3 + wiggle.value}deg` }] }));
 
   const score = Math.max(0, Math.min(10, bestScore || 0));
+  // a flawless 10/10 now and then earns a crown meme (no more than once in a few days)
+  const [perfectMeme, setPerfectMeme] = useState<PerfectMeme | null>(null);
+  useEffect(() => {
+    if (score < 10) return;
+    let alive = true;
+    const id = setTimeout(() => {
+      takePerfectMeme().then((m) => {
+        if (alive) setPerfectMeme(m);
+      });
+    }, 3200);
+    return () => {
+      alive = false;
+      clearTimeout(id);
+    };
+  }, [score]);
   const scoreStr = Number.isInteger(score) ? String(score) : score.toFixed(1);
   const secs = Math.max(1, Math.round(durationSec || 0));
   const timeStr = durationSec > 0 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : "—";
@@ -533,6 +550,17 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
           </Animated.View>
         </Animated.View>
       </View>
+      {perfectMeme === "armchair" && (
+        <MemeOverlay
+          source={MEMES.armchairOrator}
+          lang={lang}
+          caption={pickLang(lang, { ru: "Абсолютный оратор", en: "Absolute orator", kk: "Нағыз шешен" })}
+          onClose={() => setPerfectMeme(null)}
+        />
+      )}
+      {perfectMeme === "mustache" && (
+        <MemeOverlay source={MEMES.mustache} lang={lang} sticker aspect={MEME_ASPECT.mustache} onClose={() => setPerfectMeme(null)} />
+      )}
     </View>
   );
 }

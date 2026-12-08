@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, Platform } from "react-native";
+import { View, Text, StyleSheet, Platform, Image, type ImageSourcePropType } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, {
   useSharedValue,
@@ -136,9 +136,11 @@ interface Props {
   footer?: string;
   /** show the phrases as a ticking checklist instead of one rotating line */
   checklist?: boolean;
+  /** a still picture (with its width / height) in place of Oscar, e.g. the crown in a lab coat */
+  art?: { source: ImageSourcePropType; aspect: number };
 }
 
-export default function SpeechAnalyzingLoader({ visible, lang, phrases: ownPhrases, footer, checklist }: Props) {
+export default function SpeechAnalyzingLoader({ visible, lang, phrases: ownPhrases, footer, checklist, art }: Props) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   // Keep the overlay mounted while it's visible AND while it's fading out.
@@ -188,7 +190,11 @@ export default function SpeechAnalyzingLoader({ visible, lang, phrases: ownPhras
     >
       <View style={styles.center}>
         {/* Oscar "thinks" over the recording while the AI analyzes it */}
-        <OscarMascot emotion="notsure" size={rs(RIVE_SIZE)} />
+        {art ? (
+          <Image source={art.source} resizeMode="contain" style={{ width: rs(RIVE_SIZE) * Math.min(1, art.aspect), height: rs(RIVE_SIZE) * Math.min(1, art.aspect) / art.aspect }} />
+        ) : (
+          <OscarMascot emotion="notsure" size={rs(RIVE_SIZE)} />
+        )}
 
         {checklist ? <Checklist items={phrases} /> : <RotatingPhrase phrases={phrases} />}
 

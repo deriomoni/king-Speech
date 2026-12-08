@@ -23,6 +23,8 @@ import { doorPaletteForRank } from "./Door3D";
 import { useFirstReadingTake } from "@/lib/firstTake";
 import { rankHighlights } from "@/lib/rankStats";
 import { rs } from "@/lib/responsive";
+import MemeOverlay from "@/components/memes/MemeOverlay";
+import { MEMES } from "@/lib/memes";
 
 interface Props {
   fromRank: number;
@@ -102,6 +104,8 @@ export default function RankUpScreen({ fromRank, memento = false, preview = fals
   // white-out peak so its entrance plays as the light fades.
   const [doorScene, setDoorScene] = useState(!memento);
   const [revealed, setRevealed] = useState(memento);
+  // once the door has played out: the crying crown, «Безумно горжусь тобой»
+  const [proudMeme, setProudMeme] = useState(false);
   // the fanfare starts on the cut-scene's first frame — not while the screen
   // is still loading — and only on a live rank-up, not on re-visits
   const [musicOn, setMusicOn] = useState(false);
@@ -287,7 +291,19 @@ export default function RankUpScreen({ fromRank, memento = false, preview = fals
           title={title}
           onStart={() => setMusicOn(true)}
           onReveal={() => setRevealed(true)}
-          onDone={() => setDoorScene(false)}
+          onDone={() => {
+            setDoorScene(false);
+            setProudMeme(true);
+          }}
+        />
+      )}
+
+      {proudMeme && (
+        <MemeOverlay
+          source={MEMES.proudCrying}
+          lang={lang}
+          caption={T("Безумно горжусь тобой", "So insanely proud of you", "Сізді қатты мақтан тұтамын")}
+          onClose={() => setProudMeme(false)}
         />
       )}
     </View>
