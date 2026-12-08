@@ -106,7 +106,7 @@ export const KASHA_A: SyllableSet = {
   title: { ru: "Убираем кашу во рту", en: "Clearing the mush", kk: "Ауыздағы ботқаны кетіреміз" },
   hint: { ru: "Повторяй за словами на экране — каждое будет загораться", en: "Repeat after the screen — each item lights up in turn", kk: "Экрандағы сөздерді қайталаңыз — әрқайсысы кезекпен жанады" },
   rows: [["Рлу-лру", "Рло-лро", "Рла-лра"], ["Рлэ-лрэ", "Рли-лри", "Рлы-лры"]],
-  beatsPerItem: 1, // one item per beat (sped up Dec 2026)
+  beatsPerItem: 2, // normal tempo; «Ускорить» on screen speeds it up
 };
 
 export const KASHA_B: SyllableSet = {
@@ -114,7 +114,7 @@ export const KASHA_B: SyllableSet = {
   title: { ru: "Убираем кашу во рту", en: "Clearing the mush", kk: "Ауыздағы ботқаны кетіреміз" },
   hint: { ru: "Активно раскрывай рот на слогах", en: "Open your mouth wide on every syllable", kk: "Буындарда ауызды белсенді ашыңыз" },
   rows: [["У — И", "А — Э", "И — Ы"], ["Ру-ро", "Ра-рэ", "Ри-ры"], ["Рлу-рло", "Рла-рлэ", "Рли-рлы"]],
-  beatsPerItem: 1, // one item per beat (sped up Dec 2026)
+  beatsPerItem: 2, // normal tempo; «Ускорить» on screen speeds it up
 };
 
 export const ZONES_A: SyllableSet = {
@@ -122,7 +122,7 @@ export const ZONES_A: SyllableSet = {
   title: { ru: "Все зоны артикуляции", en: "Every articulation zone", kk: "Барлық артикуляция аймағы" },
   hint: { ru: "Прорабатывает все зоны артикуляции — лучше перед зеркалом", en: "Works every articulation zone — best in front of a mirror", kk: "Барлық артикуляция аймағын жаттықтырады — айна алдында жасаған жақсы" },
   rows: [["ГБДА", "ГБДО", "ГБДУ"], ["ГБДЭ", "ГБДИ", "ГБДЫ"]],
-  beatsPerItem: 1, // one item per beat (sped up Dec 2026)
+  beatsPerItem: 2, // normal tempo; «Ускорить» on screen speeds it up
 };
 
 export const ZONES_TPK: SyllableSet = {
@@ -130,7 +130,7 @@ export const ZONES_TPK: SyllableSet = {
   title: { ru: "ТПКА — ТПКО — ТПКУ", en: "TPKA — TPKO — TPKU", kk: "ТПКА — ТПКО — ТПКУ" },
   hint: { ru: "Губы, кончик и корень языка — каждый звук отдельно и чётко", en: "Lips, tongue tip and back — every sound crisp and separate", kk: "Ерін, тілдің ұшы мен түбі — әр дыбыс бөлек әрі анық" },
   rows: [["ТПКА", "ТПКО", "ТПКУ"], ["ТПКЭ", "ТПКИ", "ТПКЫ"]],
-  beatsPerItem: 1,
+  beatsPerItem: 2,
 };
 
 export const ZONES_B: SyllableSet = {
@@ -142,7 +142,7 @@ export const ZONES_B: SyllableSet = {
     ["БРА", "ДРА", "ГРА"], ["БРА", "ДРА", "ГРА"],
     ["ПРО", "ТРО", "КРО"], ["ПРО", "ТРО", "КРО"],
   ],
-  beatsPerItem: 1,
+  beatsPerItem: 2,
 };
 
 const LATIN: Record<string, string> = {
@@ -166,13 +166,14 @@ export const SYLLABLE_SETS: Record<string, SyllableSet> = {
 export interface SyllableTask {
   sets: SyllableSet[];
   seconds: number;
-  /** from module 3: from the second pass on, every pass goes a little faster */
+  /** from module 3: from the second pass on, the tempo is a little faster */
   speedUp?: boolean;
 }
 
-/** Speed-up per set pass and its ceiling (× of the 90 BPM base). */
+/** From module 3: the second and later passes go this much faster (once). */
 export const SPEED_STEP = 0.1;
-export const SPEED_MAX = 1.6;
+/** «Ускорить» button: tempo multiplier while it is on. */
+export const BOOST_RATE = 1.25;
 
 /** One syllable family per level, easy → hard, then round again. */
 const SYLLABLE_ROTATION: SyllableSet[] = [KASHA_B, ZONES_A, ZONES_TPK, KASHA_A, ZONES_B];

@@ -157,7 +157,7 @@ export default function DailyRewards({
         <View
           style={[
             s.knob,
-            { left: xOf(pos) - KNOB / 2, borderColor: ink, backgroundColor: claimedToday ? FILL : "#FFFFFF" },
+            { left: xOf(pos) - KNOB / 2, borderColor: FILL, backgroundColor: claimedToday ? FILL : "#FFFFFF" }, // lemon rim, like the track fill
           ]}
         />
         {/* days below */}

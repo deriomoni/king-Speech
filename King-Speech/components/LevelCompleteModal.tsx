@@ -33,9 +33,6 @@ import {
   TROPHY_GLOW_SVG,
   PODIUM_SVG,
   TROPHY_SVG,
-  STAR_ON_SVG,
-  STAR_OFF_SVG,
-  STAR_GLOW_SVG,
 } from "@/assets/figma/victory/victorySvgs";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -154,9 +151,62 @@ function Sparkle({ s, i, u }: { s: (typeof SPARKLES)[number]; i: number; u: (n: 
   );
 }
 
-/** one of the three stars: pops in, then floats and rocks; lit ones glow and breathe.
- *  With `glowOnly` just the breathing glow is drawn — the star itself is 3D (Trophy3D). */
-function Star({ on, big, rot, delay, i, u, glowOnly }: { on: boolean; big?: boolean; rot: number; delay: number; i: number; u: (n: number) => number; glowOnly?: boolean }) {
+/** Flat five-point star with rounded tips (the same shape the 3D stars had). */
+function roundedStarPath(): string {
+  const pts: [number, number][] = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 ? 0.5 : 1;
+    pts.push([50 + Math.cos(a) * r * 50, 52 + Math.sin(a) * r * 50]);
+  }
+  const k = 0.22;
+  const lerp = (a: [number, number], b: [number, number], t: number) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  let d = "";
+  pts.forEach((pt, i) => {
+    const a = lerp(pt, pts[(i + 9) % 10], k), b = lerp(pt, pts[(i + 1) % 10], k);
+    d += `${i ? "L" : "M"}${a[0].toFixed(2)} ${a[1].toFixed(2)}Q${pt[0].toFixed(2)} ${pt[1].toFixed(2)} ${b[0].toFixed(2)} ${b[1].toFixed(2)}`;
+  });
+  return d + "Z";
+}
+const STAR_PATH = roundedStarPath();
+const flatStarSvg = (fill: string) => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="${STAR_PATH}" fill="${fill}"/></svg>`;
+const FLAT_STAR_ON = flatStarSvg("#FFCF34");
+const FLAT_STAR_OFF = flatStarSvg("#5A2BC4");
+
+/**
+ * The trophy's shadow: the light is behind the trophy (the sunburst), so the
+ * shadow falls from the base TOWARDS the viewer — narrow at the base, widening
+ * hard with perspective down to the bottom edge, and fading as it comes near.
+ * Soft edges: seven stacked faint fans, each a little wider.
+ */
+function TrophyShadow({ u }: { u: (n: number) => number }) {
+  const cx = 201, top = 420, bottom = ART_H;
+  const fan = (topHalf: number, botHalf: number) =>
+    `M${cx - topHalf} ${top}L${cx + topHalf} ${top}L${cx + botHalf} ${bottom}L${cx - botHalf} ${bottom}Z`;
+  const xml = `<svg viewBox="0 0 ${ART_W} ${ART_H}" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="sh" x1="0" y1="${top}" x2="0" y2="${bottom}" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#07010F" stop-opacity="0.75"/>
+<stop offset="0.45" stop-color="#07010F" stop-opacity="0.35"/>
+<stop offset="1" stop-color="#07010F" stop-opacity="0"/>
+</linearGradient>
+<radialGradient id="contact" cx="${cx}" cy="${top + 4}" r="58" gradientUnits="userSpaceOnUse" gradientTransform="translate(0 ${top + 4}) scale(1 0.28) translate(0 -${top + 4})">
+<stop offset="0" stop-color="#07010F" stop-opacity="0.8"/>
+<stop offset="1" stop-color="#07010F" stop-opacity="0"/>
+</radialGradient>
+</defs>
+${Array.from({ length: 7 }, (_, i) => `<path d="${fan(40 + i * 4, 190 + i * 22)}" fill="url(#sh)" opacity="0.3"/>`).join("")}
+<ellipse cx="${cx}" cy="${top + 4}" rx="58" ry="16" fill="url(#contact)"/>
+</svg>`;
+  return (
+    <Animated.View entering={FadeIn.delay(2900).duration(700)} style={StyleSheet.absoluteFill} pointerEvents="none">
+      <SvgXml xml={xml} width={u(ART_W)} height={u(ART_H)} />
+    </Animated.View>
+  );
+}
+
+/** one of the three stars: pops in, then floats and rocks. Flat 2D, no glow. */
+function Star({ on, big, rot, delay, i, u }: { on: boolean; big?: boolean; rot: number; delay: number; i: number; u: (n: number) => number }) {
   const w = big ? 72 : 54;
   const h = big ? 70 : 52;
   const k = u(1);
@@ -167,16 +217,10 @@ function Star({ on, big, rot, delay, i, u, glowOnly }: { on: boolean; big?: bool
       { rotate: `${rot + Math.sin(p.value * Math.PI * 2 + 0.8) * (on ? 7 : 4)}deg` },
     ],
   }));
-  const glow = useAnimatedStyle(() => ({ opacity: 0.55 + 0.45 * Math.abs(Math.sin(p.value * Math.PI * 2)) }));
   return (
     <Animated.View entering={ZoomIn.delay(delay).springify().damping(8)}>
-      <Animated.View style={[{ width: u(w), height: u(h) }, float]}>
-        {on ? (
-          <Animated.View style={[{ position: "absolute", left: u(w / 2 - 53), top: u(h / 2 - 53) }, glow]} pointerEvents="none">
-            <SvgXml xml={STAR_GLOW_SVG} width={u(106)} height={u(106)} />
-          </Animated.View>
-        ) : null}
-        {glowOnly ? null : <SvgXml xml={on ? STAR_ON_SVG : STAR_OFF_SVG} width={u(w)} height={u(h)} />}
+      <Animated.View style={[{ width: u(w), height: u(w), marginTop: -u((w - h) / 2) }, float]}>
+        <SvgXml xml={on ? FLAT_STAR_ON : FLAT_STAR_OFF} width={u(w)} height={u(w)} />
       </Animated.View>
     </Animated.View>
   );
@@ -253,7 +297,6 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
     );
     return () => { cancelAnimation(spin); cancelAnimation(wiggle); };
   }, []);
-  const [flatStars, setFlatStars] = useState(false);
   // balance counter: starts at what the player had before this level and
   // ticks up as each coin lands (the reward is already in the wallet)
   const earned = Math.max(0, Math.round(xpEarned || 0));
@@ -335,6 +378,7 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
             <SvgXml xml={TROPHY_GLOW_SVG} width={u(340)} height={u(340)} />
           </View>
           {/* No dark swoosh: the rays run over the whole screen (Dec 2026). */}
+          <TrophyShadow u={u} />
         </View>
 
         {/* Confetti · falling, tumbling, swinging, twinkling */}
@@ -389,16 +433,15 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
           </View>
         </Animated.View>
 
-        {/* Stars — glows here; the stars themselves are 3D in the trophy's view
-            (flat SVG stars come back if 3D can't run) */}
+        {/* Stars — flat 2D, rounded tips, no glow (design edits, Dec 2026) */}
         <View style={at(96, 535)}>
-          <Star on={stars >= 1} rot={-10} delay={500} i={0} u={u} glowOnly={!flatStars} />
+          <Star on={stars >= 1} rot={-10} delay={500} i={0} u={u} />
         </View>
         <View style={at(165, 508)}>
-          <Star on={stars >= 2} big rot={0} delay={640} i={1} u={u} glowOnly={!flatStars} />
+          <Star on={stars >= 2} big rot={0} delay={640} i={1} u={u} />
         </View>
         <View style={at(252, 535)}>
-          <Star on={stars >= 3} rot={10} delay={780} i={2} u={u} glowOnly={!flatStars} />
+          <Star on={stars >= 3} rot={10} delay={780} i={2} u={u} />
         </View>
 
         {/* Trophy · 3D model spinning on its base, then rising into the centre,
@@ -410,12 +453,7 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
             art={[ART_W, ART_H]}
             trophyRect={[31, 200, 340, 340]}
             delayMs={150}
-            onFail={() => { setFlatStars(true); setLanded(COIN_N); }}
-            stars={[
-              { x: 123, y: 561, r: 25, rot: -10, on: stars >= 1, at: 0.5 },
-              { x: 201, y: 543, r: 33, rot: 0, on: stars >= 2, at: 0.64 },
-              { x: 279, y: 561, r: 25, rot: 10, on: stars >= 3, at: 0.78 },
-            ]}
+            onFail={() => setLanded(COIN_N)}
             coins={earned > 0 ? { from: [201, 330], to: PILL_COIN, count: COIN_N, at: 1.7, r: 13, onArrive: onCoin } : undefined}
             fallback={
               <>

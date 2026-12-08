@@ -3,7 +3,7 @@
 // then the weekly daily-bonus calendar, «Пополнить» packs and «Бесплатные монеты» on the backing.
 // Coin packs are App Store consumables (lib/purchases.ts, RevenueCat): store
 // prices, coins credited once per transaction. «Бесплатные монеты» (rewarded
-// video) has no ad SDK yet and stays hidden behind ADS_ENABLED.
+// video) has no ad SDK yet: the button is shown (ADS_ENABLED) and explains it.
 import React, { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { View, Text, StyleSheet, ScrollView, Pressable, Platform, Image, useWindowDimensions } from "react-native";
@@ -186,6 +186,14 @@ export default function CoinsScreen() {
   const watchAd = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     // TODO(payments): rewarded video → addCoins(10).
+    appAlert(
+      pickLang(lang, { ru: "Видео скоро будет", en: "Video coming soon", kk: "Бейне жақында болады" }),
+      pickLang(lang, {
+        ru: "Ролики за монеты появятся в ближайшем обновлении.",
+        en: "Videos for coins arrive in the next update.",
+        kk: "Монета үшін бейнелер жақын жаңартуда пайда болады.",
+      }),
+    );
   };
 
   return (

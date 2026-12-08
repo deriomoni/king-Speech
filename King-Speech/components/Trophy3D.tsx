@@ -93,6 +93,31 @@ void main() {
   gl_FragColor = vec4(min(col, vec3(1.0)), 1.0);
 }`;
 
+// Glow around the trophy's silhouette: an inflated copy of the mesh, back
+// faces only, additive; bright where the shell sits right behind the trophy's
+// edge and fading to nothing at its own rim — a soft halo that follows the
+// shape as it spins.
+const HALO_VERT = `
+uniform float uGrow;
+varying vec3 vN;
+varying vec3 vV;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position + normal * uGrow, 1.0);
+  vN = normalize(normalMatrix * normal);
+  vV = normalize(-mv.xyz);
+  gl_Position = projectionMatrix * mv;
+}`;
+const HALO_FRAG = `
+uniform vec3 uColor;
+uniform float uAlpha;
+varying vec3 vN;
+varying vec3 vV;
+void main() {
+  float ndv = abs(dot(normalize(vN), normalize(vV)));
+  float a = clamp(pow(ndv, 1.8) * uAlpha, 0.0, 1.0);
+  gl_FragColor = vec4(uColor * a, a);
+}`;
+
 export type Star3D = {
   /** centre, artboard units */
   x: number; y: number;
@@ -365,6 +390,20 @@ export default function Trophy3D({
       let tm0 = -1;
       // pivot = the bottom centre of the base (the model's origin)
       const pivot = new THREE.Group();
+      // halo shells first, so the trophy itself is drawn over them
+      for (const [grow, alpha, color] of [[0.035, 0.45, "#FFD76A"], [0.014, 0.6, "#FFF3C4"]] as [number, number, string][]) {
+        const halo = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+          vertexShader: HALO_VERT,
+          fragmentShader: HALO_FRAG,
+          uniforms: { uGrow: { value: grow }, uAlpha: { value: alpha }, uColor: { value: rgb(color) } },
+          side: THREE.BackSide,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }));
+        halo.renderOrder = -1;
+        pivot.add(halo);
+      }
       pivot.add(mesh);
       scene.add(pivot);
 

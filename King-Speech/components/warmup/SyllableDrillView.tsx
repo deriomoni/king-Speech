@@ -9,7 +9,7 @@ import { useLang, pickLang } from "@/context/LangContext";
 import { warmupFonts } from "@/components/warmup/warmupTheme";
 import { startBeat, type BeatHandle } from "@/lib/beat";
 import SyllableBeatGrid from "@/components/warmup/SyllableBeatGrid";
-import type { SyllableTask } from "@/constants/voiceDrills";
+import { BOOST_RATE, type SyllableTask } from "@/constants/voiceDrills";
 import { rs } from "@/lib/responsive";
 
 /**
@@ -34,6 +34,8 @@ export default function SyllableDrillView({ task, topPad, onComplete, onBack }: 
   // «Готово» appears once two sets have been played through.
   const [passes, setPasses] = useState(0);
   const [left, setLeft] = useState(task.seconds);
+  // «Ускорить» / «Медленнее» toggle under the grid.
+  const [fast, setFast] = useState(false);
   const beatRef = useRef<BeatHandle | null>(null);
   const doneRef = useRef(onComplete);
   doneRef.current = onComplete;
@@ -94,6 +96,7 @@ export default function SyllableDrillView({ task, topPad, onComplete, onBack }: 
         <SyllableBeatGrid sets={task.sets} running={running} lang={lang} onSetChange={(i) => { setSetIdx(i); setPasses((p) => p + 1); }}
           onGo={() => setTicking(true)}
           speedUp={task.speedUp}
+          boost={fast ? BOOST_RATE : 1}
           onRate={(r) => beatRef.current?.setRate(r)}
         />
       </View>
@@ -106,6 +109,23 @@ export default function SyllableDrillView({ task, topPad, onComplete, onBack }: 
               <Text style={[st.ctaText, { color: theme.accentText }]}>{pickLang(lang, { ru: "Включить бит", en: "Start the beat", kk: "Ырғақты қосу" })}</Text>
             </Pressable>
           </Animated.View>
+        ) : null}
+        {running && ticking ? (
+          <Pressable
+            onPress={() => {
+              Haptics.selectionAsync().catch(() => {});
+              setFast((f) => !f);
+            }}
+            hitSlop={8}
+            style={({ pressed }) => [st.speedBtn, { borderColor: fast ? theme.accent : theme.text + "33", opacity: pressed ? 0.7 : 1 }]}
+          >
+            <Ionicons name={fast ? "play-back" : "play-forward"} size={rs(14)} color={fast ? theme.accentInk : theme.text} />
+            <Text style={[st.speedText, { color: fast ? theme.accentInk : theme.text }]}>
+              {fast
+                ? pickLang(lang, { ru: "Медленнее", en: "Slower", kk: "Баяуырақ" })
+                : pickLang(lang, { ru: "Ускорить", en: "Speed up", kk: "Жылдамдату" })}
+            </Text>
+          </Pressable>
         ) : null}
         {running && passes >= 2 ? (
           <Animated.View entering={FadeInDown.duration(300)}>
@@ -133,6 +153,8 @@ const st = StyleSheet.create({
   footer: { paddingBottom: 24, alignItems: "center", gap: 6 },
   cta: { flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 34, height: 56, borderRadius: 32, borderWidth: 2 },
   ctaText: { fontSize: 17, fontFamily: warmupFonts.title },
+  speedBtn: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 22, height: 44, borderRadius: 24, borderWidth: 1.5, marginBottom: 8 },
+  speedText: { fontFamily: warmupFonts.title, fontSize: 15 },
   skip: { padding: 10 },
   skipText: { fontFamily: warmupFonts.body, fontSize: 14 },
 });

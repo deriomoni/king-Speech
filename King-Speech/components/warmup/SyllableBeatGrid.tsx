@@ -6,7 +6,7 @@ import { useTheme } from "@/context/ThemeContext";
 import { pickLang, type Lang } from "@/context/LangContext";
 import { warmupFonts } from "@/components/warmup/warmupTheme";
 import { BEAT_MS } from "@/lib/beat";
-import { SPEED_MAX, SPEED_STEP, syllableLabel, type SyllableSet } from "@/constants/voiceDrills";
+import { SPEED_STEP, syllableLabel, type SyllableSet } from "@/constants/voiceDrills";
 
 const COUNT_FROM = 3;
 
@@ -14,8 +14,9 @@ const COUNT_FROM = 3;
  * Rows of the current syllable set. Once `running`, a 3-2-1 countdown plays
  * over the beat, then the syllables appear and the item to say lights up on
  * the beat (one item per `beatsPerItem` beats). Sets play back to back and
- * loop; with `speedUp` every finished set raises the tempo a little
- * (`onRate` lets the parent speed the beat up to match).
+ * loop; with `speedUp` the second and later passes go a little faster, and
+ * `boost` (the «Ускорить» button) multiplies the tempo. `onRate` lets the
+ * parent speed the beat audio up to match.
  * Shared by the warm-up level and Get Ready.
  */
 export default function SyllableBeatGrid({
@@ -23,6 +24,7 @@ export default function SyllableBeatGrid({
   running,
   lang,
   speedUp = false,
+  boost = 1,
   onSetChange,
   onGo,
   onRate,
@@ -31,6 +33,8 @@ export default function SyllableBeatGrid({
   running: boolean;
   lang: Lang;
   speedUp?: boolean;
+  /** manual tempo multiplier («Ускорить») */
+  boost?: number;
   onSetChange?: (index: number) => void;
   /** the countdown is over and the syllables start */
   onGo?: () => void;
@@ -41,7 +45,12 @@ export default function SyllableBeatGrid({
   const [count, setCount] = useState(COUNT_FROM);
   const [setIdx, setSetIdx] = useState(0);
   const [item, setItem] = useState(0);
-  const [rate, setRate] = useState(1);
+  const [autoRate, setAutoRate] = useState(1);
+  const rate = autoRate * boost;
+  useEffect(() => {
+    onRate?.(rate);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rate]);
   const set = sets[setIdx];
   const flatLen = set.rows.reduce((n, r) => n + r.length, 0);
   const go = running && count === 0;
@@ -69,11 +78,7 @@ export default function SyllableBeatGrid({
         setItem(0);
         setSetIdx(n);
         onSetChange?.(n);
-        if (speedUp && rate < SPEED_MAX) {
-          const r = Math.min(SPEED_MAX, Math.round((rate + SPEED_STEP) * 100) / 100);
-          setRate(r);
-          onRate?.(r);
-        }
+        if (speedUp && autoRate === 1) setAutoRate(1 + SPEED_STEP);
       }
       Haptics.selectionAsync().catch(() => {});
     }, (BEAT_MS * set.beatsPerItem) / rate);
@@ -96,7 +101,7 @@ export default function SyllableBeatGrid({
   let k = -1;
   return (
     <Animated.View key={set.key} entering={FadeIn.duration(360)} style={st.grid}>
-      {speedUp ? (
+      {speedUp || boost !== 1 ? (
         <Animated.Text key={`rate-${rate}`} entering={ZoomIn.duration(240)} style={[st.rate, { color: rate > 1 ? theme.accentInk : theme.textMuted }]}>
           {pickLang(lang, { ru: "Темп", en: "Tempo", kk: "Қарқын" })} ×{rate.toFixed(1)}
         </Animated.Text>
