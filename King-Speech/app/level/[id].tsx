@@ -407,7 +407,7 @@ export default function LevelScreen() {
     if (nextLevel.id.startsWith("showtime")) {
       router.replace({ pathname: "/showtime-stage", params: { levelId: nextLevel.id, mode: "game" } });
     } else if (nextLevel.id.startsWith("vocabulary")) {
-      router.replace({ pathname: "/vocabulary-level", params: { levelId: nextLevel.id, moduleId: String(nextLevel.module) } });
+      router.replace({ pathname: "/vocabulary-level", params: { levelId: nextLevel.id, moduleId: String(nextLevel.module), from: "path" } });
     } else {
       router.replace({ pathname: "/level/[id]", params: { id: nextLevel.id } });
     }

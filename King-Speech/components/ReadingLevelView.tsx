@@ -585,6 +585,8 @@ export default function ReadingLevelView({
           </Text>
         </Pressable>
 
+        {/* «Узнать больше» goes away while the text is being read. */}
+        {busy || reading ? null : (
         <Pressable
           onPress={() => setShowInfo(true)}
           disabled={busy}
@@ -595,6 +597,7 @@ export default function ReadingLevelView({
             {(pickLang(lang, { ru: "Узнать больше", en: "Learn more", kk: "Толығырақ" })).toUpperCase()}
           </Text>
         </Pressable>
+        )}
       </View>
 
       {/* Start button — centered (IDLE) */}

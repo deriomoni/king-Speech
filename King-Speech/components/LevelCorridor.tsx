@@ -21,7 +21,7 @@ import { loadSeen, markSeen, pickLeastSeen } from "@/lib/seenRotation";
 // Warm the corridor history so the first pick already knows what was seen.
 loadSeen("corridor");
 
-export type CorridorKind = "interview" | "tongue" | "showtime";
+export type CorridorKind = "interview" | "tongue" | "showtime" | "vocabulary";
 
 const BASE_MS = 3500;
 
@@ -48,7 +48,7 @@ const QUOTES: Quote[] = [
   { id: "boileau", kinds: ["tongue"],
     text: { ru: "Кто ясно мыслит, тот ясно излагает.", en: "What is well conceived is clearly said.", kk: "Анық ойлаған адам анық жеткізеді." },
     by: { ru: "Никола Буало", en: "Nicolas Boileau", kk: "Никола Буало" } },
-  { id: "quintilian", kinds: ["tongue", "interview"],
+  { id: "quintilian", kinds: ["tongue", "interview", "vocabulary"],
     text: { ru: "Говори не так, чтобы тебя можно было понять, а так, чтобы тебя невозможно было не понять.", en: "Aim not at being possible to understand, but at being impossible to misunderstand.", kk: "Сізді түсінуге болатындай емес, түсінбеу мүмкін болмайтындай сөйлеңіз." },
     by: { ru: "Квинтилиан", en: "Quintilian", kk: "Квинтилиан" } },
   { id: "syrus", kinds: ["tongue"],
@@ -66,9 +66,18 @@ const QUOTES: Quote[] = [
   { id: "twain-impromptu", kinds: ["showtime"],
     text: { ru: "Чтобы подготовить хороший экспромт, мне обычно нужно больше трёх недель.", en: "It usually takes me more than three weeks to prepare a good impromptu speech.", kk: "Жақсы суырыпсалма сөзге дайындалу үшін маған әдетте үш аптадан көп уақыт керек." },
     by: { ru: "Марк Твен", en: "Mark Twain", kk: "Марк Твен" } },
+  { id: "wittgenstein", kinds: ["vocabulary"],
+    text: { ru: "Границы моего языка означают границы моего мира.", en: "The limits of my language mean the limits of my world.", kk: "Менің тілімнің шекарасы — менің әлемімнің шекарасы." },
+    by: { ru: "Людвиг Витгенштейн", en: "Ludwig Wittgenstein", kk: "Людвиг Витгенштейн" } },
+  { id: "twain-word", kinds: ["vocabulary"],
+    text: { ru: "Разница между почти верным словом и верным — как между светлячком и молнией.", en: "The difference between the almost right word and the right word is the difference between the lightning bug and the lightning.", kk: "Дәл дерлік сөз бен дәл сөздің айырмасы — жарқырауық қоңыз бен найзағайдың айырмасындай." },
+    by: { ru: "Марк Твен", en: "Mark Twain", kk: "Марк Твен" } },
+  { id: "goethe", kinds: ["vocabulary"],
+    text: { ru: "Кто не знает чужих языков, ничего не знает о своём собственном.", en: "Those who know nothing of foreign languages know nothing of their own.", kk: "Бөтен тілді білмеген адам өз тілін де білмейді." },
+    by: { ru: "Иоганн Вольфганг Гёте", en: "Johann Wolfgang von Goethe", kk: "Иоганн Вольфганг Гёте" } },
 ];
 
-const OSCAR: Record<CorridorKind, "hi" | "happy"> = { interview: "hi", tongue: "happy", showtime: "happy" };
+const OSCAR: Record<CorridorKind, "hi" | "happy"> = { interview: "hi", tongue: "happy", showtime: "happy", vocabulary: "happy" };
 
 /**
  * Whether to show the corridor and for how long, from the plan and Settings.

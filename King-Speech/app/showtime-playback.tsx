@@ -235,7 +235,21 @@ function summarize(result: AnalysisResult) {
   const base10 = deliveryVals.length
     ? (deliveryVals.reduce((a, b) => a + b, 0) / deliveryVals.length) * 2
     : score;
-  const overall10 = Math.round(Math.min(10, base10) * 10) / 10;
+  // Fairness (Dec 2026): the delivery alone can't carry a run that skipped
+  // most of the prompter. `textMatch` is the share of the script's words that
+  // were actually said; speech recognition misses some words even on a full
+  // read, so ~75% coverage already counts as the whole text.
+  //   score × (0.35 + 0.65 × read share), and hard caps for barely-read runs.
+  let fair = Math.min(10, base10);
+  if (typeof result.textMatch === "number") {
+    const read = Math.min(1, result.textMatch / 0.75);
+    fair *= 0.35 + 0.65 * read;
+    if (read < 0.25) fair = Math.min(fair, 3);
+    else if (read < 0.5) fair = Math.min(fair, 5);
+    else if (read < 0.8) fair = Math.min(fair, 7.5);
+  }
+  if (typeof result.wordCount === "number" && result.wordCount < 12) fair = Math.min(fair, 2);
+  const overall10 = Math.round(Math.max(0, fair) * 10) / 10;
   // Tier / XP all follow the SHOWN overall so nothing contradicts it.
   const finalStars = overall10 >= 8.5 ? 3 : overall10 >= 6 ? 2 : 1;
   const xp = finalStars === 3 ? 10 : finalStars === 2 ? 7 : 4;

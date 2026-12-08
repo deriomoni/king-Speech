@@ -193,14 +193,13 @@ export default function ReadingScoreStage({ analysis, analyzing, coins, lang, to
               <View style={[st.card, card, { marginTop: rs(12), gap: rs(10) }]}>
                 <View style={st.rowBetween}>
                   <Text style={[st.label, { color: label }]}>{t("ТОЧНОСТЬ ТЕКСТА", "TEXT ACCURACY", "МӘТІН ДӘЛДІГІ")}</Text>
-                  <Text style={[st.pct, { color: theme.text }]}>{Math.round(accuracy * 100)}%</Text>
+                  {accuracy >= 0.85 ? (
+                    <Ionicons name="checkmark-circle" size={rs(24)} color={theme.accent} />
+                  ) : (
+                    <Text style={[st.pct, { color: theme.text }]}>{Math.round(accuracy * 100)}%</Text>
+                  )}
                 </View>
-                <Bar value={accuracy} color={theme.text} track={track} height={rs(6)} />
-                <Text style={[st.caption, { color: label }]}>
-                  {accuracy >= 0.85
-                    ? t("Текст прочитан близко к оригиналу.", "You stayed close to the original.", "Мәтін түпнұсқаға жақын оқылды.")
-                    : t("Часть строк пропущена или сказана иначе.", "Some lines were skipped or said differently.", "Кейбір жолдар өткізілді немесе басқаша айтылды.")}
-                </Text>
+                {accuracy >= 0.85 ? null : <Bar value={accuracy} color={theme.text} track={track} height={rs(6)} />}
               </View>
             ) : null}
 

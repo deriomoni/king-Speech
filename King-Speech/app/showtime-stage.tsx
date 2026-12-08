@@ -5089,7 +5089,7 @@ export default function ShowtimeStageScreen() {
 
   // Preload sound effects (generated once into cache) and free them on exit.
   useEffect(() => {
-    preloadSfx(["click", "applause"]).catch(() => {});
+    preloadSfx(["click"]).catch(() => {});
     return () => { unloadSfx().catch(() => {}); };
   }, []);
 
@@ -5214,7 +5214,7 @@ export default function ShowtimeStageScreen() {
     noiseTimersRef.current.forEach(clearTimeout);
     noiseTimersRef.current = [];
     setFinished(true);
-    playSfx("applause").catch(() => {});
+    // No applause sound (removed Dec 2026) — the hall claps silently.
     // No "Bravo" card any more: once the hall's applause has played out (live
     // hall only) go straight to playback, where Oscar's analysis loader runs.
     const ovationMs = LiveAudience ? OVATION_SEC * 1000 : 0;
@@ -5601,7 +5601,16 @@ export default function ShowtimeStageScreen() {
       )}
 
       {tipsOn && !started && (
-        <StageTips lang={lang} onDone={() => { setTipsOn(false); setCountdownOn(true); }} />
+        <StageTips
+          lang={lang}
+          onDone={() => {
+            // Open the countdown first and drop the tips only once it covers
+            // the screen — swapping the two modals in one frame let the
+            // preview flash through between them.
+            setCountdownOn(true);
+            setTimeout(() => setTipsOn(false), 450);
+          }}
+        />
       )}
 
       {/* 5-second countdown with a fresh tip before walking out on stage. */}

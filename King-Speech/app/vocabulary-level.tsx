@@ -3,6 +3,7 @@ import { useRoyalAccess } from "@/lib/subscription";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { leaveTo } from "@/lib/nav";
+import LevelCorridor, { useCorridor } from "@/components/LevelCorridor";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "@/lib/haptics";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -109,6 +110,8 @@ export default function VocabularyLevelScreen() {
   const params = useLocalSearchParams<{
     levelId?: string;
     moduleId?: string;
+    /** "path" — opened straight from the previous level (reading): corridor first */
+    from?: string;
   }>();
   const levelId = String(params.levelId ?? "vocabulary");
   const { theme } = useTheme();
@@ -127,6 +130,12 @@ export default function VocabularyLevelScreen() {
     parseInt(String(params.moduleId ?? ""), 10) ||
     parseInt(levelId.replace(/\D/g, ""), 10) ||
     1;
+
+  // Reading → vocabulary on the path: the quote corridor first.
+  const corridorCfg = useCorridor();
+  const corridorPads = usePads();
+  const [corridorDone, setCorridorDone] = useState(false);
+  const showCorridor = params.from === "path" && corridorCfg.ready && corridorCfg.show && !corridorDone;
 
   const [phase, setPhase] = useState<Phase>("tutorial");
   const [tutorialChecked, setTutorialChecked] = useState(false);
@@ -176,8 +185,31 @@ export default function VocabularyLevelScreen() {
     setPhase("spin");
   }, []);
 
-  if (!tutorialChecked) {
+  // While the plan loads we don't know yet whether a corridor comes first —
+  // keep the screen blank instead of flashing the tutorial.
+  const corridorPending = params.from === "path" && !corridorCfg.ready && !corridorDone;
+  if (!tutorialChecked || corridorPending) {
     return <View style={[styles.root, { backgroundColor: theme.bg }]} />;
+  }
+
+  // The corridor alone on screen first; the level opens once it's done.
+  if (showCorridor) {
+    return (
+      <View style={[styles.root, { backgroundColor: theme.bg }]}>
+        <LevelCorridor
+          kind="vocabulary"
+          lang={uiLang}
+          topPad={corridorPads.top}
+          bottomPad={corridorPads.bottom}
+          durationMs={corridorCfg.durationMs}
+          onDone={() => setCorridorDone(true)}
+          onExit={() => {
+            setCorridorDone(true);
+            leaveTo("/(tabs)");
+          }}
+        />
+      </View>
+    );
   }
 
   return (
@@ -289,6 +321,7 @@ export default function VocabularyLevelScreen() {
       ) : null}
 
       <DevSkipButton levelId={levelId} />
+
     </View>
   );
 
@@ -608,8 +641,6 @@ function SpinPhase({
     transform: [{ translateY: (1 - hintOp.value) * HINT_RISE }],
   }));
 
-  const fadeFrom = theme.bg;
-  const fadeTo = isDark ? "rgba(38,38,40,0)" : "rgba(250,249,246,0)";
 
   return (
     <View style={[styles.spinRoot, { backgroundColor: theme.bg, paddingTop: pads.top + rs(8) }]}>
@@ -636,13 +667,7 @@ function SpinPhase({
             ))}
           </Animated.View>
         ) : null}
-        <LinearGradient
-          pointerEvents="none"
-          colors={[fadeFrom, fadeFrom, fadeTo]}
-          locations={[0, 0.2, 1]}
-          style={styles.fadeTop}
-        />
-        <LinearGradient pointerEvents="none" colors={[fadeTo, fadeFrom]} style={styles.fadeBottom} />
+{/* No fade overlays over the reel (they read as ghost gradients). */}
       </View>
 
       <View style={[styles.stopWrap, { paddingBottom: Platform.OS === "web" ? rs(58) : pads.insetBottom + rs(24) }]}>

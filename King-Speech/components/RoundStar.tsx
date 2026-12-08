@@ -16,6 +16,7 @@ export default function RoundStar({
   color = STAR_GOLD,
   emptyColor = "#8C8C96",
   emptyOpacity = 0.28,
+  rounded = false,
   style,
 }: {
   size?: number;
@@ -23,12 +24,21 @@ export default function RoundStar({
   color?: string;
   emptyColor?: string;
   emptyOpacity?: number;
+  /** softer tips: a round-joined outline in the fill colour */
+  rounded?: boolean;
   style?: any;
 }) {
   return (
     // viewBox trimmed to the star's own bounds so `size` is the visible size
-    <Svg width={size} height={size} viewBox="3.9 3.2 22.2 22.2" style={style}>
-      <Path d={D} fill={filled ? color : emptyColor} fillOpacity={filled ? 1 : emptyOpacity} />
+    <Svg width={size} height={size} viewBox={rounded ? "3.2 2.5 23.6 23.6" : "3.9 3.2 22.2 22.2"} style={style}>
+      <Path
+        d={D}
+        fill={filled ? color : emptyColor}
+        fillOpacity={filled ? 1 : emptyOpacity}
+        {...(rounded
+          ? { stroke: filled ? color : emptyColor, strokeOpacity: filled ? 1 : emptyOpacity, strokeWidth: 1.6, strokeLinejoin: "round" as const }
+          : null)}
+      />
     </Svg>
   );
 }

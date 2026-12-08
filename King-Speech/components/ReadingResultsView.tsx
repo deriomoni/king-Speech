@@ -31,7 +31,7 @@ import {
 } from "@/components/reading/readingTheme";
 import type { AppColors } from "@/constants/colors";
 import type { SpeechAnalysis } from "@/services/speechAnalysis";
-import RoundStar from "@/components/RoundStar";
+import RoundStar, { STAR_GOLD } from "@/components/RoundStar";
 import NextChevron from "@/components/NextChevron";
 import { pickLang, type Lang } from "@/context/LangContext";
 import StageGlassDialog from "@/components/showtime/StageGlassDialog";
@@ -249,8 +249,11 @@ function SelfStar({
   bounceKey,
   onPress,
   size = rs(44),
+  solid = false,
 }: {
   size?: number;
+  /** white-bar style: black stars until picked, gold once picked, rounded tips */
+  solid?: boolean;
   index: number; // 0-based position in the row
   active: boolean;
   locked: boolean;
@@ -263,7 +266,9 @@ function SelfStar({
 }) {
   // No idle glow/blink (it distracted from the results) — motion only as the
   // answer to a tap: each lit star hops and pulses, one after another.
-  const color = locked ? trackColor : active || hint ? accent : trackColor;
+  const color = solid
+    ? active ? accent : trackColor
+    : locked ? trackColor : active || hint ? accent : trackColor;
   const y = useSharedValue(0);
   const scale = useSharedValue(1);
 
@@ -296,7 +301,7 @@ function SelfStar({
       style={({ pressed }) => ({ opacity: pressed && !locked ? 0.7 : 1 })}
     >
       <Animated.View style={anim}>
-        <RoundStar size={size} filled={active} color={color} emptyColor={color} emptyOpacity={0.35} />
+        <RoundStar size={size} filled={active} color={color} emptyColor={color} emptyOpacity={solid ? 1 : 0.35} rounded={solid} />
       </Animated.View>
     </Pressable>
   );
@@ -668,7 +673,6 @@ function ListenStage({
     setRating(n);
     setBounce((b) => b + 1);
   };
-  const starTrack = dark ? "rgba(240,238,233,0.3)" : "rgba(38,38,40,0.25)";
 
   const srcLines = useMemo(() => fullText.split("\n"), [fullText]);
   const seq = useMemo(() => readingLines(tokenizeReading(fullText).tokens), [fullText]);
@@ -857,20 +861,20 @@ function ListenStage({
               style={[
                 st.lsRateBtn,
                 st.lsStarsBar,
-                { backgroundColor: withAlpha(theme.accent, dark ? 0.1 : 0.16) },
               ]}
             >
               {[1, 2, 3, 4, 5].map((n) => (
                 <SelfStar
                   key={n}
                   index={n - 1}
-                  size={rs(34)}
+                  size={rs(40)}
+                  solid
                   bounceKey={bounce}
                   active={n <= rating}
                   locked={saving || saved}
                   hint={rating === 0}
-                  accent={theme.accent}
-                  trackColor={starTrack}
+                  accent={STAR_GOLD}
+                  trackColor="#262628"
                   onPress={() => pick(n)}
                 />
               ))}
@@ -1096,7 +1100,18 @@ const st = StyleSheet.create({
   lsSpeed: { position: "absolute", right: 0, top: 22 },
   lsRetry: { position: "absolute", left: 0, top: 22 },
   lsNextBtn: { flexDirection: "row", gap: 8 },
-  lsStarsBar: { flexDirection: "row", justifyContent: "space-evenly" },
+  // White bar, black stars that turn gold once picked; taller and a bit
+  // higher than the «Оценить себя» button it replaces.
+  lsStarsBar: {
+    flexDirection: "row",
+    justifyContent: "space-evenly",
+    backgroundColor: "#FFFFFF",
+    height: 72,
+    borderRadius: 36,
+    marginTop: 14,
+    borderWidth: 1.5,
+    borderColor: "rgba(38,38,40,0.08)",
+  },
   lsSave: { marginTop: 14, alignItems: "center", gap: 12 },
   lsSaveText: { fontFamily: "Geologica_600SemiBold", fontSize: 15.5, textAlign: "center" },
   lsSaveBtns: { flexDirection: "row", gap: 12, alignSelf: "stretch" },
