@@ -37,6 +37,7 @@ import RoundStar from "@/components/RoundStar";
 import { rs } from "@/lib/responsive";
 import { usePlan, setPlan } from "@/lib/subscription";
 import * as Haptics from "@/lib/haptics";
+import { MEMES } from "@/lib/memes";
 import { CROWN_ICON_SVG } from "@/assets/figma/new/svgs";
 
 // The subscription crown — the paywall's hand-built logo, in the theme ink
@@ -180,7 +181,7 @@ export default function SettingsScreen() {
                   {user?.photoURL ? (
                     <Image source={{ uri: user.photoURL }} style={styles.avatarImg} resizeMode="cover" />
                   ) : (
-                    <Text style={[styles.avatarInitial, { color: theme.accentText }]}>{initial}</Text>
+                    <Image source={MEMES.avatarDefault} style={styles.avatarImg} resizeMode="cover" />
                   )}
                 </View>
                 <View style={{ flex: 1, marginLeft: rs(12) }}>

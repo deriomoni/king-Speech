@@ -437,7 +437,7 @@ export default function ProfileScreen() {
                   />
                 ) : (
                   // no photo yet: the teary-eyed crown is everyone's first avatar
-                  <Image source={MEMES.avatarDefault} style={StyleSheet.absoluteFill} resizeMode="cover" />
+                  <Image source={MEMES.avatarDefault} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} resizeMode="cover" />
                 )}
                 {uploadingAvatar && (
                   <View style={styles.avatarUploading}>
