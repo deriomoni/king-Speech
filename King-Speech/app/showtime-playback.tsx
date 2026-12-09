@@ -50,6 +50,7 @@ import { aspectsFromMetrics5 } from "@/components/ScoreFlower";
 import { headphonesXml } from "@/assets/figma/showtime-stage/svgs";
 import RoundStar from "@/components/RoundStar";
 import { rs } from "@/lib/responsive";
+import { persistRecording } from "@/lib/recordingFiles";
 import { WavePill, WavePlayButton, WaveBars } from "@/components/VoiceWave";
 import { SHOWTIME_AFTER_TIP } from "@/constants/speechTips";
 
@@ -626,7 +627,9 @@ export default function ShowtimePlaybackScreen() {
         const rank = getRankForSection(pathLevel.module).index;
 
         if (recordingUri) {
-          addShowTimeRecording(rank, recordingUri);
+          // Out of the OS cache into documents, so the library can still play it later.
+          const take = recordingUri;
+          persistRecording(take, "showtime").then((u) => addShowTimeRecording(rank, u));
         }
 
         // Persist every metric score (not just weak ones) so RankUpScreen

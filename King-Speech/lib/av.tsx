@@ -28,6 +28,7 @@ import {
   RecordingPresets,
 } from "expo-audio";
 import { useVideoPlayer, VideoView } from "expo-video";
+import { resolveRecordingUri } from "@/lib/recordingFiles";
 
 // The native ExpoAudio module — accessed lazily. `requireNativeModule` throws
 // on web (no native module there), and the imperative AudioRecorder is only
@@ -270,7 +271,11 @@ class Sound {
     const snd = new Sound();
     // expo-av accepted { uri }, require(...) (number) and URL strings — all of
     // which expo-audio's AudioSource also accepts.
-    snd._player = createAudioPlayer(source, 250);
+    // Saved takes keep absolute paths; iOS changes the container path on
+    // every app update, so re-anchor them (lib/recordingFiles).
+    if (source && typeof source === "object" && typeof source.uri === "string")
+      source = { ...source, uri: resolveRecordingUri(source.uri) };
+    snd._player = createAudioPlayer(source, { updateInterval: 250 });
     if (onStatusUpdate) snd.setOnPlaybackStatusUpdate(onStatusUpdate);
     try {
       if (typeof initialStatus?.volume === "number")

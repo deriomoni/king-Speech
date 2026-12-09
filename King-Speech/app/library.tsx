@@ -265,31 +265,19 @@ function LiftRow({
   );
 }
 
-// ── Vinyl disc with the play/pause label ──────────────────────────────────────
-function Vinyl({ playing }: { playing: boolean }) {
+// ── Minimal play button: a solid circle with play / pause ───────────────────
+function PlayDot({ playing, ink, paper }: { playing: boolean; ink: string; paper: string }) {
+  const fg = playing ? "#262628" : paper;
   return (
-    <View style={s.vinyl}>
-      <Svg width={rs(54)} height={rs(54)} viewBox="0 0 54 54">
-        <Circle cx={27} cy={27} r={27} fill="#111113" />
-        <Circle cx={27} cy={27} r={26.25} stroke="rgba(255,255,255,0.10)" strokeWidth={1.5} fill="none" />
-        {[22, 19, 16].map((r) => (
-          <Circle key={r} cx={27} cy={27} r={r} stroke="rgba(255,255,255,0.07)" strokeWidth={1} fill="none" />
-        ))}
-        <Path d="M12 15 A19 19 0 0 1 24 8.5" stroke="rgba(255,255,255,0.16)" strokeWidth={1.5} fill="none" strokeLinecap="round" />
-        <Circle cx={27} cy={27} r={12} fill={playing ? "#FFD857" : "#F0EEE9"} />
+    <View style={[s.dot, { backgroundColor: playing ? "#FFD857" : ink }]}>
+      <Svg width={rs(18)} height={rs(18)} viewBox="0 0 24 24">
         {playing ? (
           <>
-            <Rect x={22.6} y={22} width={3.2} height={10} rx={1.4} fill="#262628" />
-            <Rect x={28.2} y={22} width={3.2} height={10} rx={1.4} fill="#262628" />
+            <Rect x={6} y={5} width={4.2} height={14} rx={1.6} fill={fg} />
+            <Rect x={13.8} y={5} width={4.2} height={14} rx={1.6} fill={fg} />
           </>
         ) : (
-          // Triangle bbox is x 24.6–33.2 (w 8.6): centre it on the label (27)
-          // plus ~w/6 to the right so it reads optically centred.
-          <Path
-            d="M24.6 22.4c0-.9.97-1.45 1.75-1l6.3 3.65c.77.45.77 1.56 0 2l-6.3 3.65c-.78.45-1.75-.11-1.75-1z"
-            fill="#262628"
-            transform="translate(-0.5 0.95)"
-          />
+          <Path d="M8 5.6c0-1.15 1.25-1.87 2.25-1.3l9.1 5.4c.97.58.97 2 0 2.58l-9.1 5.4c-1 .57-2.25-.15-2.25-1.3z" fill={fg} transform="translate(-0.6 1.2)" />
         )}
       </Svg>
     </View>
@@ -396,11 +384,10 @@ export default function LibraryScreen() {
           lifted={liftedId === it.id}
           onPress={() => toggle(it.uri)}
           onLongPress={() => askDelete(it)}
-          style={[s.row, { borderColor: c.tileStroke }]}
+          style={[s.row, { backgroundColor: c.card, borderColor: c.tileStroke }]}
           accessibilityLabel={`${playing ? tr("Пауза", "Pause", "Кідірту") : tr("Слушать", "Play", "Тыңдау")} ${it.title}`}
         >
-          <LinearGradient colors={[c.tileTop, c.tileBottom]} style={s.fill} pointerEvents="none" />
-          <Vinyl playing={playing} />
+          <PlayDot playing={playing} ink={c.text} paper={c.bg} />
           <View style={s.rowText}>
             <Text style={[s.rowTitle, { color: c.text }]} numberOfLines={1}>
               {it.title}
@@ -408,13 +395,13 @@ export default function LibraryScreen() {
             <Text style={[s.rowMeta, { color: c.textMuted }]} numberOfLines={1}>
               {meta}
             </Text>
-            {playing && (
-              <View style={[s.progressTrack, { backgroundColor: c.divider }]}>
-                <View style={[s.progressFill, { width: `${Math.max(2, Math.min(100, progress * 100))}%` }]} />
-              </View>
-            )}
           </View>
-          <Text style={[s.rowDur, { color: c.text, fontVariant: ["tabular-nums"] }]}>{dur}</Text>
+          <Text style={[s.rowDur, { color: playing ? c.text : c.textMuted, fontVariant: ["tabular-nums"] }]}>{dur}</Text>
+          {playing && (
+            <View style={s.progressLine} pointerEvents="none">
+              <View style={{ height: "100%", width: `${Math.max(1, Math.min(100, progress * 100))}%`, backgroundColor: "#FFD857" }} />
+            </View>
+          )}
         </LiftRow>
       </Animated.View>
     );
@@ -559,8 +546,8 @@ const s = StyleSheet.create({
   list: { gap: 12 },
 
   row: {
-    height: 84,
-    borderRadius: 22,
+    height: 72,
+    borderRadius: 20,
     borderWidth: 1,
     overflow: "hidden",
     flexDirection: "row",
@@ -568,13 +555,12 @@ const s = StyleSheet.create({
     paddingLeft: 14,
     paddingRight: 18,
   },
-  vinyl: { width: 54, height: 54 },
+  dot: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   rowText: { flex: 1, marginLeft: 14, marginRight: 12 },
   rowTitle: { fontSize: 16, fontFamily: "Geologica_700Bold" },
-  rowMeta: { fontSize: 12, fontFamily: "Geologica_600SemiBold", marginTop: 4 },
-  progressTrack: { height: 3, borderRadius: 1.5, marginTop: 5, overflow: "hidden" },
-  progressFill: { height: 3, borderRadius: 1.5, backgroundColor: "#FFD857" },
-  rowDur: { fontSize: 13, fontFamily: "Geologica_700Bold" },
+  rowMeta: { fontSize: 12, fontFamily: "Geologica_500Medium", marginTop: 3 },
+  progressLine: { position: "absolute", left: 0, right: 0, bottom: 0, height: 3 },
+  rowDur: { fontSize: 13, fontFamily: "Geologica_600SemiBold" },
 
   empty: { alignItems: "center", paddingTop: 40, paddingHorizontal: 16 },
   emptyTitle: { fontSize: 18, fontFamily: "Geologica_800ExtraBold" },

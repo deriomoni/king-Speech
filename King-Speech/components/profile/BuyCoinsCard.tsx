@@ -1,18 +1,29 @@
 // Profile «Купить монеты» card — owner's Figma rebuild (Dec 2026, file
 // MSlyvSMGBE73ZTdKrhsmBL, «Buy coins card» 531:3010): a dark slab in both themes,
 // a big mint-green two-line title, white subline, a green «В магазин ›» pill; on
-// the right the vector line-art cart (grey→white, green wheels) with three yellow
-// crown coins flying around it (assets/figma/profile/buyCoinsArt.ts).
+// the right a mint wire cart (raster from Figma, assets/images/buycoins) with
+// three gold crown coins flying around it.
 import React from "react";
-import { View, Text, StyleSheet, Pressable } from "react-native";
-import { SvgXml } from "react-native-svg";
+import { View, Text, StyleSheet, Pressable, Image } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import NextChevron from "@/components/NextChevron";
 import { pickLang, type Lang } from "@/context/LangContext";
 import { tapHaptic } from "@/components/settings/SettingsParts";
 import { rs } from "@/lib/responsive";
 import { GlassRim, CARD_LIFT } from "@/components/profile/GlassRim";
-import { BUY_COINS_ART_XML, BUY_COINS_ART_W, BUY_COINS_ART_H } from "@/assets/figma/profile/buyCoinsArt";
+const CART = require("@/assets/images/buycoins/cart.png");
+const COIN = require("@/assets/images/buycoins/coin.png");
+const COIN_FLAT = require("@/assets/images/buycoins/coin-flat.png");
+
+// Figma art box 170×150 (card 356×160), pieces placed in its coordinates.
+const ART_W = 170;
+const ART_H = 150;
+const PIECES = [
+  { src: COIN_FLAT, l: 36.9, t: 25.9, w: 35, h: 35, rot: -15 },
+  { src: CART, l: 19, t: 5, w: 153, h: 160, rot: 0 },
+  { src: COIN, l: 114, t: 93, w: 51, h: 49.5, rot: 0 },
+  { src: COIN_FLAT, l: 148.9, t: 21.9, w: 25, h: 25, rot: 34.4 },
+];
 
 const GREEN = "#3EE08F";
 const PILL = "#1ED67A";
@@ -28,7 +39,14 @@ export default function BuyCoinsCard({ lang, onPress }: { lang: Lang; onPress: (
       style={({ pressed }) => [styles.card, CARD_LIFT, pressed && { transform: [{ scale: 0.985 }] }]}
     >
       <Animated.View entering={FadeIn.duration(500)} pointerEvents="none" style={styles.art}>
-        <SvgXml xml={BUY_COINS_ART_XML} width="100%" height="100%" />
+        {PIECES.map((p, i) => (
+          <Image
+            key={i}
+            source={p.src}
+            resizeMode="contain"
+            style={[styles.abs, { left: rs(p.l), top: rs(p.t), width: rs(p.w), height: rs(p.h), transform: [{ rotate: `${p.rot}deg` }] }]}
+          />
+        ))}
       </Animated.View>
 
       <View style={styles.copy}>
@@ -58,10 +76,10 @@ const styles = StyleSheet.create({
   abs: { position: "absolute" },
   art: {
     position: "absolute",
-    right: rs(-6), // a little air between the cart and the subline on narrow phones
-    top: 0,
-    width: rs(BUY_COINS_ART_W),
-    height: rs(BUY_COINS_ART_H),
+    right: rs(13),
+    top: rs(-10),
+    width: rs(ART_W),
+    height: rs(ART_H),
   },
   copy: { flex: 1, paddingTop: rs(30), paddingLeft: rs(18), gap: rs(6) },
   title: {
@@ -71,7 +89,7 @@ const styles = StyleSheet.create({
     lineHeight: rs(30),
     letterSpacing: -0.5,
   },
-  sub: { color: "#F4F2EE", fontFamily: "Geologica_500Medium", fontSize: rs(12), maxWidth: rs(172) },
+  sub: { color: "#B1E2DE", fontFamily: "Geologica_500Medium", fontSize: rs(12), maxWidth: rs(172) },
   pill: {
     marginTop: rs(1),
     alignSelf: "flex-start",
