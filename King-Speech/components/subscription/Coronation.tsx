@@ -2,8 +2,9 @@
 //
 //   · a calm neutral night behind it (StageBackdrop: dark gradient, one violet glow, floor grid)
 //   · kicker + «Сцена теперь твоя»
-//   · FeatureShowcase: four tiny animated scenes of what just opened,
+//   · FeatureShowcase: four short scenes of what just opened,
 //     auto-advancing, tap to skip
+//   · all motion is calm: timings with ease-out, no springs / overshoot
 //   · «Начать» (white PillButton) appears once the second scene has played
 //   · pressing it: a white burst grows from the button over the whole screen,
 //     then (Royal) Oscar's welcome is armed and the player lands on the Path,
@@ -18,7 +19,6 @@ import Animated, {
   FadeIn,
   FadeInDown,
   FadeInUp,
-  ZoomIn,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -93,7 +93,7 @@ export default function Coronation({
   const veil = useSharedValue(0);
   const grow = useSharedValue(0);
   useEffect(() => {
-    veil.value = withTiming(1, { duration: 360 });
+    veil.value = withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) });
     const tm = setTimeout(() => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
         () => {},
@@ -132,7 +132,7 @@ export default function Coronation({
       setBurst({ x, y });
       grow.value = withTiming(1, {
         duration: BURST_MS,
-        easing: Easing.in(Easing.quad),
+        easing: Easing.inOut(Easing.cubic),
       });
       setTimeout(finish, BURST_MS + 40);
     };
@@ -163,20 +163,20 @@ export default function Coronation({
         <View style={s.middle}>
           <View style={{ alignItems: "center", marginBottom: rs(30) }}>
             <Animated.Text
-              entering={FadeInDown.delay(250).duration(500)}
+              entering={FadeInDown.delay(250).duration(520).easing(Easing.out(Easing.cubic))}
               style={[s.kicker, { color: ACCENT[tier] }]}
             >
               {t(copy.kicker)}
             </Animated.Text>
             <Animated.Text
-              entering={ZoomIn.delay(420).springify().damping(13)}
+              entering={FadeInDown.delay(400).duration(620).easing(Easing.out(Easing.cubic))}
               style={s.title}
             >
               {t(copy.title)}
             </Animated.Text>
           </View>
 
-          <Animated.View entering={FadeIn.delay(650).duration(500)}>
+          <Animated.View entering={FadeIn.delay(650).duration(520).easing(Easing.out(Easing.cubic))}>
             <FeatureShowcase
               lang={lang}
               width={cardW}
@@ -191,7 +191,7 @@ export default function Coronation({
         <View style={s.footer}>
           {ctaShown ? (
             <Animated.View
-              entering={FadeInUp.duration(500).springify().damping(15)}
+              entering={FadeInUp.duration(480).easing(Easing.out(Easing.cubic))}
               ref={btnRef}
               collapsable={false}
             >

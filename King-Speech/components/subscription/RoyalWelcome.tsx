@@ -14,7 +14,6 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
-  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -81,20 +80,21 @@ export default function RoyalWelcomeOverlay({ visible, onClose }: { visible: boo
     dim.value = 0;
     sheet.value = 0;
     white.value = withDelay(350, withTiming(0, { duration: 750, easing: Easing.out(Easing.quad) }));
-    dim.value = withDelay(700, withTiming(1, { duration: 400 }));
-    sheet.value = withDelay(850, withSpring(1, { damping: 16, stiffness: 140 }));
+    dim.value = withDelay(700, withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) }));
+    // a calm slide-up + fade: plain timing, ease-out, no overshoot
+    sheet.value = withDelay(800, withTiming(1, { duration: 380, easing: Easing.out(Easing.cubic) }));
     const t = setTimeout(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}), 950);
     return () => clearTimeout(t);
   }, [visible]);
 
-  const SHEET_RUN = rs(420);
+  const SHEET_RUN = rs(56); // a short slide: the sheet mostly fades in, it never jumps
   const whiteSt = useAnimatedStyle(() => ({ opacity: white.value }));
   const dimSt = useAnimatedStyle(() => ({ opacity: dim.value }));
-  const sheetSt = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - sheet.value) * SHEET_RUN }] }));
+  const sheetSt = useAnimatedStyle(() => ({ opacity: sheet.value, transform: [{ translateY: (1 - sheet.value) * SHEET_RUN }] }));
 
   const done = () => {
     Haptics.selectionAsync().catch(() => {});
-    sheet.value = withTiming(0, { duration: 220 });
+    sheet.value = withTiming(0, { duration: 240, easing: Easing.in(Easing.cubic) });
     dim.value = withTiming(0, { duration: 260 });
     setTimeout(onClose, 260);
   };
@@ -110,7 +110,8 @@ export default function RoyalWelcomeOverlay({ visible, onClose }: { visible: boo
       <View style={s.bottom} pointerEvents="box-none">
         <Animated.View style={[s.sheetWrap, sheetSt]}>
           <View style={s.oscar} pointerEvents="none">
-            <OscarMascot emotion="happy" size={rs(150)} tight />
+            {/* idle: calm blinking — the «happy» timeline hops */}
+            <OscarMascot emotion="idle" size={rs(150)} tight />
           </View>
           <View style={[s.sheet, { paddingBottom: bottomPad + rs(20) }]}>
             <Text style={s.kicker}>{pickLang(lang, { ru: "КОРОЛЕВСКИЙ ПЛАН", en: "ROYAL PLAN", kk: "ПАТША ЖОСПАРЫ" })}</Text>
