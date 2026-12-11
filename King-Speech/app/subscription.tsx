@@ -323,9 +323,11 @@ export default function SubscriptionScreen() {
   // the premium melody is the soundtrack of the purchase ceremony, not of the paywall
   // Royal: Oscar's video plays with its own sound; the melody comes in with the white flash
   const [musicOn, setMusicOn] = useState(false);
-  useScreenMusic("premium", !!crowned && musicOn);
   // Royal opens with Oscar's video and the bright «Поздравляю!» screen first
   const [royalIntro, setRoyalIntro] = useState(false);
+  useScreenMusic("premium", !!crowned && musicOn);
+  // under the video: the short sting Oscar's clip always had
+  useScreenMusic("premiumIntro", !!crowned && royalIntro && !musicOn);
   const celebrate = (tier: Exclude<Plan, "free">) => {
     if (tier === "royal") setRoyalIntro(true);
     setMusicOn(tier !== "royal");

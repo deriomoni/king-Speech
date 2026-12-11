@@ -76,7 +76,7 @@ export default function RoyalIntro({
   const player = useVideoPlayer(VIDEO, (p) => {
     try {
       p.loop = false;
-      p.muted = false;
+      p.muted = true; // the clip has no audio track; its sound is the premium-intro sting (lib/music)
       p.timeUpdateEventInterval = 0.1;
       p.play();
     } catch {}

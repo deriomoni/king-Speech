@@ -10,13 +10,15 @@ import { useEffect } from "react";
 import { Platform } from "react-native";
 import { isSfxMuted } from "@/lib/sfx";
 
-export type MusicName = "welcome" | "victory" | "rankUp" | "premium";
+export type MusicName = "welcome" | "victory" | "rankUp" | "premium" | "premiumIntro";
 
 const SOURCES: Record<MusicName, number> = {
   welcome: require("@/assets/sounds/music/welcome.m4a"),
   victory: require("@/assets/sounds/music/victory.m4a"),
   rankUp: require("@/assets/sounds/music/rank-up.m4a"),
   premium: require("@/assets/sounds/music/premium.m4a"),
+  // the short sting under Oscar's coronation video (the old premium theme)
+  premiumIntro: require("@/assets/sounds/music/premium-intro.m4a"),
 };
 
 const VOLUME = 0.7;
