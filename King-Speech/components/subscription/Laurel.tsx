@@ -90,7 +90,7 @@ export default function Laurel({
       transform: [
         { translateX: dir * width * 0.33 },
         { translateY: height / 2 },
-        { rotate: `${dir * (-(1 - e) * 28 + (sway.value - 0.5) * 2.4)}deg` },
+        { rotate: `${(dir * (-(1 - e) * 28 + (sway.value - 0.5) * 2.4)).toFixed(3)}deg` },
         { scale: 0.6 + e * 0.4 },
         { translateX: -dir * width * 0.33 },
         { translateY: -height / 2 },

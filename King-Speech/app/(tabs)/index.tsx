@@ -56,6 +56,7 @@ import { getRankTheme } from "@/components/path/rankTheme";
 import LevelIcon, { levelIconKind } from "@/components/path/LevelIcon";
 import BrickStroke, { mixHex, EDGE_DARKEN } from "@/components/path/BrickStroke";
 import DailyTipOverlay, { getDailyTip } from "@/components/DailyTipOverlay";
+import RoyalWelcomeOverlay, { useRoyalWelcome } from "@/components/subscription/RoyalWelcome";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuth } from "@/context/AuthContext";
 
@@ -811,6 +812,8 @@ const StepBlock = React.memo(
 export default function PathScreen() {
   const { colors, colorScheme, themeMode } = useAppColors();
   const dailyTip = useDailyTip();
+  // Oscar's «welcome to Royal» goes first; the daily tip waits for it.
+  const royalWelcome = useRoyalWelcome();
   const isDark = themeMode === "dark";
   const insets = useSafeAreaInsets();
   const {
@@ -1488,7 +1491,12 @@ export default function PathScreen() {
         </Pressable>
       </Animated.View>
 
-      <DailyTipOverlay visible={dailyTip.open} onClose={dailyTip.close} tip={dailyTip.tip} />
+      <DailyTipOverlay
+        visible={dailyTip.open && royalWelcome.checked && !royalWelcome.active}
+        onClose={dailyTip.close}
+        tip={dailyTip.tip}
+      />
+      <RoyalWelcomeOverlay visible={royalWelcome.active} onClose={royalWelcome.close} />
     </View>
   );
 }

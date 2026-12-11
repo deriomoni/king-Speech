@@ -627,8 +627,9 @@ export default function SubscriptionScreen() {
           lang={lang}
           items={tr(crowned === "royal" ? STR.royalItems : STR.emperorItems)}
           onDone={() => {
+            // Royal: Coronation itself takes the player to the Path (white burst → Oscar)
+            if (crowned !== "royal") close();
             setCrowned(null);
-            close();
           }}
         />
       ) : null}

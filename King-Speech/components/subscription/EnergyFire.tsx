@@ -85,7 +85,7 @@ function Flame({ spec, W, H, id }: { spec: FlameSpec; W: number; H: number; id: 
         { translateY: (h * (1 - sy)) / 2 },
         { scaleY: sy },
         { scaleX: (spec.flip ? -1 : 1) * sx },
-        { skewX: `${(v.value - 0.5) * 7}deg` },
+        { skewX: `${((v.value - 0.5) * 7).toFixed(3)}deg` },
       ],
     };
   });
