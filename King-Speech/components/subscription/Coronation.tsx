@@ -1,7 +1,8 @@
 // «Коронация» — what the player sees right after buying Royal (or Emperor).
 //
 //   · a calm neutral night behind it (StageBackdrop: dark gradient, one violet glow, floor grid)
-//   · kicker + «Сцена теперь твоя»
+//   · one small kicker «PREMIUM SUBSCRIPTION» (English in every language) —
+//     no big title, the showcase gets the room
 //   · FeatureShowcase: four short scenes of what just opened,
 //     auto-advancing, tap to skip
 //   · all motion is calm: timings with ease-out, no springs / overshoot
@@ -38,14 +39,9 @@ type Item = { title: string; detail: string };
 
 const ACCENT: Record<Tier, string> = { royal: "#B99CFF", emperor: "#E6D2A8" };
 
-const COPY: Record<Tier, { kicker: L10n; title: L10n }> = {
+const COPY: Record<Tier, { kicker: L10n; title?: L10n }> = {
   royal: {
-    kicker: { ru: "КОРОЛЕВСКИЙ ПЛАН", en: "ROYAL PLAN", kk: "ПАТША ЖОСПАРЫ" },
-    title: {
-      ru: "Сцена теперь твоя",
-      en: "The stage is yours",
-      kk: "Сахна енді сенікі",
-    },
+    kicker: { ru: "PREMIUM SUBSCRIPTION", en: "PREMIUM SUBSCRIPTION", kk: "PREMIUM SUBSCRIPTION" },
   },
   emperor: {
     kicker: {
@@ -82,7 +78,8 @@ export default function Coronation({
   const bottomPad = Platform.OS === "web" ? 24 : insets.bottom;
 
   const cardW = Math.min(width - rs(40), rs(380));
-  const cardH = Math.max(rs(210), Math.min(rs(300), height * 0.38));
+  // no big title any more: the showcase takes the freed height
+  const cardH = Math.max(rs(260), Math.min(rs(460), height * 0.5));
 
   const [ctaShown, setCtaShown] = useState(previewScene != null);
   const [burst, setBurst] = useState<{ x: number; y: number } | null>(null);
@@ -161,19 +158,21 @@ export default function Coronation({
         ]}
       >
         <View style={s.middle}>
-          <View style={{ alignItems: "center", marginBottom: rs(30) }}>
+          <View style={{ alignItems: "center", marginBottom: copy.title ? rs(30) : rs(26) }}>
             <Animated.Text
               entering={FadeInDown.delay(250).duration(520).easing(Easing.out(Easing.cubic))}
               style={[s.kicker, { color: ACCENT[tier] }]}
             >
               {t(copy.kicker)}
             </Animated.Text>
-            <Animated.Text
-              entering={FadeInDown.delay(400).duration(620).easing(Easing.out(Easing.cubic))}
-              style={s.title}
-            >
-              {t(copy.title)}
-            </Animated.Text>
+            {copy.title ? (
+              <Animated.Text
+                entering={FadeInDown.delay(400).duration(620).easing(Easing.out(Easing.cubic))}
+                style={s.title}
+              >
+                {t(copy.title)}
+              </Animated.Text>
+            ) : null}
           </View>
 
           <Animated.View entering={FadeIn.delay(650).duration(520).easing(Easing.out(Easing.cubic))}>

@@ -1,20 +1,23 @@
-// What Royal opens — told as four short scenes in one stage card, one after
-// another, with a caption and progress dots. Tap the card to skip ahead.
-// Every scene remounts on show, so its motion starts from zero. All motion is
-// calm: plain timings with an ease-out curve — no springs, no overshoot.
-//   a · Oscar v6.7 — the advanced, personal review: voice line, markers, score, drills
+// What Royal opens — told as four short scenes floating right on the stage
+// (no card behind them), one after another, with a caption and progress
+// dots. Tap a scene to skip ahead. Every scene remounts on show, so its motion
+// starts from zero. All motion is calm: plain timings with an ease-out curve —
+// no springs, no overshoot.
+//   a · Oscar v6.7 — loose dots glide into a neat list of points, each gets
+//       its line, then a short «paragraph» of lines (no real text)
 //   b · theme catalog — a miniature of the real Show Time «Каталог тем» (same
 //       themes, same covers) slowly scrolls while its locks fade away
 //   c · no ads — just the words, big
-//   d · the whole path — a miniature of the real Path (same bricks, icons,
-//       thread and module numbers) lights up brick by brick, 67 modules
+//   d · the whole path — a tall miniature of the real Path (same bricks, icons,
+//       thread and module numbers) lights up brick by brick as it scrolls
 //
 // Worklet rule (an iOS crash came from this): nothing but plain numbers and
 // shared values inside useAnimatedStyle — rs(), pickLang() etc. run outside.
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { LinearGradient } from "expo-linear-gradient";
+import MaskedViewBase from "@react-native-masked-view/masked-view";
 import Animated, {
   Easing,
   cancelAnimation,
@@ -40,22 +43,22 @@ import LevelIcon, { levelIconKind } from "@/components/path/LevelIcon";
 import BrickStroke, { EDGE_DARKEN, mixHex } from "@/components/path/BrickStroke";
 
 // Neutral palette for the showcase chrome: black / greys / white + ONE violet
-// accent family. Red is reserved for the single «wobble» (error) marker.
+// accent family.
 // The real previews (catalog, path) keep their own real colours.
-const VIOLET = "#7B3FF2";
 const VIOLET_MID = "#9468FB";
 const VIOLET_SOFT = "#C9B2FF";
-const RED = "#FF5A6E";
 const INK = "#FFFFFF";
 const GREY = "rgba(255,255,255,0.56)";
-const GLASS = "rgba(255,255,255,0.07)";
 const NIGHT = "#0A090E";
+
+// (typed loosely, as in AuroraBackground: its class typings don't fit React 19 JSX)
+const MaskedView = MaskedViewBase as unknown as React.ComponentType<any>;
 
 const EASE = Easing.out(Easing.cubic);
 const EASE_IN_OUT = Easing.inOut(Easing.cubic);
 
 /** How long each scene stays (ms): review, catalog, no ads, path. */
-export const SCENE_DURATIONS = [3800, 4400, 2600, 4600];
+export const SCENE_DURATIONS = [3800, 4600, 2600, 5000];
 export const SCENE_MS = 3400; // kept for old imports
 
 type L10n = { ru: string; en: string; kk: string };
@@ -70,19 +73,19 @@ const CAPTIONS: { title: L10n; sub: L10n; titleInCard?: boolean }[] = [
   },
   {
     title: { ru: "Каталог тем открыт", en: "The topic catalog is open", kk: "Тақырыптар каталогы ашық" },
-    sub: { ru: "Выбирай любую тему для речи", en: "Pick any topic for your speech", kk: "Сөзге кез келген тақырыпты таңда" },
+    sub: { ru: "Выбирай любую тему для выступлений", en: "Pick any topic for your talks", kk: "Сөз сөйлеуге кез келген тақырыпты таңда" },
   },
   {
     title: { ru: "Больше никакой рекламы", en: "No more ads", kk: "Енді жарнама жоқ" },
-    sub: { ru: "Только ты и сцена — ничего лишнего", en: "Just you and the stage — nothing else", kk: "Тек сен және сахна — артық ештеңе жоқ" },
+    sub: { ru: "Только ты и сцена — ничего не отвлекает", en: "Just you and the stage — nothing to distract you", kk: "Тек сен және сахна — ештеңе алаңдатпайды" },
     titleInCard: true,
   },
   {
     title: { ru: "Весь путь открыт", en: "The whole path is open", kk: "Бүкіл жол ашық" },
     sub: {
-      ru: "Все 67 модулей — учиться легче и полезнее",
-      en: "All 67 modules — learning gets easier and more useful",
-      kk: "Барлық 67 модуль — оқу жеңіл әрі пайдалы",
+      ru: "Проходи путь быстрее и удобнее",
+      en: "Go through the path faster and more easily",
+      kk: "Жолды тезірек әрі ыңғайлы өт",
     },
   },
 ];
@@ -97,35 +100,6 @@ function useEnter(delay: number, duration = 420, easing = EASE) {
     return () => cancelAnimation(v);
   }, []);
   return v;
-}
-
-/** A number that counts from 0 to `to` after `delay` (JS side, ~30 fps). */
-function useCount(to: number, delay: number, duration: number) {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    let iv: ReturnType<typeof setInterval> | undefined;
-    const t = setTimeout(() => {
-      const t0 = Date.now();
-      iv = setInterval(() => {
-        const k = Math.min(1, (Date.now() - t0) / duration);
-        setN(Math.round(to * (1 - Math.pow(1 - k, 3))));
-        if (k >= 1 && iv) clearInterval(iv);
-      }, 33);
-    }, delay);
-    return () => {
-      clearTimeout(t);
-      if (iv) clearInterval(iv);
-    };
-  }, []);
-  return n;
-}
-
-/** Fades in with a small rise — no scale, no overshoot. */
-function Rise({ delay, style, children, lift = 6 }: { delay: number; style?: any; children: React.ReactNode; lift?: number }) {
-  const v = useEnter(delay, 380);
-  const LIFT = lift;
-  const st = useAnimatedStyle(() => ({ opacity: v.value, transform: [{ translateY: (1 - v.value) * LIFT }] }));
-  return <Animated.View style={[style, st]}>{children}</Animated.View>;
 }
 
 function Lock({ size, hole = NIGHT, color = "#FFFFFF" }: { size: number; hole?: string; color?: string }) {
@@ -163,129 +137,70 @@ function Scaled({ w, h, k, children }: { w: number; h: number; k: number; childr
 }
 
 // ───────────────────────── a · Oscar review ─────────────────────────
+// Oscar sorts what he heard into points: loose dots drift in from all over
+// and settle into a neat column, each point gets its line, then a short
+// paragraph of lines appears under the list. Shapes only — no text.
 
-const BARS = 30;
-// a hand-tuned speech envelope: loud start, a «quiet» dip, a pause gap, a shaky spot
-const AMPS = [
-  0.35, 0.6, 0.85, 0.7, 0.95, 0.55, 0.28, 0.22, 0.26, 0.2, 0.62, 0.8, 0.06, 0.05, 0.06,
-  0.7, 0.9, 0.65, 0.8, 0.5, 0.92, 0.38, 0.88, 0.3, 0.75, 0.6, 0.85, 0.45, 0.7, 0.4,
+const POINTS = [
+  // where each dot starts (share of the scene), its colour, its line's length
+  { fx: 0.72, fy: 0.08, color: VIOLET_MID, line: 0.78 },
+  { fx: 0.28, fy: 0.62, color: "#FFFFFF", line: 0.6 },
+  { fx: 0.9, fy: 0.46, color: VIOLET_SOFT, line: 0.86 },
+  { fx: 0.46, fy: 0.9, color: VIOLET_MID, line: 0.52 },
 ];
-const QUIET = [6, 9];
-const SHAKY = [21, 23];
+const PARA = [0.94, 0.86, 0.58]; // the paragraph's line lengths
+const DOT = 16;
 
-function WaveBar({ i, h, w, color }: { i: number; h: number; w: number; color: string }) {
-  const v = useEnter(120 + i * 36, 320);
-  const st = useAnimatedStyle(() => ({ opacity: 0.25 + v.value * 0.75, transform: [{ scaleY: 0.08 + v.value * 0.92 }] }));
-  return <Animated.View style={[{ width: w, height: h, borderRadius: w, backgroundColor: color }, st]} />;
+function SortDot({ i, x0, y0, x1, y1, color, size }: { i: number; x0: number; y0: number; x1: number; y1: number; color: string; size: number }) {
+  const seen = useEnter(150 + i * 120, 420);
+  const go = useEnter(650 + i * 140, 900, EASE_IN_OUT);
+  const DX = x0 - x1;
+  const DY = y0 - y1;
+  const st = useAnimatedStyle(() => ({
+    opacity: seen.value,
+    transform: [{ translateX: (1 - go.value) * DX }, { translateY: (1 - go.value) * DY }],
+  }));
+  return <Animated.View style={[{ position: "absolute", left: x1, top: y1, width: size, height: size, borderRadius: size / 2, backgroundColor: color }, st]} />;
 }
 
-function SceneReview({ W, H, lang }: { W: number; H: number; lang: Lang }) {
-  const t = (v: L10n) => pickLang(lang, v);
-  const score = useCount(87, 2000, 1000);
-  const waveW = W;
-  const gap = rs(3);
-  const barW = (waveW - gap * (BARS - 1)) / BARS;
-  const waveH = H * 0.36;
-  const waveTop = H * 0.3;
-  const xOf = (i: number) => i * (barW + gap) + barW / 2;
+/** A «line of text»: a rounded bar that grows from the left. */
+function TextBar({ x, y, w, h, at, color }: { x: number; y: number; w: number; h: number; at: number; color: string }) {
+  const v = useEnter(at, 560);
+  const W0 = w;
+  const st = useAnimatedStyle(() => ({ width: v.value * W0, opacity: 0.3 + v.value * 0.7 }));
+  return <Animated.View style={[{ position: "absolute", left: x, top: y, height: h, borderRadius: h / 2, backgroundColor: color }, st]} />;
+}
 
-  const head = useEnter(1250, 300);
-  const PLAY = waveW;
-  const playhead = useSharedValue(0);
-  useEffect(() => {
-    playhead.value = withDelay(120, withTiming(1, { duration: BARS * 36 + 260, easing: Easing.linear }));
-    return () => cancelAnimation(playhead);
-  }, []);
-  const headSt = useAnimatedStyle(() => ({ opacity: 1 - head.value, transform: [{ translateX: playhead.value * PLAY }] }));
-
-  // «э-э» gets struck through
-  const strike = useEnter(2050, 360);
-  const STRIKE_W = rs(54);
-  const strikeSt = useAnimatedStyle(() => ({ width: strike.value * STRIKE_W }));
-
-  const colorOf = (i: number) =>
-    i >= SHAKY[0] && i <= SHAKY[1] ? RED : i >= QUIET[0] && i <= QUIET[1] ? "rgba(255,255,255,0.3)" : "#E9E6F2";
-
+function SceneReview({ W, H }: { W: number; H: number }) {
+  const size = rs(DOT);
+  const rowH = rs(52);
+  const barH = rs(12);
+  const paraH = rs(9);
+  const paraGap = rs(22);
+  const listH = rowH * POINTS.length;
+  const blockH = listH + rs(36) + PARA.length * paraGap;
+  const top = Math.max(0, (H - blockH) / 2);
+  const left = rs(16);
+  const barX = left + size + rs(14);
+  const barMax = W - barX - rs(16);
+  const paraTop = top + listH + rs(36);
   return (
     <View style={{ width: W, height: H }}>
-      {/* header: Oscar badge + score */}
-      <View style={sa.head}>
-        <View style={sa.badge}>
-          <View style={sa.badgeDot} />
-          <Text style={sa.badgeText}>OSCAR v6.7</Text>
-        </View>
-        <View style={{ flexDirection: "row", alignItems: "baseline" }}>
-          <Text style={sa.score}>{score}</Text>
-          <Text style={sa.scoreOf}>/100</Text>
-        </View>
-      </View>
-
-      {/* voice line */}
-      <View style={{ position: "absolute", left: 0, top: waveTop, width: waveW, height: waveH, flexDirection: "row", alignItems: "center", gap }}>
-        {AMPS.map((a, i) => (
-          <WaveBar key={i} i={i} h={Math.max(barW, a * waveH)} w={barW} color={colorOf(i)} />
-        ))}
-      </View>
-      <Animated.View style={[sa.playhead, { top: waveTop - rs(6), height: waveH + rs(12) }, headSt]} />
-
-      {/* markers */}
-      <Rise delay={900} style={[sa.markerWrap, { left: xOf((QUIET[0] + QUIET[1]) / 2) - rs(30), top: waveTop - rs(30) }]}>
-        <View style={[sa.marker, { backgroundColor: "#2A2733" }]}>
-          <Text style={[sa.markerText, { color: INK }]}>{t({ ru: "тише", en: "quiet", kk: "ақырын" })}</Text>
-        </View>
-      </Rise>
-      <Rise delay={1150} style={[sa.markerWrap, { left: xOf(13) - rs(30), top: waveTop + waveH - rs(2) }]}>
-        <View style={[sa.marker, { backgroundColor: "#2A2733" }]}>
-          <Text style={[sa.markerText, { color: INK }]}>{t({ ru: "пауза", en: "pause", kk: "үзіліс" })}</Text>
-        </View>
-      </Rise>
-      <Rise delay={1450} style={[sa.markerWrap, { left: xOf(22) - rs(30), top: waveTop - rs(30) }]}>
-        <View style={[sa.marker, { backgroundColor: RED }]}>
-          <View style={sa.redDot} />
-          <Text style={[sa.markerText, { color: "#FFFFFF" }]}>{t({ ru: "дрогнул", en: "wobble", kk: "дірілдеді" })}</Text>
-        </View>
-      </Rise>
-
-      {/* bottom: the filler word struck out + the personal drills Oscar made */}
-      <View style={sa.bottomRow}>
-        <Rise delay={1750} style={sa.fillerRow}>
-          <View style={sa.filler}>
-            <Text style={sa.fillerText}>{t({ ru: "э-э", en: "uh", kk: "ә-ә" })}</Text>
-            <Animated.View style={[sa.strike, strikeSt]} />
-          </View>
-          <Text style={sa.fillerNote}>{t({ ru: "паразит", en: "filler", kk: "паразит" })}</Text>
-        </Rise>
-        <Rise delay={2500} style={sa.drill}>
-          <View style={sa.drillDot} />
-          <Text style={sa.drillText}>{t({ ru: "3 упражнения тебе", en: "3 drills for you", kk: "саған 3 жаттығу" })}</Text>
-        </Rise>
-      </View>
+      {POINTS.map((pt, i) => {
+        const y1 = top + i * rowH + (rowH - size) / 2;
+        return (
+          <React.Fragment key={i}>
+            <TextBar x={barX} y={top + i * rowH + (rowH - barH) / 2} w={barMax * pt.line} h={barH} at={1450 + i * 160} color="rgba(255,255,255,0.82)" />
+            <SortDot i={i} x0={pt.fx * (W - size)} y0={pt.fy * (H - size)} x1={left} y1={y1} color={pt.color} size={size} />
+          </React.Fragment>
+        );
+      })}
+      {PARA.map((f, i) => (
+        <TextBar key={`p${i}`} x={left} y={paraTop + i * paraGap} w={(W - left * 2) * f} h={paraH} at={2250 + i * 160} color="rgba(255,255,255,0.22)" />
+      ))}
     </View>
   );
 }
-
-const sa = StyleSheet.create({
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  badge: { flexDirection: "row", alignItems: "center", gap: rs(6), backgroundColor: GLASS, paddingHorizontal: rs(10), paddingVertical: rs(5), borderRadius: rs(20) },
-  badgeDot: { width: rs(7), height: rs(7), borderRadius: rs(4), backgroundColor: VIOLET_MID },
-  badgeText: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(11), letterSpacing: 1.2, color: INK },
-  score: { fontFamily: "Geologica_900Black", fontSize: rs(28), color: INK, letterSpacing: -0.5 },
-  scoreOf: { fontFamily: "Geologica_600SemiBold", fontSize: rs(12), color: GREY, marginLeft: rs(2) },
-  playhead: { position: "absolute", left: -rs(1.5), width: rs(3), borderRadius: rs(2), backgroundColor: VIOLET_SOFT },
-  markerWrap: { position: "absolute", width: rs(60), alignItems: "center" },
-  marker: { flexDirection: "row", alignItems: "center", gap: rs(4), paddingHorizontal: rs(9), paddingVertical: rs(4), borderRadius: rs(12) },
-  markerText: { fontFamily: "Geologica_700Bold", fontSize: rs(11) },
-  redDot: { width: rs(6), height: rs(6), borderRadius: rs(3), backgroundColor: "#FFFFFF" },
-  bottomRow: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  fillerRow: { flexDirection: "row", alignItems: "center", gap: rs(8) },
-  filler: { width: rs(62), height: rs(30), borderRadius: rs(15), backgroundColor: GLASS, alignItems: "center", justifyContent: "center" },
-  fillerText: { fontFamily: "Geologica_700Bold", fontSize: rs(14), color: GREY },
-  strike: { position: "absolute", left: rs(4), top: rs(14), height: rs(2), borderRadius: rs(1), backgroundColor: VIOLET_SOFT },
-  fillerNote: { fontFamily: "Geologica_500Medium", fontSize: rs(12), color: GREY },
-  drill: { flexDirection: "row", alignItems: "center", gap: rs(6), height: rs(30), paddingHorizontal: rs(11), borderRadius: rs(15), backgroundColor: VIOLET },
-  drillDot: { width: rs(6), height: rs(6), borderRadius: rs(3), backgroundColor: "#FFFFFF" },
-  drillText: { fontFamily: "Geologica_700Bold", fontSize: rs(12), color: "#FFFFFF" },
-});
 
 // ───────────────────────── b · theme catalog (real) ─────────────────────────
 // Same block as the Show Time tab's «Каталог тем» (app/(tabs)/showtime.tsx):
@@ -296,7 +211,7 @@ const CAT_W = 335; // the catalog card on a 375-wide phone
 const CAT_PAD = 17;
 const CAT_TILE = Math.floor((CAT_W - (4 + 34 + 16)) / 3);
 const CAT_GAP = 8;
-const CAT_ROWS = 4;
+const CAT_ROWS = 6;
 const CAT_ROUND = 0.3; // cover corner radius as a share of the side (COVER_ROUND)
 const CAT_HEAD = 15 + 22 + 14 + 27 + 18; // padding + title + gap + tabs + gap
 const CAT_GRID_H = CAT_ROWS * CAT_TILE + (CAT_ROWS - 1) * CAT_GAP + 24;
@@ -304,7 +219,7 @@ const CAT_GRID_H = CAT_ROWS * CAT_TILE + (CAT_ROWS - 1) * CAT_GAP + 24;
 function CatalogTile({ k, title, order, row }: { k: string; title: string; order: number; row: number }) {
   // the locks open row by row: the two rows in view first, the rest as the
   // grid scrolls them in
-  const open = useEnter((row < 2 ? 550 + row * 450 : 1500 + (row - 1) * 650) + (order % 3) * 140, 520);
+  const open = useEnter((row < 2 ? 550 + row * 450 : 1450 + (row - 2) * 600) + (order % 3) * 140, 520);
   const LIFT = 10;
   const lockSt = useAnimatedStyle(() => ({ opacity: 1 - open.value }));
   const iconSt = useAnimatedStyle(() => ({ transform: [{ translateY: -open.value * LIFT }] }));
@@ -341,7 +256,7 @@ function SceneThemes({ W, H, lang }: { W: number; H: number; lang: Lang }) {
   const viewH = H / k; // how much of the real card fits in the stage
   const gridViewH = viewH - CAT_HEAD;
   const PAN = Math.max(0, CAT_GRID_H - gridViewH); // real units: the grid scrolls under the tabs
-  const pan = useEnter(1100, 3000, EASE_IN_OUT);
+  const pan = useEnter(1100, 3300, EASE_IN_OUT);
   const panSt = useAnimatedStyle(() => ({ transform: [{ translateY: -pan.value * PAN }] }));
 
   return (
@@ -525,11 +440,24 @@ function MiniThread({ d, at, color, idle, h }: { d: string; at: number; color: s
   );
 }
 
+function EdgeFade({ w, h, at, children }: { w: number; h: number; at: number; children: React.ReactNode }) {
+  if (Platform.OS === "web") return <View style={{ width: w, height: h, overflow: "hidden" }}>{children}</View>;
+  return (
+    <MaskedView
+      style={{ width: w, height: h }}
+      maskElement={
+        <LinearGradient colors={["rgba(0,0,0,0)", "#000", "#000", "rgba(0,0,0,0)"]} locations={[0, at, 1 - at, 1]} style={{ width: w, height: h }} />
+      }
+    >
+      {children}
+    </MaskedView>
+  );
+}
+
 const LIGHT_AT = 380; // first brick lights up
-const LIGHT_STEP = 340; // then one every …
+const LIGHT_STEP = 300; // then one every …
 
 function ScenePath({ W, H, lang }: { W: number; H: number; lang: Lang }) {
-  const t = (v: L10n) => pickLang(lang, v);
   const { theme: c, themeMode } = useTheme();
   const isDark = themeMode !== "light";
   const { levels } = useGame();
@@ -538,12 +466,12 @@ function ScenePath({ W, H, lang }: { W: number; H: number; lang: Lang }) {
   const fonts = { title: rank.fontFamilyTitle, body: rank.fontFamily };
   const idleThread = isDark ? "rgba(240,238,233,0.07)" : "rgba(38,38,40,0.08)";
 
-  // modules 1 and 2 from the real level list: six bricks + the first two of the next
+  // modules 1 and 2 from the real level list: twelve bricks
   const layout = useMemo(() => {
     const lv: MiniLevel[] = [...levels]
       .filter((l) => l.module <= 2)
       .sort((a, b) => a.levelNumber - b.levelNumber)
-      .slice(0, 8)
+      .slice(0, 12)
       .map((l) => ({ id: l.id, title: l.title, subtitle: l.subtitle, module: l.module }));
     // top → bottom, like the Path: «2», its bricks, «1», its bricks
     type Row = { kind: "div"; module: number; y: number } | { kind: "brick"; i: number; y: number };
@@ -572,23 +500,23 @@ function ScenePath({ W, H, lang }: { W: number; H: number; lang: Lang }) {
   });
 
   const n = layout.lv.length;
-  const count = useCount(67, LIGHT_AT, Math.max(1, n - 1) * LIGHT_STEP + 400);
 
-  // the miniature, and a slow pan from the bottom of the snippet up to its top
-  const panelW = Math.min(W * 0.58, rs(190));
-  const k = panelW / (P_W + P_SIDE * 2);
+  // a tall miniature over the whole stage, and a slow pan from the bottom of
+  // the snippet up to its top
+  const k = Math.min(0.66, W / (P_W + P_SIDE * 2));
+  const panelW = (P_W + P_SIDE * 2) * k;
   const contentH = layout.height * k;
   const PAN = Math.max(0, contentH - H);
-  const pan = useEnter(LIGHT_AT + 200, Math.max(1, n - 1) * LIGHT_STEP + 600, EASE_IN_OUT);
+  const pan = useEnter(LIGHT_AT + 200, Math.max(1, n - 1) * LIGHT_STEP + 700, EASE_IN_OUT);
   const panSt = useAnimatedStyle(() => ({ transform: [{ translateY: -PAN + pan.value * PAN }] }));
+  const fadeAt = Math.min(0.12, rs(28) / Math.max(1, H));
 
   return (
-    <View style={{ width: W, height: H, flexDirection: "row", alignItems: "center" }}>
-      <View style={{ flex: 1, paddingRight: rs(12) }}>
-        <Text style={sp.count}>{count}</Text>
-        <Text style={sp.countOf}>{t({ ru: "модулей\nоткрыто", en: "modules\nopen", kk: "модуль\nашық" })}</Text>
-      </View>
-      <View style={[sp.panel, { width: panelW, height: H, backgroundColor: c.bg }]}>
+    <View style={{ width: W, height: H, alignItems: "center" }}>
+      {/* soft top/bottom edges, like a scrolling screen — a mask, so the stage
+          shows through (web: MaskedView renders only its mask there, so it
+          gets plain clipping instead) */}
+      <EdgeFade w={panelW} h={H} at={fadeAt}>
         <Animated.View style={panSt}>
           <Scaled w={P_W + P_SIDE * 2} h={layout.height} k={k}>
            <View style={{ position: "absolute", left: P_SIDE, top: 0, width: P_W, height: layout.height }}>
@@ -633,19 +561,12 @@ function ScenePath({ W, H, lang }: { W: number; H: number; lang: Lang }) {
            </View>
           </Scaled>
         </Animated.View>
-        {/* soft edges, like a scrolling screen */}
-        <LinearGradient colors={[c.bg, "rgba(0,0,0,0)"]} style={[sp.fade, { top: 0 }]} pointerEvents="none" />
-        <LinearGradient colors={["rgba(0,0,0,0)", c.bg]} style={[sp.fade, { bottom: 0 }]} pointerEvents="none" />
-      </View>
+      </EdgeFade>
     </View>
   );
 }
 
 const sp = StyleSheet.create({
-  count: { fontFamily: "Geologica_900Black", fontSize: rs(56), lineHeight: rs(60), color: INK, letterSpacing: -2 },
-  countOf: { fontFamily: "Geologica_600SemiBold", fontSize: rs(14), lineHeight: rs(18), color: GREY, marginTop: rs(2) },
-  panel: { borderRadius: rs(20), overflow: "hidden" },
-  fade: { position: "absolute", left: 0, right: 0, height: rs(18) },
   face: { width: STEP_W, height: STEP_H, flexDirection: "row", alignItems: "center", paddingHorizontal: 14, gap: 10, overflow: "hidden" },
   icon: { width: 26, height: 26, alignItems: "center", justifyContent: "center" },
   title: { fontSize: 14 },
@@ -721,26 +642,19 @@ export default function FeatureShowcase({
     setLap((l) => l + 1);
   };
 
-  const pad = rs(18);
-  const W = width - pad * 2;
-  const H = height - pad * 2;
+  // no card behind the scenes: they float right on the stage
+  const W = width;
+  const H = height;
   const cap = CAPTIONS[idx];
   const t = (v: L10n) => pickLang(lang, v);
 
   return (
     <View style={{ width, alignItems: "center" }}>
       <Pressable onPress={skip} accessibilityRole="button" accessibilityHint={t({ ru: "Дальше", en: "Next", kk: "Келесі" })}>
-        <View style={[sx.card, { width, height, padding: pad }]}>
-          {/* dark glass: a soft top highlight */}
-          <LinearGradient
-            colors={["rgba(255,255,255,0.09)", "rgba(255,255,255,0.015)", "rgba(255,255,255,0)"]}
-            locations={[0, 0.45, 1]}
-            style={StyleSheet.absoluteFill}
-            pointerEvents="none"
-          />
+        <View style={{ width, height }}>
           <FadeWrap key={lap} style={{ width: W, height: H }}>
             {idx === 0 ? (
-              <SceneReview W={W} H={H} lang={lang} />
+              <SceneReview W={W} H={H} />
             ) : idx === 1 ? (
               <SceneThemes W={W} H={H} lang={lang} />
             ) : idx === 2 ? (
@@ -768,13 +682,6 @@ export default function FeatureShowcase({
 }
 
 const sx = StyleSheet.create({
-  card: {
-    borderRadius: rs(30),
-    backgroundColor: "rgba(17,15,23,0.92)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.09)",
-    overflow: "hidden",
-  },
   // tall enough for a two-line title + two-line line under it, so the stage
   // never shifts when the caption changes
   caption: { alignItems: "center", marginTop: rs(22), paddingHorizontal: rs(12), minHeight: rs(100) },
