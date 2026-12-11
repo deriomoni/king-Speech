@@ -103,8 +103,11 @@ export default function ProfileSetupScreen() {
     setTimeout(() => setPhase("greet"), 300);
   };
 
+  // ref, not state: two quick taps must not push the questionnaire twice
+  const agePicking = useRef(false);
   const pickAge = async (id: string) => {
-    if (age) return;
+    if (age || agePicking.current) return;
+    agePicking.current = true;
     setAge(id);
     await saveProfileDraft(name.trim(), id, gender ?? "unspecified");
     setTimeout(() => router.push("/(auth)/survey"), 350);
@@ -113,6 +116,7 @@ export default function ProfileSetupScreen() {
   // coming back from the questionnaire: the age can be picked again
   useFocusEffect(
     useCallback(() => {
+      agePicking.current = false;
       setAge(null);
     }, []),
   );
@@ -123,6 +127,7 @@ export default function ProfileSetupScreen() {
     if (phase !== "age" && phase !== "gender") return false;
     playUi("back");
     if (phase === "age") {
+      agePicking.current = false;
       setAge(null);
       setPhase("gender");
     } else {
@@ -193,7 +198,7 @@ export default function ProfileSetupScreen() {
       {phase === "name" ? (
         <Animated.View key="name" entering={FadeIn.duration(900)} exiting={FadeOutUp.duration(400)} style={s.block}>
           <Text style={s.title}>{tr({ ru: "Как тебя зовут?", en: "What's your name?", kk: "Атыңыз кім?" })}</Text>
-          <Animated.View entering={FadeInDown.delay(350).duration(700)}>
+          <Animated.View entering={FadeInDown.delay(350).duration(700)} style={s.nameRow}>
             <TextInput
               value={name}
               onChangeText={setName}
@@ -208,8 +213,21 @@ export default function ProfileSetupScreen() {
               blurOnSubmit={false}
               onSubmitEditing={submitName}
               maxLength={32}
-              style={s.input}
+              style={[s.input, s.nameInput]}
             />
+            {/* the return key isn't the only way on: with the keyboard
+                dismissed there was nothing to tap */}
+            <Pressable
+              onPress={() => {
+                playUi("tapSoft");
+                submitName();
+              }}
+              disabled={!name.trim()}
+              accessibilityLabel={tr({ ru: "Дальше", en: "Next", kk: "Әрі қарай" })}
+              style={[s.nameGo, !name.trim() && { opacity: 0.35 }]}
+            >
+              <Ionicons name="arrow-forward" size={22} color="#000000" />
+            </Pressable>
           </Animated.View>
         </Animated.View>
       ) : null}
@@ -337,6 +355,9 @@ const s = StyleSheet.create({
     fontSize: 20,
     fontFamily: "Geologica_600SemiBold",
   },
+  nameRow: { marginTop: 20, flexDirection: "row", alignItems: "center", gap: 10 },
+  nameInput: { flex: 1, minWidth: 0, marginTop: 0 },
+  nameGo: { width: 60, height: 60, borderRadius: 30, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   note: { marginTop: 10, fontSize: 15, lineHeight: 21, color: "rgba(255,255,255,0.6)", fontFamily: "Geologica_500Medium" },
   chips: { marginTop: 22, flexDirection: "row", flexWrap: "wrap", gap: 10 },
   chip: {

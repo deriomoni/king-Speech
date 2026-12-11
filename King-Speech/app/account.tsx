@@ -64,6 +64,14 @@ export default function AccountScreen() {
 
   const closeDialog = () => setDialog(null);
 
+  // signed out: drop the app screens below (tabs) so back can't reach them
+  const toWelcome = () => {
+    try {
+      if (router.canDismiss()) router.dismissAll();
+    } catch {}
+    router.replace("/(auth)/welcome");
+  };
+
   // Same flow as the Profile tab's avatar «Галерея» option (pick → upload to
   // Firebase Storage → setPhotoURL, falling back to the local uri).
   const changePhoto = async () => {
@@ -116,7 +124,7 @@ export default function AccountScreen() {
           onPress: async () => {
             closeDialog();
             await signOut();
-            router.replace("/(auth)/welcome");
+            toWelcome();
           },
         },
       ],
@@ -154,7 +162,7 @@ export default function AccountScreen() {
             const r = await deleteAccount();
             if (r === "ok") {
               resetProgress();
-              router.replace("/(auth)/welcome");
+              toWelcome();
               return;
             }
             if (r === "cancelled") return;

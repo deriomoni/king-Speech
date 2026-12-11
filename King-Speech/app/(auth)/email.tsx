@@ -1,7 +1,7 @@
 // Email + password sign-in / sign-up, on the same dusk aurora as the sign-in
 // screen. Signing in or up flips the auth state; the root gate then routes on
 // (profile-setup for a brand-new account, otherwise onboarding or the app).
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { appAlert } from "@/lib/appAlert";
 import {
   ActivityIndicator,
@@ -15,6 +15,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { KeyboardAvoidingView as KCKeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
@@ -25,6 +26,11 @@ import { rs } from "@/lib/responsive";
 import { playUi } from "@/lib/uiSound";
 
 type Mode = "signIn" | "signUp";
+
+// Native: keyboard-controller's view (the app runs edge-to-edge under its
+// KeyboardProvider, where Android no longer resizes the window by itself, so
+// RN's own view did nothing there and the keyboard covered the form).
+const AvoidKeyboard = (Platform.OS === "web" ? KeyboardAvoidingView : KCKeyboardAvoidingView) as typeof KeyboardAvoidingView;
 
 export default function EmailAuthScreen() {
   const insets = useSafeAreaInsets();
@@ -40,6 +46,10 @@ export default function EmailAuthScreen() {
   const [showPass, setShowPass] = useState(false);
   const [busy, setBusy] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const busyRef = useRef(false);
+  const passRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const pass2Ref = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const topPad = Platform.OS === "web" ? 54 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
@@ -49,28 +59,53 @@ export default function EmailAuthScreen() {
     clearAuthError();
     setLocalError(null);
   }, [mode, clearAuthError]);
+  // leaving: don't carry this screen's error back to the sign-in screen
+  useEffect(() => () => clearAuthError(), [clearAuthError]);
 
   const validEmail = /^\S+@\S+\.\S+$/.test(email.trim());
   const canSubmit = validEmail && password.length >= 6 && (mode === "signIn" || password2.length >= 6) && !busy;
 
+  // Always pressable (not silently disabled): an empty or short field says why.
   const submit = async () => {
+    if (busyRef.current) return; // double tap
     setLocalError(null);
+    clearAuthError();
+    if (!email.trim() || !password) {
+      setLocalError(tr({ ru: "Введи email и пароль.", en: "Enter your email and password.", kk: "Email мен құпиясөзді енгізіңіз." }));
+      return;
+    }
+    if (!validEmail) {
+      setLocalError(tr({ ru: "Проверь email — похоже, в нём опечатка.", en: "Check the email — it looks mistyped.", kk: "Email-ді тексеріңіз — қате терілген сияқты." }));
+      return;
+    }
+    if (password.length < 6) {
+      setLocalError(tr({ ru: "Пароль должен быть не короче 6 символов.", en: "The password must be at least 6 characters.", kk: "Құпиясөз кемінде 6 таңбадан тұруы керек." }));
+      return;
+    }
     if (mode === "signUp" && password !== password2) {
       setLocalError(tr({ ru: "Пароли не совпадают.", en: "The passwords don't match.", kk: "Құпиясөздер сәйкес емес." }));
       return;
     }
+    busyRef.current = true;
     setBusy(true);
     const ok = mode === "signIn" ? await signInWithEmail(email, password) : await signUpWithEmail(email, password);
     // on success the root gate navigates away; keep the spinner until then
-    if (!ok) setBusy(false);
+    if (!ok) {
+      busyRef.current = false;
+      setBusy(false);
+    }
   };
 
   const forgot = async () => {
+    if (sending || busy) return;
+    setLocalError(null);
     if (!validEmail) {
       setLocalError(tr({ ru: "Введи email — пришлём ссылку для сброса пароля.", en: "Enter your email — we'll send a reset link.", kk: "Email енгізіңіз — құпиясөзді қалпына келтіру сілтемесін жібереміз." }));
       return;
     }
+    setSending(true);
     const ok = await resetPassword(email);
+    setSending(false);
     if (ok) {
       appAlert(
         tr({ ru: "Письмо отправлено", en: "Email sent", kk: "Хат жіберілді" }),
@@ -98,7 +133,7 @@ export default function EmailAuthScreen() {
         <Ionicons name="chevron-back" size={rs(26)} color="#FFFFFF" />
       </Pressable>
 
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.flex}>
+      <AvoidKeyboard behavior="padding" style={s.flex}>
         <View style={s.flex} />
 
         <Animated.View entering={FadeIn.duration(400)}>
@@ -125,12 +160,16 @@ export default function EmailAuthScreen() {
               keyboardType="email-address"
               textContentType="emailAddress"
               autoComplete="email"
+              returnKeyType="next"
+              blurOnSubmit={false}
+              onSubmitEditing={() => passRef.current?.focus()}
               style={s.input}
             />
           </View>
           <View style={s.field}>
             <Ionicons name="lock-closed-outline" size={rs(18)} color="rgba(255,255,255,0.7)" />
             <TextInput
+              ref={passRef}
               value={password}
               onChangeText={setPassword}
               placeholder={tr({ ru: "Пароль", en: "Password", kk: "Құпиясөз" })}
@@ -139,6 +178,9 @@ export default function EmailAuthScreen() {
               autoCapitalize="none"
               textContentType={isUp ? "newPassword" : "password"}
               autoComplete={isUp ? "new-password" : "password"}
+              returnKeyType={isUp ? "next" : "go"}
+              blurOnSubmit={!isUp}
+              onSubmitEditing={() => (isUp ? pass2Ref.current?.focus() : submit())}
               style={s.input}
             />
             <Pressable
@@ -155,6 +197,7 @@ export default function EmailAuthScreen() {
             <View style={s.field}>
               <Ionicons name="lock-closed-outline" size={rs(18)} color="rgba(255,255,255,0.7)" />
               <TextInput
+                ref={pass2Ref}
                 value={password2}
                 onChangeText={setPassword2}
                 placeholder={tr({ ru: "Повтори пароль", en: "Repeat password", kk: "Құпиясөзді қайталаңыз" })}
@@ -162,6 +205,8 @@ export default function EmailAuthScreen() {
                 secureTextEntry={!showPass}
                 autoCapitalize="none"
                 textContentType="newPassword"
+                returnKeyType="go"
+                onSubmitEditing={() => submit()}
                 style={s.input}
               />
             </View>
@@ -174,7 +219,7 @@ export default function EmailAuthScreen() {
               playUi("tapPrimary");
               submit();
             }}
-            disabled={!canSubmit}
+            disabled={busy}
             style={({ pressed }) => [s.btn, { opacity: pressed ? 0.85 : 1 }]}
           >
             <Text style={[s.btnTxt, !canSubmit && { color: "rgba(255,255,255,0.45)" }]}>
@@ -193,8 +238,9 @@ export default function EmailAuthScreen() {
                 playUi("tapSoft");
                 forgot();
               }}
+              disabled={sending}
               hitSlop={8}
-              style={s.linkWrap}
+              style={[s.linkWrap, sending && { opacity: 0.5 }]}
             >
               <Text style={s.link}>{tr({ ru: "Забыли пароль?", en: "Forgot password?", kk: "Құпиясөзді ұмыттыңыз ба?" })}</Text>
             </Pressable>
@@ -206,6 +252,7 @@ export default function EmailAuthScreen() {
             playUi("tapSoft");
             setMode(isUp ? "signIn" : "signUp");
           }}
+          disabled={busy}
           hitSlop={10}
           style={s.switch}
         >
@@ -218,7 +265,7 @@ export default function EmailAuthScreen() {
             </Text>
           </Text>
         </Pressable>
-      </KeyboardAvoidingView>
+      </AvoidKeyboard>
     </View>
   );
 }

@@ -82,6 +82,7 @@ export default function SurveyScreen() {
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [answers, setAnswers] = useState<Record<string, string[]>>({});
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
 
   const q = QUESTIONS[i];
   const picked = answers[q.id] ?? [];
@@ -95,7 +96,8 @@ export default function SurveyScreen() {
       setI(i + 1);
       return;
     }
-    if (saving) return;
+    if (savingRef.current) return; // a quick double tap on the last answer
+    savingRef.current = true;
     setSaving(true);
     await saveSurvey(a); // completes the profile → the root gate opens onboarding
   };

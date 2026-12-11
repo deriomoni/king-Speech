@@ -226,6 +226,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
           // Pull profile doc; if missing, create shell
           let profile: UserProfile | null = null;
+          let fetchFailed = false;
           try {
             if (fbDb) {
               const snap = await getDoc(doc(fbDb, "users", fbUser.uid));
@@ -234,7 +235,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               }
             }
           } catch (e) {
+            fetchFailed = true;
             console.warn("[auth] getDoc failed:", e);
+          }
+
+          // Couldn't reach Firestore (offline launch, flaky network): an
+          // existing player must not be sent back through sign-up, and a blank
+          // shell must never be merged over their real cloud profile. Use this
+          // device's cached copy of the same account; with no cache, keep the
+          // shell local only (the next profile save writes it).
+          if (!profile && fetchFailed) {
+            const cachedNow = await loadCached();
+            if (cachedNow && cachedNow.id === fbUser.uid && !cachedNow.isOffline) {
+              if (mounted) {
+                setUser(cachedNow);
+                setIsLoaded(true);
+              }
+              return;
+            }
           }
 
           if (!profile) {
@@ -258,7 +276,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               createdAt: new Date().toISOString(),
             };
             try {
-              if (fbDb) {
+              if (fbDb && !fetchFailed) {
                 await setDoc(
                   doc(fbDb, "users", fbUser.uid),
                   { ...profile, updatedAt: serverTimestamp() },
@@ -375,7 +393,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAuthCancelToken((n) => n + 1);
       return;
     }
-    if (!fbAuth) return;
+    if (!fbAuth) {
+      setAuthCancelToken((n) => n + 1);
+      return;
+    }
     (async () => {
       try {
         const credential = GoogleAuthProvider.credential(idToken);
@@ -383,7 +404,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAuthError(null);
       } catch (e: any) {
         console.warn("[auth] google signInWithCredential failed:", e);
-        setAuthError(e?.message ?? "Google sign-in failed");
+        // localised text, not Firebase's raw English message
+        setAuthError(emailError(e?.code));
       }
     })();
   }, [googleResponse]);
@@ -495,7 +517,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       console.warn("[auth] apple sign-in failed:", e);
-      setAuthError(e?.message ?? "Apple sign-in failed");
+      setAuthError(emailError(e?.code));
     }
   }, []);
 
@@ -518,6 +540,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return tx({ ru: "Слишком много попыток. Подожди немного и попробуй снова.", en: "Too many attempts. Wait a bit and try again.", kk: "Әрекет тым көп. Біраз күтіп, қайталаңыз." });
       case "auth/network-request-failed":
         return tx({ ru: "Нет соединения с интернетом.", en: "No internet connection.", kk: "Интернет байланысы жоқ." });
+      case "auth/account-exists-with-different-credential":
+        return tx({ ru: "Этот email уже привязан к другому способу входа — войди так, как регистрировался.", en: "This email is linked to another sign-in method — sign in the way you signed up.", kk: "Бұл email басқа кіру тәсіліне байланған — тіркелген тәсілмен кіріңіз." });
+      case "auth/user-disabled":
+        return tx({ ru: "Этот аккаунт отключён.", en: "This account has been disabled.", kk: "Бұл аккаунт өшірілген." });
       default:
         return tx({ ru: "Не удалось войти. Попробуй ещё раз.", en: "Couldn't sign in. Please try again.", kk: "Кіру мүмкін болмады. Тағы байқап көріңіз." });
     }

@@ -69,9 +69,17 @@ export default function LoginScreen() {
     setLeaving(true);
     setTimeout(() => router.push("/(auth)/email"), 950);
   };
+  // This screen stays mounted under the email screen: its error alert must
+  // only fire while it's the visible one (the email screen shows its errors
+  // inline — otherwise a wrong password there popped a second «Вход» alert).
+  const focusedRef = useRef(true);
   useFocusEffect(
     useCallback(() => {
+      focusedRef.current = true;
       setLeaving(false);
+      return () => {
+        focusedRef.current = false;
+      };
     }, []),
   );
 
@@ -89,6 +97,7 @@ export default function LoginScreen() {
   useEffect(() => {
     if (authError) {
       setBusy(null);
+      if (!focusedRef.current) return;
       appAlert(pickLang(lang, { ru: "Вход", en: "Sign in", kk: "Кіру" }), authError);
     }
   }, [authError]);

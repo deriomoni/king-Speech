@@ -240,8 +240,20 @@ function ReadinessGate({
     const root = segments[0] as string | undefined;
     const sub = segments[1] as string | undefined;
     const inAuth = root === "(auth)";
+    // Screens left below are dropped first (dismissAll) on every switch
+    // between the auth stack and the app, so a back gesture / Android back
+    // can't return a signed-out player to the tabs, or a signed-in one to
+    // the sign-in screens.
+    const dropStack = () => {
+      try {
+        if (router.canDismiss()) router.dismissAll();
+      } catch {}
+    };
     if (!u) {
-      if (!inAuth) router.replace("/(auth)/welcome");
+      if (!inAuth) {
+        dropStack();
+        router.replace("/(auth)/welcome");
+      }
       return;
     }
     if (!u.profileCompleted) {
@@ -249,14 +261,15 @@ function ReadinessGate({
       // (welcome / sign-in / email are dropped from the stack first, so they
       // can't be swiped back to and don't linger mounted underneath)
       if (sub !== "profile-setup" && sub !== "survey") {
-        try {
-          if (router.canDismiss()) router.dismissAll();
-        } catch {}
+        dropStack();
         router.replace("/(auth)/profile-setup");
       }
       return;
     }
-    if (inAuth) router.replace("/(tabs)");
+    if (inAuth) {
+      dropStack();
+      router.replace("/(tabs)");
+    }
   }, [ready, auth.user, segments, router]);
 
   return (
