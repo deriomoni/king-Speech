@@ -361,6 +361,8 @@ export default function ShowtimePlaybackScreen() {
   const levelId = levelIdParam ?? "showtime";
   // A My Studio draft read on the stage: no Path progress, can be published.
   const isAuthorRun = modeParam === "author";
+  // A ready toast (app/toast/[id].tsx) read the same way: draftId "toast:<id>".
+  const toastId = isAuthorRun && draftIdParam?.startsWith("toast:") ? draftIdParam.slice(6) : null;
   // How many times this text was already completed, and the last reward.
   const runKey = isAuthorRun
     ? `author:${draftIdParam || title || ""}`
@@ -561,8 +563,9 @@ export default function ShowtimePlaybackScreen() {
     // Show Time screen. Collapse the whole Show Time flow back to the map first,
     // then open the next level fresh — exactly like tapping its tile on the map.
     if (isAuthorRun) {
-      // Back to My Studio (the stage and this screen close).
-      router.dismissTo("/author");
+      // Back to My Studio (the stage and this screen close) — or to the toast.
+      if (toastId) router.dismissTo({ pathname: "/toast/[id]", params: { id: toastId } });
+      else router.dismissTo("/author");
       return;
     }
     router.dismissAll();
@@ -957,7 +960,7 @@ export default function ShowtimePlaybackScreen() {
           <View style={{ flexGrow: 1, minHeight: rs(44) }} />
 
           {/* My Studio draft: publish to the catalog — Royal plan only */}
-          {isAuthorRun && sum ? (
+          {isAuthorRun && !toastId && sum ? (
             <Pressable
               onPress={publishDraft}
               style={({ pressed }) => [pb.btn, pb.publishBtn, { backgroundColor: theme.text, opacity: pressed ? 0.85 : 1 }]}

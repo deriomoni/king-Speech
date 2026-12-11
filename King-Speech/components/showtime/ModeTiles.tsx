@@ -8,7 +8,7 @@
 import React from "react";
 import { View, Text, StyleSheet, Pressable, Platform } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import Svg, { Defs, RadialGradient, Stop, Circle, SvgXml } from "react-native-svg";
+import Svg, { Defs, RadialGradient, Stop, Circle, SvgXml, G, Path, Rect } from "react-native-svg";
 import { QUILL, themedSvg } from "@/assets/figma/profile/tiles";
 import * as Haptics from "@/lib/haptics";
 import MannersMark from "@/components/manners/MannersMark";
@@ -19,6 +19,8 @@ type Mode = "dark" | "light";
 
 const RADIUS = 28;
 const HEIGHT = 236;
+// The wide «Тосты» tile under the pair (title left, art right).
+const WIDE_HEIGHT = 116;
 const SPOT = 220;
 
 const LOOK = {
@@ -68,8 +70,11 @@ function ModeTile({
   onPress,
   children,
   titleLines = 1,
+  wide = false,
 }: {
   mode: Mode;
+  /** Full-width short tile: title + subtitle on the left, art on the right. */
+  wide?: boolean;
   title: string;
   /** Two-line titles sit one line higher so the subtitle keeps its place. */
   titleLines?: 1 | 2;
@@ -102,6 +107,7 @@ function ModeTile({
       }}
       style={({ pressed }) => [
         styles.outer,
+        wide && { height: WIDE_HEIGHT },
         shadow,
         pressed && { opacity: 0.88, transform: [{ scale: 0.99 }] },
       ]}
@@ -123,10 +129,10 @@ function ModeTile({
             <Circle cx={rs(SPOT) / 2} cy={rs(SPOT) / 2} r={rs(SPOT) / 2} fill={`url(#${gradId})`} />
           </Svg>
           {children}
-          <Text numberOfLines={titleLines} style={[styles.title, { color: look.ink }, titleLines === 2 && { top: rs(142), right: rs(6), fontSize: rs(17), lineHeight: rs(22) }]}>
+          <Text numberOfLines={titleLines} style={[styles.title, { color: look.ink }, titleLines === 2 && { top: rs(142), right: rs(6), fontSize: rs(17), lineHeight: rs(22) }, wide && styles.wideTitle]}>
             {title}
           </Text>
-          <Text numberOfLines={2} style={[styles.sub, { color: look.ink }]}>
+          <Text numberOfLines={2} style={[styles.sub, { color: look.ink }, wide && styles.wideSub]}>
             {sub}
           </Text>
         </LinearGradient>
@@ -174,19 +180,53 @@ function StudioArt({ mode, color }: { mode: Mode; color: string }) {
   );
 }
 
+// «Тосты» tile art: two flutes clinking, one flat ink like its neighbours —
+// the lower part of each bowl is filled (the drink), the rim is an outline.
+function Flute() {
+  return (
+    <>
+      <Path d="M1 1 H23 C23 19 20 33 12 37 C4 33 1 19 1 1 Z" fill="none" strokeWidth={3.2} strokeLinejoin="round" />
+      <Path d="M1.6 11 H22.4 C21.8 23 19 33 12 37 C5 33 2.2 23 1.6 11 Z" stroke="none" />
+      <Rect x={10.2} y={36} width={3.6} height={24} rx={1.6} stroke="none" />
+      <Rect x={3} y={58.5} width={18} height={4.6} rx={2.3} stroke="none" />
+    </>
+  );
+}
+
+function ToastsArt({ color }: { color: string }) {
+  return (
+    <View pointerEvents="none" style={styles.wideArt}>
+      <Svg width={rs(100)} height={rs(90)} viewBox="0 0 100 90">
+        <G fill={color} stroke={color}>
+          <G transform="translate(25 20) rotate(15 24 0)">
+            <Flute />
+          </G>
+          <G transform="translate(51 20) rotate(-15 0 0)">
+            <Flute />
+          </G>
+          <Path d="M50 13 V3 M41 15 L35 8 M59 15 L65 8" fill="none" strokeWidth={3.2} strokeLinecap="round" />
+        </G>
+      </Svg>
+    </View>
+  );
+}
+
 export function ShowTimeModeTiles({
   mode,
   lang,
   onManners,
   onStudio,
+  onToasts,
 }: {
   mode: Mode;
   lang: Lang;
   onManners: () => void;
   onStudio: () => void;
+  onToasts?: () => void;
 }) {
   const look = LOOK[mode];
   return (
+    <View style={styles.stack}>
     <View style={styles.row}>
       <ModeTile
         mode={mode}
@@ -211,12 +251,32 @@ export function ShowTimeModeTiles({
         <StudioArt mode={mode} color={look.mask} />
       </ModeTile>
     </View>
+    {onToasts ? (
+      <View style={styles.row}>
+        <ModeTile
+          mode={mode}
+          idSuffix="toasts"
+          spotX={-30}
+          wide
+          title={pickLang(lang, { ru: "Тосты", en: "Toasts", kk: "Тосттар" })}
+          sub={pickLang(lang, { ru: "Готовые тосты на любой случай", en: "Ready toasts for any occasion", kk: "Кез келген жағдайға дайын тосттар" })}
+          onPress={onToasts}
+        >
+          <ToastsArt color={look.mask} />
+        </ModeTile>
+      </View>
+    ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   markSlot: { position: "absolute", left: 0, right: 0, top: 30, alignItems: "center" },
   row: { flexDirection: "row", gap: 12 },
+  stack: { gap: 12 },
+  wideArt: { position: "absolute", right: 18, top: 0, bottom: 0, justifyContent: "center" },
+  wideTitle: { top: 34, right: 120 },
+  wideSub: { top: 66, right: 120 },
   outer: { flex: 1, height: HEIGHT, borderRadius: RADIUS },
   stroke: { flex: 1, borderRadius: RADIUS, padding: 1 },
   fill: { flex: 1, borderRadius: RADIUS - 1, overflow: "hidden" },

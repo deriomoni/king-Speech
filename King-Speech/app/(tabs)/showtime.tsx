@@ -420,6 +420,7 @@ export default function ShowTimeScreen() {
               lang={lang}
               onManners={() => router.push("/manners")}
               onStudio={() => router.push("/author")}
+              onToasts={() => router.push("/toasts")}
             />
             </EdgeScale>
           </View>
