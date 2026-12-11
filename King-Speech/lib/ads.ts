@@ -8,25 +8,26 @@
  *                           capped: never on the first performance of a launch,
  *                           then every 2nd one and at most once per 3 minutes
  *
- * Ad unit ids come from EXPO_PUBLIC_ADMOB_IOS_REWARDED / _INTERSTITIAL (and the
- * _ANDROID_ pair); until they are set Google's public test units are used, so
- * TestFlight shows the «Test Ad» banners. Ads are requested non-personalised,
+ * Real AdMob units for iOS are below. Google's public test units are used in
+ * dev and whenever EXPO_PUBLIC_ADS_TEST=1 (set in EAS for TestFlight builds
+ * before release — remove it for the App Store build), and on Android, which
+ * has no AdMob app yet. Ads are requested non-personalised,
  * so no App Tracking Transparency prompt is needed. Every failure resolves
  * quietly — a missing ad never blocks the user.
  */
 import { Platform } from "react-native";
-import mobileAds, { AdEventType, InterstitialAd, RewardedAd, RewardedAdEventType, TestIds } from "react-native-google-mobile-ads";
+import mobileAds, { AdsConsent, AdEventType, InterstitialAd, RewardedAd, RewardedAdEventType, TestIds } from "react-native-google-mobile-ads";
 
-const env = (ios?: string, android?: string) => (Platform.OS === "ios" ? ios : android) || "";
-const REWARDED_ID =
-  env(process.env.EXPO_PUBLIC_ADMOB_IOS_REWARDED, process.env.EXPO_PUBLIC_ADMOB_ANDROID_REWARDED) || TestIds.REWARDED;
-const INTERSTITIAL_ID =
-  env(process.env.EXPO_PUBLIC_ADMOB_IOS_INTERSTITIAL, process.env.EXPO_PUBLIC_ADMOB_ANDROID_INTERSTITIAL) || TestIds.INTERSTITIAL;
+const USE_TEST = __DEV__ || process.env.EXPO_PUBLIC_ADS_TEST === "1" || Platform.OS !== "ios";
+const REWARDED_ID = USE_TEST ? TestIds.REWARDED : "ca-app-pub-7603542481057850/5128103823";
+const INTERSTITIAL_ID = USE_TEST ? TestIds.INTERSTITIAL : "ca-app-pub-7603542481057850/2178506859";
 const REQUEST = { requestNonPersonalizedAdsOnly: true };
 
 let started: Promise<unknown> | null = null;
 function init() {
-  if (!started) started = mobileAds().initialize().catch(() => null);
+  // EU/UK: Google's consent form (configured in AdMob → Privacy & messaging)
+  // is shown once before the first ad; elsewhere this resolves immediately.
+  if (!started) started = AdsConsent.gatherConsent().catch(() => null).then(() => mobileAds().initialize()).catch(() => null);
   return started;
 }
 

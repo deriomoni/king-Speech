@@ -45,11 +45,11 @@ const plugins: ExpoConfig["plugins"] = [
   "expo-video",
   [
     // Google AdMob (lib/ads): rewarded videos and the occasional interstitial
-    // on the free plan. Until the real AdMob app is created these are Google's
-    // public test app ids — set ADMOB_IOS_APP_ID / ADMOB_ANDROID_APP_ID in EAS.
+    // on the free plan. iOS = the real King Speech AdMob app; Android has no
+    // AdMob app yet, so Google's public test app id stands in.
     "react-native-google-mobile-ads",
     {
-      iosAppId: process.env.ADMOB_IOS_APP_ID || "ca-app-pub-3940256099942544~1458002511",
+      iosAppId: process.env.ADMOB_IOS_APP_ID || "ca-app-pub-7603542481057850~8991006411",
       androidAppId: process.env.ADMOB_ANDROID_APP_ID || "ca-app-pub-3940256099942544~3347511713",
     },
   ],
