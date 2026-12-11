@@ -120,7 +120,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     backgroundColor: "#0B1426",
   },
   ios: {
-    supportsTablet: true,
+    supportsTablet: false,
     // Portrait-only on iPad needs full-screen (no Split View) for App Store review.
     requireFullScreen: true,
     bundleIdentifier: "com.kingspeech.app",
