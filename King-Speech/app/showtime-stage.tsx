@@ -47,7 +47,7 @@ import {
   getModuleFromShowtimeId,
 } from "@/constants/showtimeLoader";
 import { playSfx, preloadSfx, unloadSfx } from "@/lib/sfx";
-import { playHall, type HallHandle } from "@/lib/hallSound";
+import { playHall } from "@/lib/hallSound";
 import { maybeShowInterstitial, preloadInterstitial } from "@/lib/ads";
 import { AUTHOR_READ_RESULT_KEY, splitAuthorText } from "@/lib/authorStage";
 import DevSkipButton from "@/components/DevSkipButton";
@@ -5149,16 +5149,6 @@ export default function ShowtimeStageScreen() {
     };
   }, [started, finished]);
 
-  // A soft murmur while the hall waits behind the curtain; it fades out as the
-  // curtain rises (the entrance applause takes over).
-  useEffect(() => {
-    if (started) return;
-    let alive = true;
-    let h: HallHandle | null = null;
-    playHall("murmur").then((x) => { if (alive) h = x; else x.stop(0); });
-    return () => { alive = false; h?.stop(700); };
-  }, [started]);
-
   // Start recording
   const startRecording = async () => {
     if (Platform.OS === "web") {
@@ -5301,6 +5291,9 @@ export default function ShowtimeStageScreen() {
     // free plan: get the post-performance ad ready while the speaker talks
     if (!studioUnlimited) preloadInterstitial();
     void playHall("enter");
+    // The hall's soft murmur only starts once the three tips are done and the
+    // speaker walks out; it fades away before the mic opens at INTRO_END.
+    playHall("murmur").then((h) => { setTimeout(() => h.stop(900), Math.max(0, INTRO_END - 900)); }).catch(() => {});
     // The mic opens when the title intro ends: the entrance applause has died
     // down by then, so it isn't recorded (and on iOS opening the record
     // session earlier would move the applause to the earpiece). The speech
