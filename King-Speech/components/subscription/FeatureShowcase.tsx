@@ -67,9 +67,9 @@ const CAPTIONS: { title: L10n; sub: L10n; titleInCard?: boolean }[] = [
   {
     title: { ru: "Oscar v6.7 — продвинутая версия", en: "Oscar v6.7 — the advanced version", kk: "Oscar v6.7 — жетілдірілген нұсқа" },
     sub: {
-      ru: "Разбор под тебя: твои срывы, паразиты и персональные упражнения",
-      en: "A review made for you: your slips, filler words and personal drills",
-      kk: "Саған арналған талдау: қателерің, паразит сөздерің және жеке жаттығуларың",
+      ru: "Разбор под тебя: паразиты и персональные упражнения",
+      en: "A review made for you: filler words and personal drills",
+      kk: "Саған арналған талдау: паразит сөздерің және жеке жаттығуларың",
     },
   },
   {
