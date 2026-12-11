@@ -27,6 +27,7 @@ import { playSfx } from "@/lib/sfx";
 import { rs } from "@/lib/responsive";
 import { pickLang, type Lang } from "@/context/LangContext";
 import PillButton from "./PillButton";
+import GradientText from "./GradientText";
 import RoyalBurst from "./RoyalBurst";
 
 const VIDEO = require("@/assets/video/royal-coronation.mp4");
@@ -180,7 +181,11 @@ function Letter({ ch, delay, lift }: { ch: string; delay: number; lift: number }
     opacity: p.value,
     transform: [{ translateY: (1 - p.value) * -lift }, { scale: 1.8 - p.value * 0.8 }],
   }));
-  return <Animated.Text style={[st.title, ls]}>{ch === " " ? " " : ch}</Animated.Text>;
+  return (
+    <Animated.View style={ls}>
+      <GradientText style={st.title} colors={["#FFFFFF", "#D8C6FF"]}>{ch === " " ? " " : ch}</GradientText>
+    </Animated.View>
+  );
 }
 
 const st = StyleSheet.create({

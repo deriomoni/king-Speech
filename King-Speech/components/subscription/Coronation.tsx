@@ -29,6 +29,7 @@ import { playSfx } from "@/lib/sfx";
 import { rs } from "@/lib/responsive";
 import { pickLang, type Lang } from "@/context/LangContext";
 import StageBackdrop from "./StageBackdrop";
+import GradientText from "./GradientText";
 import FeatureShowcase from "./FeatureShowcase";
 import PillButton from "./PillButton";
 import { armRoyalWelcome } from "./RoyalWelcome";
@@ -159,12 +160,11 @@ export default function Coronation({
       >
         <View style={s.middle}>
           <View style={{ alignItems: "center", marginBottom: copy.title ? rs(30) : rs(26) }}>
-            <Animated.Text
-              entering={FadeInDown.delay(250).duration(520).easing(Easing.out(Easing.cubic))}
-              style={[s.kicker, { color: ACCENT[tier] }]}
-            >
-              {t(copy.kicker)}
-            </Animated.Text>
+            <Animated.View entering={FadeInDown.delay(250).duration(520).easing(Easing.out(Easing.cubic))} style={s.kickerWrap}>
+              <GradientText style={s.kicker} colors={["#F1EAFF", "#A27FFF"]} fallback={ACCENT[tier]}>
+                {t(copy.kicker)}
+              </GradientText>
+            </Animated.View>
             {copy.title ? (
               <Animated.Text
                 entering={FadeInDown.delay(400).duration(620).easing(Easing.out(Easing.cubic))}
@@ -222,6 +222,8 @@ export default function Coronation({
 }
 
 const s = StyleSheet.create({
+  // a little lower than the block centre, closer to the showcase
+  kickerWrap: { marginTop: rs(36) },
   column: { flex: 1, alignItems: "center" },
   middle: { flex: 1, alignItems: "center", justifyContent: "center" },
   kicker: {

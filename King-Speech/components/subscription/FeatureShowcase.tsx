@@ -30,6 +30,7 @@ import Animated, {
 import * as Haptics from "@/lib/haptics";
 import { rs } from "@/lib/responsive";
 import { pickLang, type Lang } from "@/context/LangContext";
+import GradientText from "./GradientText";
 import { useTheme } from "@/context/ThemeContext";
 import { useGame } from "@/context/GameContext";
 import { getSpeechThemes } from "@/app/showtime-stage";
@@ -312,12 +313,26 @@ const scat = StyleSheet.create({
 
 // ───────────────────────── c · no ads ─────────────────────────
 
+/** «Больше… никакой… рекламы»: word by word, each a size up from the one before. */
+function AdWord({ word, i, size }: { word: string; i: number; size: number }) {
+  const v = useEnter(150 + i * 520, 560);
+  const lift = rs(14);
+  const st = useAnimatedStyle(() => ({ opacity: v.value, transform: [{ translateY: (1 - v.value) * lift }] }));
+  return (
+    <Animated.View style={st}>
+      <GradientText style={[sc.big, { fontSize: size, lineHeight: Math.round(size * 1.12) }]}>{word}</GradientText>
+    </Animated.View>
+  );
+}
+
 function SceneNoAds({ W, H, lang }: { W: number; H: number; lang: Lang }) {
-  const v = useEnter(120, 600);
-  const st = useAnimatedStyle(() => ({ opacity: v.value }));
+  const words = pickLang(lang, CAPTIONS[2].title).split(/\s+/);
+  const sizes = [rs(26), rs(36), rs(48)];
   return (
     <View style={{ width: W, height: H, alignItems: "center", justifyContent: "center" }}>
-      <Animated.Text style={[sc.big, st]}>{pickLang(lang, CAPTIONS[2].title)}</Animated.Text>
+      {words.map((w, i) => (
+        <AdWord key={i} word={w} i={i} size={sizes[Math.min(i, sizes.length - 1)] + Math.max(0, i - 2) * rs(8)} />
+      ))}
     </View>
   );
 }
@@ -668,7 +683,7 @@ export default function FeatureShowcase({
 
       <FadeWrap key={`c${lap}`} style={[sx.caption, cap.titleInCard && { justifyContent: "center" }]}>
         {/* «no ads» already says its title in the card — only the line under it here */}
-        {cap.titleInCard ? null : <Text style={sx.capTitle}>{t(cap.title)}</Text>}
+        {cap.titleInCard ? null : <GradientText style={sx.capTitle}>{t(cap.title)}</GradientText>}
         <Text style={[sx.capSub, cap.titleInCard && { marginTop: 0, fontSize: rs(16), lineHeight: rs(22) }]}>{t(cap.sub)}</Text>
       </FadeWrap>
 
