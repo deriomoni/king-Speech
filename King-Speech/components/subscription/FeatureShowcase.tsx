@@ -9,6 +9,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
+import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
   Easing,
   cancelAnimation,
@@ -24,13 +25,16 @@ import * as Haptics from "@/lib/haptics";
 import { rs } from "@/lib/responsive";
 import { pickLang, type Lang } from "@/context/LangContext";
 
-const VIOLET = "#9468FB";
+// Neutral palette: black / greys / white + ONE violet accent family.
+// Red is reserved for the single «wobble» (error) marker.
+const VIOLET = "#7B3FF2";
+const VIOLET_MID = "#9468FB";
 const VIOLET_SOFT = "#C9B2FF";
-const MAGENTA = "#E23EB0";
-const GOLD = "#FFCF34";
 const RED = "#FF5A6E";
-const INK = "#F0EEE9";
-const NIGHT = "#07051A";
+const INK = "#FFFFFF";
+const GREY = "rgba(255,255,255,0.56)";
+const GLASS = "rgba(255,255,255,0.07)";
+const NIGHT = "#0A090E";
 
 export const SCENE_MS = 3400;
 
@@ -146,7 +150,7 @@ function SceneReview({ W, H, lang }: { W: number; H: number; lang: Lang }) {
   const chipSt = useAnimatedStyle(() => ({ opacity: 1 - fade.value * 0.3, transform: [{ scale: 1 - fade.value * 0.08 }] }));
 
   const colorOf = (i: number) =>
-    i >= SHAKY[0] && i <= SHAKY[1] ? RED : i >= QUIET[0] && i <= QUIET[1] ? VIOLET_SOFT : VIOLET;
+    i >= SHAKY[0] && i <= SHAKY[1] ? RED : i >= QUIET[0] && i <= QUIET[1] ? "rgba(255,255,255,0.3)" : "#E9E6F2";
 
   return (
     <View style={{ width: W, height: H }}>
@@ -172,12 +176,12 @@ function SceneReview({ W, H, lang }: { W: number; H: number; lang: Lang }) {
 
       {/* markers */}
       <Pop delay={900} style={[sa.markerWrap, { left: xOf((QUIET[0] + QUIET[1]) / 2) - rs(30), top: waveTop - rs(30) }]}>
-        <View style={[sa.marker, { backgroundColor: VIOLET_SOFT }]}>
-          <Text style={[sa.markerText, { color: "#2A1666" }]}>{t({ ru: "тише", en: "quiet", kk: "ақырын" })}</Text>
+        <View style={[sa.marker, { backgroundColor: "#2A2733" }]}>
+          <Text style={[sa.markerText, { color: INK }]}>{t({ ru: "тише", en: "quiet", kk: "ақырын" })}</Text>
         </View>
       </Pop>
       <Pop delay={1150} style={[sa.markerWrap, { left: xOf(13) - rs(30), top: waveTop + waveH - rs(4) }]}>
-        <View style={[sa.marker, { backgroundColor: "#2B2357" }]}>
+        <View style={[sa.marker, { backgroundColor: "#2A2733" }]}>
           <Text style={[sa.markerText, { color: INK }]}>{t({ ru: "пауза", en: "pause", kk: "үзіліс" })}</Text>
         </View>
       </Pop>
@@ -202,26 +206,27 @@ function SceneReview({ W, H, lang }: { W: number; H: number; lang: Lang }) {
 
 const sa = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  badge: { flexDirection: "row", alignItems: "center", gap: rs(6), backgroundColor: "rgba(148,104,251,0.22)", paddingHorizontal: rs(10), paddingVertical: rs(5), borderRadius: rs(20) },
-  badgeDot: { width: rs(7), height: rs(7), borderRadius: rs(4), backgroundColor: VIOLET },
-  badgeText: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(11), letterSpacing: 1, color: VIOLET_SOFT },
+  badge: { flexDirection: "row", alignItems: "center", gap: rs(6), backgroundColor: GLASS, paddingHorizontal: rs(10), paddingVertical: rs(5), borderRadius: rs(20) },
+  badgeDot: { width: rs(7), height: rs(7), borderRadius: rs(4), backgroundColor: VIOLET_MID },
+  badgeText: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(11), letterSpacing: 1.2, color: INK },
   score: { fontFamily: "Geologica_900Black", fontSize: rs(28), color: INK, letterSpacing: -0.5 },
-  scoreOf: { fontFamily: "Geologica_600SemiBold", fontSize: rs(12), color: "rgba(240,238,233,0.5)", marginLeft: rs(2) },
-  playhead: { position: "absolute", left: -rs(1.5), width: rs(3), borderRadius: rs(2), backgroundColor: "#FFFFFF" },
+  scoreOf: { fontFamily: "Geologica_600SemiBold", fontSize: rs(12), color: GREY, marginLeft: rs(2) },
+  playhead: { position: "absolute", left: -rs(1.5), width: rs(3), borderRadius: rs(2), backgroundColor: VIOLET_SOFT },
   markerWrap: { position: "absolute", width: rs(60), alignItems: "center" },
   marker: { flexDirection: "row", alignItems: "center", gap: rs(4), paddingHorizontal: rs(9), paddingVertical: rs(4), borderRadius: rs(12) },
   markerText: { fontFamily: "Geologica_700Bold", fontSize: rs(11) },
   redDot: { width: rs(6), height: rs(6), borderRadius: rs(3), backgroundColor: "#FFFFFF" },
   fillerRow: { position: "absolute", left: 0, bottom: 0, flexDirection: "row", alignItems: "center", gap: rs(10) },
-  filler: { width: rs(62), height: rs(30), borderRadius: rs(15), backgroundColor: "rgba(240,238,233,0.1)", alignItems: "center", justifyContent: "center" },
+  filler: { width: rs(62), height: rs(30), borderRadius: rs(15), backgroundColor: GLASS, alignItems: "center", justifyContent: "center" },
   fillerText: { fontFamily: "Geologica_700Bold", fontSize: rs(14), color: INK },
-  strike: { position: "absolute", left: rs(4), top: rs(14), height: rs(3), borderRadius: rs(2), backgroundColor: RED },
-  fillerNote: { fontFamily: "Geologica_500Medium", fontSize: rs(12), color: "rgba(240,238,233,0.55)" },
+  strike: { position: "absolute", left: rs(4), top: rs(14), height: rs(3), borderRadius: rs(2), backgroundColor: VIOLET_SOFT },
+  fillerNote: { fontFamily: "Geologica_500Medium", fontSize: rs(12), color: GREY },
 });
 
 // ───────────────────────── b · theme catalog ─────────────────────────
 
-const TILE_COLORS = ["#9468FB", "#E23EB0", "#3FC1A5", "#FF8A5C", "#5B8CFF", "#F2B63C", "#B85CF0", "#4FB6E8", "#F06B9C", "#7AD593", "#8C7BFF", "#FF7468"];
+// one family: the disc on each theme card is violet, lilac or white in turn
+const TILE_COLORS = [VIOLET_MID, "#FFFFFF", VIOLET_SOFT, VIOLET_MID, VIOLET_SOFT, "#FFFFFF", VIOLET_MID, VIOLET_SOFT, "#FFFFFF", VIOLET_SOFT, VIOLET_MID, "#FFFFFF"];
 
 function Lock({ size }: { size: number }) {
   return (
@@ -250,13 +255,14 @@ function Tile({ i, size, color }: { i: number; size: number; color: string }) {
   const r = size * 0.26;
   return (
     <Animated.View style={[{ width: size, height: size, borderRadius: r }, tileSt]}>
-      <View style={[StyleSheet.absoluteFill, { borderRadius: r, backgroundColor: color, overflow: "hidden" }]}>
+      <View style={[StyleSheet.absoluteFill, { borderRadius: r, backgroundColor: "#211E2A", overflow: "hidden" }]}>
+        <LinearGradient colors={["rgba(255,255,255,0.12)", "rgba(255,255,255,0)"]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: size * 0.55 }} />
         {/* a flat «theme card» glyph: a disc and two text bars */}
-        <View style={{ position: "absolute", left: size * 0.16, top: size * 0.16, width: size * 0.3, height: size * 0.3, borderRadius: size, backgroundColor: "rgba(255,255,255,0.9)" }} />
-        <View style={{ position: "absolute", left: size * 0.16, top: size * 0.58, width: size * 0.62, height: size * 0.09, borderRadius: size, backgroundColor: "rgba(255,255,255,0.75)" }} />
-        <View style={{ position: "absolute", left: size * 0.16, top: size * 0.73, width: size * 0.4, height: size * 0.09, borderRadius: size, backgroundColor: "rgba(255,255,255,0.45)" }} />
+        <View style={{ position: "absolute", left: size * 0.16, top: size * 0.16, width: size * 0.3, height: size * 0.3, borderRadius: size, backgroundColor: color }} />
+        <View style={{ position: "absolute", left: size * 0.16, top: size * 0.58, width: size * 0.62, height: size * 0.09, borderRadius: size, backgroundColor: "rgba(255,255,255,0.7)" }} />
+        <View style={{ position: "absolute", left: size * 0.16, top: size * 0.73, width: size * 0.4, height: size * 0.09, borderRadius: size, backgroundColor: "rgba(255,255,255,0.3)" }} />
       </View>
-      <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: r, backgroundColor: "#1A1338" }, shadeSt]} />
+      <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: r, backgroundColor: "#121017" }, shadeSt]} />
       <Animated.View style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }, lockSt]}>
         <Lock size={size * 0.42} />
       </Animated.View>
@@ -282,7 +288,7 @@ function SceneThemes({ W, H }: { W: number; H: number }) {
 // ───────────────────────── c · no ads ─────────────────────────
 
 function Line({ w, o = 0.18 }: { w: number | `${number}%`; o?: number }) {
-  return <View style={{ width: w, height: rs(8), borderRadius: rs(4), backgroundColor: `rgba(240,238,233,${o})`, marginTop: rs(8) }} />;
+  return <View style={{ width: w, height: rs(8), borderRadius: rs(4), backgroundColor: `rgba(255,255,255,${o})`, marginTop: rs(8) }} />;
 }
 
 function SceneNoAds({ W, H, lang }: { W: number; H: number; lang: Lang }) {
@@ -306,9 +312,9 @@ function SceneNoAds({ W, H, lang }: { W: number; H: number; lang: Lang }) {
     <View style={{ width: W, height: H, alignItems: "center", justifyContent: "center" }}>
       <View style={[sc.phone, { width: phoneW, height: H * 0.96 }]}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: rs(8) }}>
-          <View style={{ width: rs(22), height: rs(22), borderRadius: rs(11), backgroundColor: VIOLET }} />
+          <View style={{ width: rs(22), height: rs(22), borderRadius: rs(11), backgroundColor: "rgba(255,255,255,0.22)" }} />
           <View style={{ flex: 1 }}>
-            <View style={{ width: "70%", height: rs(8), borderRadius: rs(4), backgroundColor: "rgba(240,238,233,0.5)" }} />
+            <View style={{ width: "70%", height: rs(8), borderRadius: rs(4), backgroundColor: "rgba(255,255,255,0.5)" }} />
           </View>
         </View>
         <Line w="92%" />
@@ -328,10 +334,10 @@ function SceneNoAds({ W, H, lang }: { W: number; H: number; lang: Lang }) {
         <Line w="88%" />
         <Line w="64%" />
         <View style={sc.lesson}>
-          <View style={{ width: rs(26), height: rs(26), borderRadius: rs(9), backgroundColor: VIOLET }} />
+          <View style={{ width: rs(26), height: rs(26), borderRadius: rs(9), backgroundColor: VIOLET_MID }} />
           <View style={{ flex: 1 }}>
-            <View style={{ width: "80%", height: rs(7), borderRadius: rs(4), backgroundColor: "rgba(240,238,233,0.55)" }} />
-            <View style={{ width: "50%", height: rs(7), borderRadius: rs(4), backgroundColor: "rgba(240,238,233,0.25)", marginTop: rs(6) }} />
+            <View style={{ width: "80%", height: rs(7), borderRadius: rs(4), backgroundColor: "rgba(255,255,255,0.55)" }} />
+            <View style={{ width: "50%", height: rs(7), borderRadius: rs(4), backgroundColor: "rgba(255,255,255,0.25)", marginTop: rs(6) }} />
           </View>
         </View>
         <Line w="82%" o={0.12} />
@@ -351,14 +357,14 @@ function SceneNoAds({ W, H, lang }: { W: number; H: number; lang: Lang }) {
 }
 
 const sc = StyleSheet.create({
-  phone: { borderRadius: rs(22), backgroundColor: "#1A1338", padding: rs(14), overflow: "hidden" },
-  banner: { borderRadius: rs(14), backgroundColor: "#3A2F63", flexDirection: "row", alignItems: "center", paddingHorizontal: rs(12), gap: rs(8), overflow: "hidden" },
-  adBadge: { paddingHorizontal: rs(6), paddingVertical: rs(2), borderRadius: rs(6), backgroundColor: "rgba(240,238,233,0.85)" },
-  adBadgeText: { fontFamily: "Geologica_900Black", fontSize: rs(10), color: "#3A2F63" },
-  adText: { fontFamily: "Geologica_700Bold", fontSize: rs(14), color: "rgba(240,238,233,0.85)" },
+  phone: { borderRadius: rs(22), backgroundColor: "#100E15", borderWidth: 1, borderColor: "rgba(255,255,255,0.08)", padding: rs(14), overflow: "hidden" },
+  banner: { borderRadius: rs(14), backgroundColor: "#2A2733", flexDirection: "row", alignItems: "center", paddingHorizontal: rs(12), gap: rs(8), overflow: "hidden" },
+  adBadge: { paddingHorizontal: rs(6), paddingVertical: rs(2), borderRadius: rs(6), backgroundColor: "rgba(255,255,255,0.8)" },
+  adBadgeText: { fontFamily: "Geologica_900Black", fontSize: rs(10), color: "#2A2733" },
+  adText: { fontFamily: "Geologica_700Bold", fontSize: rs(14), color: "rgba(255,255,255,0.7)" },
   crossBox: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
-  cross: { position: "absolute", height: rs(5), borderRadius: rs(3), backgroundColor: RED },
-  lesson: { flexDirection: "row", alignItems: "center", gap: rs(10), marginTop: rs(14), padding: rs(10), borderRadius: rs(14), backgroundColor: "rgba(148,104,251,0.18)" },
+  cross: { position: "absolute", height: rs(4), borderRadius: rs(2), backgroundColor: "#FFFFFF" },
+  lesson: { flexDirection: "row", alignItems: "center", gap: rs(10), marginTop: rs(14), padding: rs(10), borderRadius: rs(14), backgroundColor: "rgba(123,63,242,0.2)" },
   okWrap: { position: "absolute", bottom: rs(10) },
   ok: { flexDirection: "row", alignItems: "center", gap: rs(6), backgroundColor: VIOLET, paddingHorizontal: rs(12), paddingVertical: rs(7), borderRadius: rs(16) },
   okText: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(13), color: "#FFFFFF" },
@@ -379,13 +385,13 @@ function PathNode({ i, x, y, d, last }: { i: number; x: number; y: number; d: nu
   const litSt = useAnimatedStyle(() => ({ opacity: lit.value }));
   return (
     <Animated.View style={[{ position: "absolute", left: x - d / 2, top: y - d / 2, width: d, height: d }, st]}>
-      <View style={[StyleSheet.absoluteFill, { borderRadius: d, backgroundColor: "#2B2357", alignItems: "center", justifyContent: "center" }]}>
+      <View style={[StyleSheet.absoluteFill, { borderRadius: d, backgroundColor: "#24212D", alignItems: "center", justifyContent: "center" }]}>
         <Lock size={d * 0.46} />
       </View>
-      <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: d, backgroundColor: last ? GOLD : VIOLET, alignItems: "center", justifyContent: "center" }, litSt]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: d, backgroundColor: last ? "#FFFFFF" : VIOLET_MID, alignItems: "center", justifyContent: "center" }, litSt]}>
         {last ? (
           <Svg width={d * 0.52} height={d * 0.52} viewBox="0 0 24 24">
-            <Path d="M12 1.5 L14.9 8.4 L22.4 9 L16.7 13.9 L18.4 21.2 L12 17.3 L5.6 21.2 L7.3 13.9 L1.6 9 L9.1 8.4 Z" fill="#5A3A00" />
+            <Path d="M12 1.5 L14.9 8.4 L22.4 9 L16.7 13.9 L18.4 21.2 L12 17.3 L5.6 21.2 L7.3 13.9 L1.6 9 L9.1 8.4 Z" fill={VIOLET} />
           </Svg>
         ) : (
           <View style={{ width: d * 0.3, height: d * 0.3, borderRadius: d, backgroundColor: "#FFFFFF" }} />
@@ -407,11 +413,11 @@ function PathSegment({ i, a, b, W, H }: { i: number; a: { x: number; y: number }
   return (
     <>
       <Svg width={W} height={H} style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Path d={d} stroke="rgba(240,238,233,0.12)" strokeWidth={rs(10)} strokeLinecap="round" fill="none" />
+        <Path d={d} stroke="rgba(255,255,255,0.08)" strokeWidth={rs(7)} strokeLinecap="round" fill="none" />
       </Svg>
       <Animated.View style={[StyleSheet.absoluteFill, st]} pointerEvents="none">
         <Svg width={W} height={H}>
-          <Path d={d} stroke={VIOLET} strokeWidth={rs(10)} strokeLinecap="round" fill="none" />
+          <Path d={d} stroke={VIOLET} strokeWidth={rs(7)} strokeLinecap="round" fill="none" />
         </Svg>
       </Animated.View>
     </>
@@ -451,7 +457,7 @@ function ScenePath({ W, H, lang }: { W: number; H: number; lang: Lang }) {
 const sd = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "baseline", gap: rs(6) },
   count: { fontFamily: "Geologica_900Black", fontSize: rs(28), color: INK, letterSpacing: -0.5, minWidth: rs(38) },
-  of: { fontFamily: "Geologica_600SemiBold", fontSize: rs(13), color: "rgba(240,238,233,0.6)" },
+  of: { fontFamily: "Geologica_600SemiBold", fontSize: rs(13), color: GREY },
 });
 
 // ───────────────────────── the stage ─────────────────────────
@@ -470,7 +476,7 @@ function Dot({ active, done, progress }: { active: boolean; done: boolean; progr
   const fill = useAnimatedStyle(() => ({ width: active ? progress.value * DW : done ? DW : 0 }));
   return (
     <View style={[sx.dot, active && { width: DW }]}>
-      {active ? <Animated.View style={[sx.dotFill, fill]} /> : done ? <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(240,238,233,0.55)" }]} /> : null}
+      {active ? <Animated.View style={[sx.dotFill, fill]} /> : done ? <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(255,255,255,0.45)" }]} /> : null}
     </View>
   );
 }
@@ -529,6 +535,13 @@ export default function FeatureShowcase({
     <View style={{ width, alignItems: "center" }}>
       <Pressable onPress={skip} accessibilityRole="button" accessibilityHint={t({ ru: "Дальше", en: "Next", kk: "Келесі" })}>
         <View style={[sx.card, { width, height, padding: pad }]}>
+          {/* dark glass: a soft top highlight */}
+          <LinearGradient
+            colors={["rgba(255,255,255,0.09)", "rgba(255,255,255,0.015)", "rgba(255,255,255,0)"]}
+            locations={[0, 0.45, 1]}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
           <FadeWrap key={lap} style={{ width: W, height: H }}>
             {idx === 0 ? (
               <SceneReview W={W} H={H} lang={lang} />
@@ -560,15 +573,15 @@ export default function FeatureShowcase({
 const sx = StyleSheet.create({
   card: {
     borderRadius: rs(30),
-    backgroundColor: "rgba(20,12,52,0.72)",
+    backgroundColor: "rgba(17,15,23,0.92)",
     borderWidth: 1,
-    borderColor: "rgba(201,178,255,0.16)",
+    borderColor: "rgba(255,255,255,0.09)",
     overflow: "hidden",
   },
-  caption: { alignItems: "center", marginTop: rs(18), paddingHorizontal: rs(12), minHeight: rs(62) },
-  capTitle: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(19), lineHeight: rs(24), color: INK, textAlign: "center", letterSpacing: -0.3 },
-  capSub: { fontFamily: "Geologica_400Regular", fontSize: rs(14), lineHeight: rs(19), color: "rgba(240,238,233,0.66)", textAlign: "center", marginTop: rs(4), maxWidth: rs(300) },
-  dots: { flexDirection: "row", gap: rs(6), marginTop: rs(10) },
-  dot: { width: rs(7), height: rs(7), borderRadius: rs(4), backgroundColor: "rgba(240,238,233,0.2)", overflow: "hidden" },
-  dotFill: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: VIOLET_SOFT, borderRadius: rs(4) },
+  caption: { alignItems: "center", marginTop: rs(22), paddingHorizontal: rs(12), minHeight: rs(62) },
+  capTitle: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(21), lineHeight: rs(26), color: INK, textAlign: "center", letterSpacing: -0.4 },
+  capSub: { fontFamily: "Geologica_500Medium", fontSize: rs(14), lineHeight: rs(20), color: GREY, textAlign: "center", marginTop: rs(6), maxWidth: rs(300) },
+  dots: { flexDirection: "row", gap: rs(6), marginTop: rs(12) },
+  dot: { width: rs(6), height: rs(6), borderRadius: rs(3), backgroundColor: "rgba(255,255,255,0.18)", overflow: "hidden" },
+  dotFill: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: "#FFFFFF", borderRadius: rs(3) },
 });

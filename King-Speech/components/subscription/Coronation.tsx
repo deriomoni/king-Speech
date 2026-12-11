@@ -1,10 +1,10 @@
 // «Коронация» — what the player sees right after buying Royal (or Emperor).
 //
-//   · a living night behind it (CoronationBackdrop: aurora, spotlights, sparkles)
+//   · a calm neutral night behind it (StageBackdrop: dark gradient, one violet glow, floor grid)
 //   · kicker + «Сцена теперь твоя»
 //   · FeatureShowcase: four tiny animated scenes of what just opened,
 //     auto-advancing, tap to skip
-//   · «Начать» (Button3D) appears once the second scene has played
+//   · «Начать» (white PillButton) appears once the second scene has played
 //   · pressing it: a white burst grows from the button over the whole screen,
 //     then (Royal) Oscar's welcome is armed and the player lands on the Path,
 //     where that white melts away (components/subscription/RoyalWelcome).
@@ -27,16 +27,16 @@ import * as Haptics from "@/lib/haptics";
 import { playSfx } from "@/lib/sfx";
 import { rs } from "@/lib/responsive";
 import { pickLang, type Lang } from "@/context/LangContext";
-import CoronationBackdrop from "./CoronationBackdrop";
+import StageBackdrop from "./StageBackdrop";
 import FeatureShowcase from "./FeatureShowcase";
-import Button3D from "./Button3D";
+import PillButton from "./PillButton";
 import { armRoyalWelcome } from "./RoyalWelcome";
 
 export type Tier = "royal" | "emperor";
 type L10n = { ru: string; en: string; kk: string };
 type Item = { title: string; detail: string };
 
-const ACCENT: Record<Tier, string> = { royal: "#C9B2FF", emperor: "#FFDAB9" };
+const ACCENT: Record<Tier, string> = { royal: "#B99CFF", emperor: "#E6D2A8" };
 
 const COPY: Record<Tier, { kicker: L10n; title: L10n }> = {
   royal: {
@@ -151,7 +151,7 @@ export default function Coronation({
   return (
     <View ref={rootRef} style={StyleSheet.absoluteFill}>
       <Animated.View style={[StyleSheet.absoluteFill, veilSt]}>
-        <CoronationBackdrop />
+        <StageBackdrop />
       </Animated.View>
 
       <View
@@ -161,7 +161,7 @@ export default function Coronation({
         ]}
       >
         <View style={s.middle}>
-          <View style={{ alignItems: "center", marginBottom: rs(26) }}>
+          <View style={{ alignItems: "center", marginBottom: rs(30) }}>
             <Animated.Text
               entering={FadeInDown.delay(250).duration(500)}
               style={[s.kicker, { color: ACCENT[tier] }]}
@@ -195,7 +195,7 @@ export default function Coronation({
               ref={btnRef}
               collapsable={false}
             >
-              <Button3D label={t(START)} onPress={start} />
+              <PillButton label={t(START)} onPress={start} variant="light" />
             </Animated.View>
           ) : null}
         </View>
@@ -227,17 +227,17 @@ const s = StyleSheet.create({
   middle: { flex: 1, alignItems: "center", justifyContent: "center" },
   kicker: {
     fontFamily: "Geologica_800ExtraBold",
-    fontSize: rs(12),
-    letterSpacing: 2.2,
+    fontSize: rs(11),
+    letterSpacing: 2.4,
   },
   title: {
     fontFamily: "Geologica_900Black",
-    fontSize: rs(34),
-    lineHeight: rs(40),
-    letterSpacing: -0.8,
-    color: "#F0EEE9",
+    fontSize: rs(38),
+    lineHeight: rs(42),
+    letterSpacing: -1.2,
+    color: "#FFFFFF",
     textAlign: "center",
-    marginTop: rs(8),
+    marginTop: rs(10),
     paddingHorizontal: rs(20),
   },
   footer: {
