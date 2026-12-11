@@ -13,6 +13,7 @@ import {
   Geologica_900Black,
 } from "@expo-google-fonts/geologica";
 import { Literata_400Regular } from "@expo-google-fonts/literata";
+import { CormorantGaramond_600SemiBold_Italic, CormorantGaramond_700Bold_Italic } from "@expo-google-fonts/cormorant-garamond";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
   Stack,
@@ -298,6 +299,9 @@ export default function RootLayout() {
     Geologica_800ExtraBold,
     Geologica_900Black,
     Literata_400Regular,
+    // royal ceremony display serif
+    CormorantGaramond_600SemiBold_Italic,
+    CormorantGaramond_700Bold_Italic,
   });
 
   const fontsReady = fontsLoaded || !!fontError;

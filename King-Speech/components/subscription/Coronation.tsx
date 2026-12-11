@@ -41,7 +41,7 @@ const ACCENT: Record<Tier, string> = { royal: "#B99CFF", emperor: "#E6D2A8" };
 
 const COPY: Record<Tier, { kicker: L10n; title?: L10n }> = {
   royal: {
-    kicker: { ru: "PREMIUM SUBSCRIPTION", en: "PREMIUM SUBSCRIPTION", kk: "PREMIUM SUBSCRIPTION" },
+    kicker: { ru: "Королевская подписка", en: "Royal Subscription", kk: "Патша жазылымы" },
   },
   emperor: {
     kicker: {
@@ -225,9 +225,11 @@ const s = StyleSheet.create({
   column: { flex: 1, alignItems: "center" },
   middle: { flex: 1, alignItems: "center", justifyContent: "center" },
   kicker: {
-    fontFamily: "Geologica_800ExtraBold",
-    fontSize: rs(11),
-    letterSpacing: 2.4,
+    fontFamily: "CormorantGaramond_700Bold_Italic",
+    fontSize: rs(34),
+    lineHeight: rs(40),
+    letterSpacing: 0.2,
+    textAlign: "center",
   },
   title: {
     fontFamily: "Geologica_900Black",

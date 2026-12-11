@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useVideoPlayer, VideoView } from "expo-video";
 import Animated, {
   Easing,
+  FadeIn,
   FadeInDown,
   ZoomIn,
   useAnimatedStyle,
@@ -125,6 +126,7 @@ export default function RoyalIntro({
   }, [player]);
 
   const flashSt = useAnimatedStyle(() => ({ opacity: flash.value }));
+  const titleLift = rs(26);
   const ctaLift = rs(16); // rs() is plain JS — calling it inside the worklet crashed iOS
   const ctaSt = useAnimatedStyle(() => ({
     opacity: cta.value,
@@ -143,15 +145,13 @@ export default function RoyalIntro({
           <RoyalBurst cy={BURST_CY} delay={140} />
 
           <View style={[st.center, { top: height * BURST_CY - rs(80) }]} pointerEvents="none">
-            <Animated.Text
-              entering={ZoomIn.delay(380).springify().damping(11)}
-              style={st.title}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {t(COPY.title)}
-            </Animated.Text>
-            <Animated.Text entering={FadeInDown.delay(760).duration(500)} style={st.lead}>
+            {/* «Поздравляю!» lands letter by letter out of the blast */}
+            <View style={st.titleRow}>
+              {Array.from(t(COPY.title)).map((ch, i) => (
+                <Letter key={i} ch={ch} delay={420 + i * 55} lift={titleLift} />
+              ))}
+            </View>
+            <Animated.Text entering={FadeIn.delay(1150).duration(700)} style={st.lead}>
               {t(COPY.lead)}
             </Animated.Text>
           </View>
@@ -170,13 +170,27 @@ export default function RoyalIntro({
 
 const BURST_CY = 0.44;
 
+/** One letter of the headline: drops in from above, oversized and blurred-out by opacity, settles calmly. */
+function Letter({ ch, delay, lift }: { ch: string; delay: number; lift: number }) {
+  const p = useSharedValue(0);
+  useEffect(() => {
+    p.value = withDelay(delay, withTiming(1, { duration: 520, easing: Easing.out(Easing.cubic) }));
+  }, []);
+  const ls = useAnimatedStyle(() => ({
+    opacity: p.value,
+    transform: [{ translateY: (1 - p.value) * -lift }, { scale: 1.8 - p.value * 0.8 }],
+  }));
+  return <Animated.Text style={[st.title, ls]}>{ch === " " ? " " : ch}</Animated.Text>;
+}
+
 const st = StyleSheet.create({
   center: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: rs(28) },
+  titleRow: { flexDirection: "row", justifyContent: "center", flexWrap: "nowrap" },
   title: {
-    fontFamily: "Geologica_900Black",
-    fontSize: rs(46),
-    lineHeight: rs(54),
-    letterSpacing: -1.4,
+    fontFamily: "CormorantGaramond_700Bold_Italic",
+    fontSize: rs(56),
+    lineHeight: rs(64),
+    letterSpacing: 0,
     color: "#FFFFFF",
     textAlign: "center",
     textShadowColor: "rgba(5,3,8,0.95)",
@@ -184,9 +198,9 @@ const st = StyleSheet.create({
     textShadowOffset: { width: 0, height: 2 },
   },
   lead: {
-    fontFamily: "Geologica_500Medium",
-    fontSize: rs(16),
-    lineHeight: rs(22),
+    fontFamily: "CormorantGaramond_600SemiBold_Italic",
+    fontSize: rs(22),
+    lineHeight: rs(28),
     color: "rgba(255,255,255,0.78)",
     textAlign: "center",
     marginTop: rs(12),

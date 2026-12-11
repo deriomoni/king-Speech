@@ -1,7 +1,7 @@
 // The explosion that continues Oscar's coronation video: a jagged comic
 // starburst (layered spiky stars, deep violet → bright violet/magenta rim,
 // black core) punches out of the white flash with an overshoot, a shockwave
-// ring rolls away, a few glossy spheres float around, then the burst keeps a
+// ring rolls away, white sparks shoot out, then the burst keeps a
 // slow, subtle pulse and counter-rotation.
 //
 // Motion is a handful of Animated.Views (UI thread). Worklet bodies only touch
@@ -48,62 +48,34 @@ const P_INNER = star(98 * 0.73, 2);
 const P_CORE = star(98 * 0.61, 2);
 
 /** Glossy sphere (violet / dark glass / pearl). */
-function Sphere({ size, kind }: { size: number; kind: "violet" | "glass" | "pearl" }) {
-  const id = `sp-${kind}`;
-  const stops =
-    kind === "violet"
-      ? ["#E6D6FF", "#9468FB", "#4A1BB8", "#1E0A52"]
-      : kind === "glass"
-        ? ["#8E86A8", "#3A3550", "#17131F", "#09070D"]
-        : ["#FFFFFF", "#E9E4F5", "#B9AED6", "#6F6390"];
-  return (
-    <Svg width={size} height={size} viewBox="0 0 100 100">
-      <Defs>
-        <RadialGradient id={id} cx="36" cy="32" r="70" fx="34" fy="28" gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor={stops[0]} />
-          <Stop offset="0.28" stopColor={stops[1]} />
-          <Stop offset="0.75" stopColor={stops[2]} />
-          <Stop offset="1" stopColor={stops[3]} />
-        </RadialGradient>
-      </Defs>
-      <Circle cx="50" cy="50" r="48" fill={`url(#${id})`} />
-      <Circle cx="35" cy="30" r="9" fill="#FFFFFF" opacity={0.55} />
-    </Svg>
-  );
-}
+// 16 sparks at irregular angles / reach so the blast doesn't look generated
+const SPARKS = Array.from({ length: 16 }, (_, i) => {
+  const jit = [0.2, -0.3, 0.1, 0.35, -0.15, 0.25, -0.35, 0.05, 0.3, -0.2, 0.15, -0.05, 0.4, -0.25, 0.1, -0.4][i];
+  return {
+    angle: (i / 16) * 360 + jit * 14,
+    reach: 0.42 + ((i * 7) % 5) * 0.05,
+    len: 0.05 + ((i * 3) % 4) * 0.015,
+    d: ((i * 5) % 6) * 25,
+  };
+});
 
-/** One floating object: springs in after the punch, then bobs gently. */
-function Floater({
-  x,
-  y,
-  size,
-  kind,
-  delay,
-  drift,
-  period,
-}: {
-  x: number;
-  y: number;
-  size: number;
-  kind: "violet" | "glass" | "pearl";
-  delay: number;
-  drift: number;
-  period: number;
-}) {
-  const inV = useSharedValue(0);
-  const bob = useSharedValue(0);
+/** A thin light streak that shoots out along `angle` and burns off. */
+function Spark({ cx, cy, reach, angle, len, delay }: { cx: number; cy: number; reach: number; angle: number; len: number; delay: number }) {
+  const p = useSharedValue(0);
   useEffect(() => {
-    inV.value = withDelay(delay, withSpring(1, { damping: 9, stiffness: 140 }));
-    bob.value = withDelay(delay, withRepeat(withTiming(1, { duration: period, easing: Easing.inOut(Easing.sin) }), -1, true));
+    p.value = withDelay(delay, withTiming(1, { duration: 900, easing: Easing.out(Easing.cubic) }));
   }, []);
+  const rot = `${angle.toFixed(3)}deg`;
   const st = useAnimatedStyle(() => ({
-    opacity: Math.min(1, inV.value * 1.5),
-    transform: [{ translateY: (bob.value - 0.5) * drift }, { scale: inV.value }],
+    opacity: p.value < 0.15 ? p.value / 0.15 : 1 - (p.value - 0.15) / 0.85,
+    transform: [{ rotate: rot }, { translateX: p.value * reach }, { scaleX: 1.6 - p.value * 1.1 }],
   }));
+  const h = Math.max(2, len * 0.09);
   return (
-    <Animated.View pointerEvents="none" style={[{ position: "absolute", left: x - size / 2, top: y - size / 2 }, st]}>
-      <Sphere size={size} kind={kind} />
-    </Animated.View>
+    <Animated.View
+      pointerEvents="none"
+      style={[{ position: "absolute", left: cx - len / 2, top: cy - h / 2, width: len, height: h, borderRadius: h, backgroundColor: "#F1E6FF" }, st]}
+    />
   );
 }
 
@@ -117,11 +89,17 @@ export default function RoyalBurst({ cy = 0.42, delay = 120 }: { cy?: number; de
   const popIn = useSharedValue(0);
   const wave = useSharedValue(0);
   const idle = useSharedValue(0);
+  const wave2 = useSharedValue(0);
+  const core = useSharedValue(0);
+  const spin = useSharedValue(0);
 
   useEffect(() => {
     pop.value = withDelay(delay, withSpring(1, { damping: 8, stiffness: 120, mass: 0.8 }));
     popIn.value = withDelay(delay + 90, withSpring(1, { damping: 7, stiffness: 130, mass: 0.8 }));
     wave.value = withDelay(delay, withTiming(1, { duration: 900, easing: Easing.out(Easing.cubic) }));
+    wave2.value = withDelay(delay + 220, withTiming(1, { duration: 1300, easing: Easing.out(Easing.cubic) }));
+    core.value = withDelay(delay, withTiming(1, { duration: 700, easing: Easing.out(Easing.quad) }));
+    spin.value = withDelay(delay + 600, withRepeat(withTiming(1, { duration: 40000, easing: Easing.linear }), -1, false));
     idle.value = withDelay(delay + 700, withRepeat(withTiming(1, { duration: 3200, easing: Easing.inOut(Easing.sin) }), -1, true));
   }, []);
 
@@ -129,20 +107,30 @@ export default function RoyalBurst({ cy = 0.42, delay = 120 }: { cy?: number; de
   const outerSt = useAnimatedStyle(() => ({
     transform: [
       { scale: (0.12 + pop.value * 0.88) * (1 + idle.value * 0.025) },
-      { rotate: `${(-10 * (1 - pop.value) + idle.value * 3).toFixed(3)}deg` },
+      { rotate: `${(-10 * (1 - pop.value) + idle.value * 3 + spin.value * 360).toFixed(3)}deg` },
     ],
   }));
   // inner layers: a beat later, counter-sway
   const innerSt = useAnimatedStyle(() => ({
     transform: [
       { scale: (0.12 + popIn.value * 0.88) * (1 - idle.value * 0.02) },
-      { rotate: `${(12 * (1 - popIn.value) - idle.value * 4).toFixed(3)}deg` },
+      { rotate: `${(12 * (1 - popIn.value) - idle.value * 4 - spin.value * 240).toFixed(3)}deg` },
     ],
   }));
   const RING = S * 0.5;
   const ringSt = useAnimatedStyle(() => ({
     opacity: (1 - wave.value) * 0.9,
     transform: [{ scale: 0.25 + wave.value * 1.9 }],
+  }));
+
+  const ring2St = useAnimatedStyle(() => ({
+    opacity: (1 - wave2.value) * 0.6,
+    transform: [{ scale: 0.2 + wave2.value * 2.6 }],
+  }));
+  const CORE = S * 0.42;
+  const coreSt = useAnimatedStyle(() => ({
+    opacity: 1 - core.value,
+    transform: [{ scale: 0.6 + core.value * 1.6 }],
   }));
 
   const box = { position: "absolute" as const, left: cx - S / 2, top: cY - S / 2, width: S, height: S };
@@ -195,12 +183,21 @@ export default function RoyalBurst({ cy = 0.42, delay = 120 }: { cy?: number; de
         </Svg>
       </Animated.View>
 
-      {/* glossy floaters around the burst */}
-      <Floater x={width * 0.13} y={height * 0.17} size={width * 0.11} kind="violet" delay={delay + 260} drift={u * 6} period={2600} />
-      <Floater x={width * 0.88} y={height * 0.13} size={width * 0.05} kind="pearl" delay={delay + 340} drift={u * 5} period={2200} />
-      <Floater x={width * 0.86} y={height * 0.7} size={width * 0.13} kind="glass" delay={delay + 300} drift={u * 7} period={3000} />
-      <Floater x={width * 0.09} y={height * 0.63} size={width * 0.05} kind="violet" delay={delay + 420} drift={u * 4} period={2400} />
-      <Floater x={width * 0.28} y={height * 0.78} size={width * 0.035} kind="pearl" delay={delay + 480} drift={u * 3} period={2000} />
+      {/* sparks flying out of the blast */}
+      {SPARKS.map((sp, i) => (
+        <Spark key={i} cx={cx} cy={cY} reach={S * sp.reach} angle={sp.angle} len={S * sp.len} delay={delay + sp.d} />
+      ))}
+
+      {/* second, slower shockwave */}
+      <Animated.View
+        style={[
+          { position: "absolute", left: cx - RING / 2, top: cY - RING / 2, width: RING, height: RING, borderRadius: RING / 2, borderWidth: 1.5, borderColor: "#E9DDFF" },
+          ring2St,
+        ]}
+      />
+
+      {/* the blast core: a white-violet flash that burns off */}
+      <Animated.View style={[{ position: "absolute", left: cx - CORE / 2, top: cY - CORE / 2, width: CORE, height: CORE, borderRadius: CORE / 2, backgroundColor: "#F3EAFF" }, coreSt]} />
     </View>
   );
 }
