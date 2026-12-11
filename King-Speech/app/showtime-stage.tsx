@@ -48,6 +48,7 @@ import {
 } from "@/constants/showtimeLoader";
 import { playSfx, preloadSfx, unloadSfx } from "@/lib/sfx";
 import { playHall, type HallHandle } from "@/lib/hallSound";
+import { maybeShowInterstitial, preloadInterstitial } from "@/lib/ads";
 import { AUTHOR_READ_RESULT_KEY, splitAuthorText } from "@/lib/authorStage";
 import DevSkipButton from "@/components/DevSkipButton";
 import StageGlassDialog from "@/components/showtime/StageGlassDialog";
@@ -5241,6 +5242,8 @@ export default function ShowtimeStageScreen() {
     // hall only) go straight to playback, where Oscar's analysis loader runs.
     const ovationMs = LiveAudience ? OVATION_SEC * 1000 : 0;
     setTimeout(() => {
+      // free plan: now and then a full-screen ad over Oscar's analysis loader
+      if (!studioUnlimited) maybeShowInterstitial();
       const uri = recordingUriRef.current ?? "";
       if (isAuthor) {
         // My Studio draft: the regular score screen, which can also publish it.
@@ -5295,6 +5298,8 @@ export default function ShowtimeStageScreen() {
     speechPanelOpacity.value = withDelay(INTRO_END, withTiming(1, { duration: 620 }));
 
     setStarted(true);
+    // free plan: get the post-performance ad ready while the speaker talks
+    if (!studioUnlimited) preloadInterstitial();
     void playHall("enter");
     // The mic opens when the title intro ends: the entrance applause has died
     // down by then, so it isn't recorded (and on iOS opening the record

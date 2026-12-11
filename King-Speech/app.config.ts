@@ -43,6 +43,16 @@ const plugins: ExpoConfig["plugins"] = [
   "expo-splash-screen",
   "expo-status-bar",
   "expo-video",
+  [
+    // Google AdMob (lib/ads): rewarded videos and the occasional interstitial
+    // on the free plan. Until the real AdMob app is created these are Google's
+    // public test app ids — set ADMOB_IOS_APP_ID / ADMOB_ANDROID_APP_ID in EAS.
+    "react-native-google-mobile-ads",
+    {
+      iosAppId: process.env.ADMOB_IOS_APP_ID || "ca-app-pub-3940256099942544~1458002511",
+      androidAppId: process.env.ADMOB_ANDROID_APP_ID || "ca-app-pub-3940256099942544~3347511713",
+    },
+  ],
   // Own dev client — needed for the native face-tracking modules (no Expo Go).
   "expo-dev-client",
   [

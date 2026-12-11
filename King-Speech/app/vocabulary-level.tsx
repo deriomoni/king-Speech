@@ -49,6 +49,7 @@ import VocabPlayView, {
 } from "@/components/vocabulary/VocabPlayView";
 import VocabResultView from "@/components/vocabulary/VocabResultView";
 import LevelCompleteModal from "@/components/LevelCompleteModal";
+import { showRewarded } from "@/lib/ads";
 import type { TimerState } from "@/components/vocabulary/Timer";
 
 // Figma «07 · Уровень 6 · Словарный запас» (34:981): Как играть (148:397),
@@ -1200,10 +1201,17 @@ function PlayPhase({
     }
   };
 
-  // Called when the simulated rewarded ad finishes. Grants whatever it unlocked.
-  const onAdComplete = () => {
+  // «Смотреть»: plays a rewarded video (lib/ads); the game stays paused while
+  // it runs, and the reward is granted only if the video was watched.
+  const adRunning = useRef(false);
+  const onAdComplete = async () => {
+    if (adRunning.current) return;
+    adRunning.current = true;
     const target = adFor;
+    const earned = await showRewarded();
+    adRunning.current = false;
     setAdFor(null);
+    if (!earned) return;
     if (target === "replace") {
       stopRecognition();
       onReplace();

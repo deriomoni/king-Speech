@@ -88,6 +88,7 @@ const POLICY: Record<Lang, { intro: string; sections: Section[] }> = {
         h: "8. Покупки",
         p: [
           "Оплата подписок и монет производится через App Store или Google Play. Приложение не получает и не хранит данные банковских карт — мы получаем только подтверждение совершённой покупки.",
+          "В бесплатной версии показывается реклама Google AdMob. Объявления неперсонализированные: мы не включаем отслеживание между приложениями и не передаём рекламной сети ваши записи, тексты или данные профиля. Сервис может получать технические данные устройства (например, IP-адрес и тип устройства), чтобы показать объявление и защититься от мошенничества. В Королевской подписке рекламы нет.",
         ],
       },
       {
@@ -186,6 +187,7 @@ const POLICY: Record<Lang, { intro: string; sections: Section[] }> = {
         h: "8. Purchases",
         p: [
           "Subscriptions and coins are paid through the App Store or Google Play. The App never receives or stores card details — we only receive a confirmation of the purchase.",
+          "The free version shows Google AdMob ads. They are non-personalised: we do not enable cross-app tracking and never pass your recordings, texts or profile data to the ad network. The service may receive technical device data (such as IP address and device type) to serve an ad and prevent fraud. The Royal subscription has no ads.",
         ],
       },
       {
@@ -284,6 +286,7 @@ const POLICY: Record<Lang, { intro: string; sections: Section[] }> = {
         h: "8. Сатып алулар",
         p: [
           "Жазылымдар мен тиындар App Store немесе Google Play арқылы төленеді. Қосымша банк картасының деректерін алмайды және сақтамайды — біз тек сатып алу расталғаны туралы хабар аламыз.",
+          "Тегін нұсқада Google AdMob жарнамасы көрсетіледі. Жарнама жекелендірілмеген: біз қолданбалар арасында бақылауды қоспаймыз және жарнама желісіне жазбаларыңызды, мәтіндеріңізді немесе профиль деректерін бермейміз. Сервис жарнаманы көрсету және алаяқтықтан қорғау үшін құрылғының техникалық деректерін (мысалы, IP-мекенжай мен құрылғы түрі) алуы мүмкін. Корольдік жазылымда жарнама жоқ.",
         ],
       },
       {

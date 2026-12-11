@@ -22,6 +22,7 @@ import { coinsLabel } from "@/lib/subscription";
 import { useLang, pickLang, type Lang } from "@/context/LangContext";
 import { useTheme } from "@/context/ThemeContext";
 import { ADS_ENABLED } from "@/lib/payments";
+import { showRewarded } from "@/lib/ads";
 import type { PurchasesStoreProduct } from "react-native-purchases";
 import { COIN_PRODUCTS, buy as storeBuy, loadProducts } from "@/lib/purchases";
 import { appAlert } from "@/lib/appAlert";
@@ -183,17 +184,27 @@ export default function CoinsScreen() {
       );
   };
 
-  const watchAd = () => {
+  // «Бесплатные монеты»: a rewarded video (lib/ads) → +10 coins.
+  const adBusy = useRef(false);
+  const watchAd = async () => {
+    if (adBusy.current) return;
+    adBusy.current = true;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    // TODO(payments): rewarded video → addCoins(10).
-    appAlert(
-      pickLang(lang, { ru: "Видео скоро будет", en: "Video coming soon", kk: "Бейне жақында болады" }),
-      pickLang(lang, {
-        ru: "Ролики за монеты появятся в ближайшем обновлении.",
-        en: "Videos for coins arrive in the next update.",
-        kk: "Монета үшін бейнелер жақын жаңартуда пайда болады.",
-      }),
-    );
+    const earned = await showRewarded();
+    adBusy.current = false;
+    if (earned) {
+      addCoins(10);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    } else {
+      appAlert(
+        pickLang(lang, { ru: "Видео не загрузилось", en: "The video didn't load", kk: "Бейне жүктелмеді" }),
+        pickLang(lang, {
+          ru: "Попробуй чуть позже — монеты начислятся, когда досмотришь ролик.",
+          en: "Try again a bit later — the coins arrive once you watch the video to the end.",
+          kk: "Сәл кейінірек көріңіз — роликті соңына дейін көргенде монета түседі.",
+        }),
+      );
+    }
   };
 
   return (

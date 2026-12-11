@@ -217,7 +217,7 @@ const STR = {
       { title: "Все темы Show Time", detail: "Вместо 3 тем — любое выступление перед живым залом" },
       { title: "My Studio и Тосты без лимита", detail: "Свои речи и тосты на сцене сколько угодно, а не 3 пробных выхода" },
       { title: "Бесконечные монеты ∞", detail: "Подсказки и бонусы без счёта — пока действует подписка" },
-      { title: "Без рекламы и лишних пауз", detail: "Словарь без рекламы, цитаты перед уровнями можно выключить" },
+      { title: "Без рекламы и лишних пауз", detail: "Ни роликов в словаре, ни рекламы после выступлений; цитаты перед уровнями можно выключить" },
     ],
     en: [
       { title: "The whole path — 67 modules", detail: "Instead of 5 levels: from your first confident line to speaking without notes" },
@@ -225,7 +225,7 @@ const STR = {
       { title: "Every Show Time topic", detail: "Instead of 3 topics — any talk in front of a live audience" },
       { title: "Unlimited My Studio and Toasts", detail: "Take your own speeches and toasts on stage as often as you like, not 3 trial runs" },
       { title: "Unlimited coins ∞", detail: "Hints and bonuses without counting — while your subscription is active" },
-      { title: "No ads, no extra stops", detail: "Vocabulary without ads, and the quotes before levels can be switched off" },
+      { title: "No ads, no extra stops", detail: "No videos in Vocabulary, no ads after performances; the quotes before levels can be switched off" },
     ],
     kk: [
       { title: "Бүкіл жол — 67 модуль", detail: "5 деңгейдің орнына: алғашқы сенімді сөйлемнен қағазсыз сөйлеуге дейін" },
@@ -233,7 +233,7 @@ const STR = {
       { title: "Show Time-ның барлық тақырыбы", detail: "3 тақырыптың орнына — кез келген сөзді тірі залдың алдында сөйлеңіз" },
       { title: "My Studio мен Тосттар шектеусіз", detail: "Өз сөздеріңіз бен тосттарыңыз сахнада қалағанынша, 3 сынақ шығумен шектелмейді" },
       { title: "Шексіз монеталар ∞", detail: "Кеңестер мен бонустар есепсіз — жазылым әрекет етіп тұрғанда" },
-      { title: "Жарнамасыз, артық кідіріссіз", detail: "Сөздік жарнамасыз, деңгей алдындағы дәйексөздерді өшіруге болады" },
+      { title: "Жарнамасыз, артық кідіріссіз", detail: "Сөздікте бейне жоқ, сөйлеуден кейін жарнама жоқ; деңгей алдындағы дәйексөздерді өшіруге болады" },
     ],
   },
   emperor: { ru: "Император", en: "Emperor", kk: "Император" },
