@@ -12,7 +12,6 @@ import {
   TextInput,
   Keyboard,
 } from "react-native";
-import { useDevTools } from "@/context/DevToolsContext";
 import type { PurchasesStoreProduct } from "react-native-purchases";
 // Emperor is off for launch (Dec 2026): its perks (Oscar Prime, exclusive frames)
 // aren't built yet. The card, products and plan logic stay — flip to bring it back.
@@ -336,8 +335,6 @@ export default function SubscriptionScreen() {
     setMusicOn(tier !== "royal");
     setCrowned(tier);
   };
-  const { isOpenTestingEnabled } = useDevTools();
-  const canResetPlan = (__DEV__ || isOpenTestingEnabled) && plan !== null && plan !== "free";
   const [promo, setPromo] = useState("");
 
   useEffect(() => {
@@ -527,20 +524,6 @@ export default function SubscriptionScreen() {
           {royalCard}
           {EMPEROR_ON && emperorCard}
         </View>
-        {canResetPlan ? (
-          <Pressable
-            onPress={async () => {
-              await setPlan("free");
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-            }}
-            hitSlop={8}
-            style={{ alignSelf: "center", marginTop: rs(14), paddingVertical: 6, paddingHorizontal: 14 }}
-          >
-            <Text style={{ color: ink(0.55), fontSize: 13, fontFamily: "Geologica_600SemiBold", textDecorationLine: "underline" }}>
-              {pickLang(lang, { ru: "Сбросить подписку (тест)", en: "Reset subscription (test)", kk: "Жазылымды тастау (тест)" })}
-            </Text>
-          </Pressable>
-        ) : null}
 
         {/* Promo code */}
         <Text style={[styles.sectionTitle, { color: theme.text, marginTop: rs(26) }]}>{tr(STR.promoTitle)}</Text>
