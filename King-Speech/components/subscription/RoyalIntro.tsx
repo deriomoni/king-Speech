@@ -127,9 +127,10 @@ export default function RoyalIntro({
   }, [player]);
 
   const flashSt = useAnimatedStyle(() => ({ opacity: flash.value }));
+  const ctaLift = rs(40); // rs() is plain JS — calling it inside the worklet crashed iOS
   const ctaSt = useAnimatedStyle(() => ({
     opacity: Math.min(1, cta.value * 1.6),
-    transform: [{ translateY: (1 - cta.value) * rs(40) }, { scale: 0.7 + cta.value * 0.3 }],
+    transform: [{ translateY: (1 - cta.value) * ctaLift }, { scale: 0.7 + cta.value * 0.3 }],
   }));
   const t = (v: { ru: string; en: string; kk: string }) => pickLang(lang, v);
 

@@ -289,6 +289,7 @@ function SceneNoAds({ W, H, lang }: { W: number; H: number; lang: Lang }) {
   const t = (v: L10n) => pickLang(lang, v);
   const phoneW = Math.min(W * 0.62, rs(200));
   const bannerH = rs(64);
+  const bannerGap = rs(12); // rs() is plain JS — never call it inside a worklet (native crash)
   const crossA = useEnter(500, false, 260);
   const crossB = useEnter(720, false, 260);
   const gone = useEnter(1350, false, 520);
@@ -297,7 +298,7 @@ function SceneNoAds({ W, H, lang }: { W: number; H: number; lang: Lang }) {
   const bSt = useAnimatedStyle(() => ({ width: crossB.value * BAR }));
   const bannerSt = useAnimatedStyle(() => ({
     height: (1 - gone.value) * bannerH,
-    marginTop: (1 - gone.value) * rs(12),
+    marginTop: (1 - gone.value) * bannerGap,
     opacity: 1 - gone.value,
     transform: [{ scale: 1 - gone.value * 0.35 }],
   }));

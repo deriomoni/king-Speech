@@ -16,7 +16,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Circle, Defs, G, LinearGradient as SvgGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 import { rs } from "@/lib/responsive";
 
-const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
 const CREAM = "#FFF7F0";
 export const APRICOT = "#FFDAB9";
