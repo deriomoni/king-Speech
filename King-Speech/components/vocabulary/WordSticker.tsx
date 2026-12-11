@@ -91,7 +91,6 @@ export default function WordSticker({
             { height: h, paddingHorizontal: s.padX, transform: [{ rotate: `${rotate}deg` }] },
           ]}
         >
-          {found ? <Text style={[styles.pts, { fontSize: s.pts }]}>{pickLang(lang, { ru: "+3 очка", en: "+3 pts", kk: "+3 ұпай" })}</Text> : null}
           <Text
             numberOfLines={1}
             style={[

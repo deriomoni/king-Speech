@@ -588,8 +588,10 @@ export default function ProfileScreen() {
                         },
                       ]}
                     >
-                      {p ? (
+                      {p?.image ? (
                         <Image source={p.image} style={styles.coverThumbImg} resizeMode="cover" />
+                      ) : p?.crown ? (
+                        <PlainPlateThumb fill={p.bg} ink={p.crown.ink} opacity={p.crown.opacity} stroke="transparent" />
                       ) : (
                         <PlainPlateThumb fill={theme.bg} ink={theme.text} stroke={strokeShape(theme)} />
                       )}

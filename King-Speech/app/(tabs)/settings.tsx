@@ -337,7 +337,7 @@ export default function SettingsScreen() {
                 label="Instagram"
                 divider
                 onPress={() => {
-                  // TODO(design): Instagram profile URL not defined yet.
+                  Linking.openURL("https://www.instagram.com/kingspeech.app/").catch(() => {});
                 }}
               />
               <ListRow

@@ -33,12 +33,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { VOCAB_WORDS_RU, VocabWord, checkSynonymAdvanced } from "@/constants/vocabularyData";
 import { VOCAB_WORDS_KK } from "@/constants/vocabularyDataKk";
 import { VOCAB_WORDS_EN } from "@/constants/vocabularyDataEn";
-import { useGame, MODULE_COLORS, RANKS_MODULAR } from "@/context/GameContext";
+import { useGame, MODULE_COLORS, RANKS_MODULAR, coinsForLevel } from "@/context/GameContext";
 import { useModuleTransition } from "@/context/ModuleTransitionContext";
 import { useTheme } from "@/context/ThemeContext";
 import { rs } from "@/lib/responsive";
 import { useLang, pickLang, LANG_LOCALE } from "@/context/LangContext";
 import { useWaveformBars } from "@/hooks/useWaveformBars";
+import type { HeardWord } from "@/components/vocabulary/VocabPlayView";
 import VocabPlayView, {
   EXTRA_TIME_COST,
   HINT_COST,
@@ -285,7 +286,12 @@ export default function VocabularyLevelScreen() {
         <ResultPhase
           word={selectedWord}
           foundSynonyms={foundSynonyms}
-          score={score}
+          // the coins this round actually pays (first clear only), not the old points
+          score={
+            clearedBefore.current
+              ? 0
+              : coinsForLevel(levelId, Math.min(10, (foundSynonyms.length / (selectedWord.synonyms.length || 1)) * 10))
+          }
           onNext={() => {
             const first = !clearedBefore.current;
             if (victory) return;
@@ -755,6 +761,15 @@ function PlayPhase({
   const [timeLeft, setTimeLeft] = useState(word.timerSeconds);
   const [recognitionError, setRecognitionError] = useState<string | null>(null);
   const [fallbackInput, setFallbackInput] = useState("");
+  // Live «ghost» words: what the recognizer hears right now (green = a synonym,
+  // red = not one), so the player sees they are being heard. Cleared a moment
+  // after each final result.
+  const [heard, setHeard] = useState<HeardWord[]>([]);
+  const heardClearRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const heardSeqRef = useRef(0);
+  useEffect(() => () => {
+    if (heardClearRef.current) clearTimeout(heardClearRef.current);
+  }, []);
 
   // Real microphone source for the waveform (web only — native waveform stays
   // flat to avoid a parallel mic capture that would conflict with the speech
@@ -885,6 +900,7 @@ function PlayPhase({
       let matchedThisEvent = false;
       let alreadyFoundThisEvent = false;
       const tokens: string[] = [];
+      const tokenOk: boolean[] = [];
       const transcripts: string[] = [];
       for (const r of event.results ?? []) {
         const transcript = r?.transcript ?? "";
@@ -901,6 +917,7 @@ function PlayPhase({
             Array.from(matchedNormSetRef.current),
           );
           if (alreadyFound) alreadyFoundThisEvent = true;
+          tokenOk.push(!!matched || !!alreadyFound);
           if (matched) {
             const key = normForDedup(matched);
             if (matchedNormSetRef.current.has(key)) {
@@ -912,6 +929,14 @@ function PlayPhase({
             }
           }
         }
+      }
+      // Ghost words: the last few tokens of what was just heard.
+      if (tokens.length > 0) {
+        const from = Math.max(0, tokens.length - 4);
+        const seq = ++heardSeqRef.current;
+        setHeard(tokens.slice(from).map((w, i) => ({ id: `${seq}_${i}_${w}`, word: w, ok: tokenOk[from + i] })));
+        if (heardClearRef.current) clearTimeout(heardClearRef.current);
+        heardClearRef.current = setTimeout(() => setHeard([]), event.isFinal ? 1800 : 3500);
       }
       // One "wrong" card per FINAL result that produced no match.
       if (
@@ -1207,6 +1232,7 @@ function PlayPhase({
       timerState={timerState}
       foundSynonyms={foundSynonyms}
       wrongItems={feed.filter((f) => f.status === "wrong")}
+      heardWords={heard}
       bars={bars}
       paused={paused}
       hintRevealed={hintRevealed}

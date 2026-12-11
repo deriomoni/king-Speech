@@ -64,7 +64,7 @@ export function NeutralCrowns({ w, h, ink, opacity = 0.07 }: { w: number; h: num
 }
 
 /** Small preview of the plain plate (catalogue thumbnail): a plain rectangle, like the plate itself. */
-export function PlainPlateThumb({ fill, ink, stroke }: { fill: string; ink: string; stroke: string }) {
+export function PlainPlateThumb({ fill, ink, stroke, opacity }: { fill: string; ink: string; stroke: string; opacity?: number }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const d = "M1 1H355V125H1Z";
   return (
@@ -76,7 +76,7 @@ export function PlainPlateThumb({ fill, ink, stroke }: { fill: string; ink: stri
       </Defs>
       <Path d={d} fill={fill} />
       <G clipPath={`url(#plainThumb${uid})`}>
-        <NeutralCrowns w={356} h={126} ink={ink} />
+        <NeutralCrowns w={356} h={126} ink={ink} opacity={opacity} />
       </G>
       <Path d={d} stroke={stroke} strokeWidth={2} fill="none" />
     </Svg>
@@ -148,7 +148,7 @@ export default function ProfileCover({
           </ClipPath>
         </Defs>
         <Path d={d} fill={pat ? pat.bg : fill} />
-        {pat && (
+        {pat?.image && (
           <G clipPath={`url(#profileCoverClip${uid})`}>
             {/* rectangular artwork (356×126 @3x) covers the whole plate, centred */}
             <SvgImage
@@ -161,9 +161,9 @@ export default function ProfileCover({
             />
           </G>
         )}
-        {!pat && (
+        {(!pat || pat.crown) && (
           <G clipPath={`url(#profileCoverClip${uid})`}>
-            <NeutralCrowns w={svgW} h={H + 2} ink={ink} />
+            <NeutralCrowns w={svgW} h={H + 2} ink={pat?.crown?.ink ?? ink} opacity={pat?.crown?.opacity} />
           </G>
         )}
         {!pat && <Path d={d} fill={`url(#profileCoverGrad${uid})`} />}

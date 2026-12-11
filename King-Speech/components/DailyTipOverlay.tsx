@@ -9,7 +9,7 @@ import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, Pressable, Modal, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
-import { rs } from "@/lib/responsive";
+import { rs, UI_SCALE } from "@/lib/responsive";
 import Animated, { FadeIn, ZoomIn } from "react-native-reanimated";
 import { SvgXml } from "react-native-svg";
 import {
@@ -228,7 +228,14 @@ function Body({ tip, long }: { tip: DailyTip; long?: boolean }) {
   );
 }
 
-const CTA_DELAY_MS = 5000;
+/** The punched sheet stretched to height h (only its straight sides grow; the holes stay round). */
+function paperXml(h: number) {
+  if (h <= 350) return PAPER_PUNCHED_SVG;
+  return PAPER_PUNCHED_SVG.replace('height="350" viewBox="0 0 300 350"', `height="${h}" viewBox="0 0 300 ${h}"`).replace(
+    "V344C300 347.314 297.314 350 294 350H6C2.68629 350 0 347.314 0 344V6",
+    `V${h - 6}C300 ${h - 2.686} 297.314 ${h} 294 ${h}H6C2.68629 ${h} 0 ${h - 2.686} 0 ${h - 6}V6`,
+  );
+}
 /** The fanned back sheet — a different colour each day. */
 const SHEET_COLORS = ["#FFD857", "#B99BFF", "#7AD593", "#7AB8FF", "#FF9C8C", "#FFB86B", "#F59AC8"];
 
@@ -251,16 +258,9 @@ export default function DailyTipOverlay({
   const di = tip.dayIndex ?? Math.floor(Date.now() / 86400000);
   const sheetColor = SHEET_COLORS[((di % SHEET_COLORS.length) + SHEET_COLORS.length) % SHEET_COLORS.length];
   const sheetXml = SHEET_YELLOW_SVG.replace('fill="#FFD857"', `fill="${sheetColor}"`);
-  // «Понятно» appears only after the tip has had a few seconds to be read
-  const [ctaShown, setCtaShown] = useState(false);
-  useEffect(() => {
-    if (!visible) {
-      setCtaShown(false);
-      return;
-    }
-    const t = setTimeout(() => setCtaShown(true), CTA_DELAY_MS);
-    return () => clearTimeout(t);
-  }, [visible]);
+  // The sheet grows with the text: content starts 58pt down, plus 34pt of margin under it.
+  const [contentH, setContentH] = useState(0);
+  const paperH = Math.max(350, Math.ceil(58 + contentH / UI_SCALE + 34));
   const closeLabel = pickLang(lang, { ru: "Закрыть", en: "Close", kk: "Жабу" });
   const topPad = Platform.OS === "web" ? 54 : insets.top;
   // Long tips get slightly smaller body type so everything fits the fixed sheet.
@@ -284,7 +284,7 @@ export default function DailyTipOverlay({
 
         <View style={styles.center} pointerEvents="box-none">
           <Animated.View entering={ZoomIn.duration(260)}>
-            <View style={styles.stage}>
+            <View style={[styles.stage, { height: rs(paperH) }]}>
               {/* fanned sheets behind */}
               <View style={[styles.sheetBehind, { left: rs(-3.4), top: rs(-25.6), transform: [{ rotate: "-7deg" }] }]}>
                 <SvgXml xml={sheetXml} width={rs(300)} height={rs(340)} />
@@ -294,9 +294,9 @@ export default function DailyTipOverlay({
               </View>
               {/* main punched paper */}
               <View style={styles.paper}>
-                <SvgXml xml={PAPER_PUNCHED_SVG} width={rs(300)} height={rs(350)} />
+                <SvgXml xml={paperXml(paperH)} width={rs(300)} height={rs(paperH)} />
               </View>
-              <View style={styles.content}>
+              <View style={styles.content} onLayout={(e) => setContentH(e.nativeEvent.layout.height)}>
                 <Text style={styles.label}>{pickLang(lang, { ru: "СОВЕТ ДНЯ", en: "TIP OF THE DAY", kk: "КҮН КЕҢЕСІ" })}</Text>
                 <Title tip={tip} />
                 <View style={{ marginTop: rs(16) }}>
@@ -307,20 +307,13 @@ export default function DailyTipOverlay({
             </View>
           </Animated.View>
 
-          {ctaShown ? (
-            <Animated.View entering={FadeIn.duration(400)}>
-              <Pressable
-                onPress={onClose}
-                style={({ pressed }) => [styles.cta, { opacity: pressed ? 0.88 : 1 }]}
-                accessibilityRole="button"
-              >
-                <Text style={styles.ctaText}>{pickLang(lang, { ru: "Понятно", en: "Got it", kk: "Түсінікті" })}</Text>
-              </Pressable>
-            </Animated.View>
-          ) : (
-            // keeps the sheet where it will stay once the button shows up
-            <View style={[styles.cta, { backgroundColor: "transparent" }]} />
-          )}
+          <Pressable
+            onPress={onClose}
+            style={({ pressed }) => [styles.cta, { opacity: pressed ? 0.88 : 1 }]}
+            accessibilityRole="button"
+          >
+            <Text style={styles.ctaText}>{pickLang(lang, { ru: "Продолжить", en: "Continue", kk: "Жалғастыру" })}</Text>
+          </Pressable>
         </View>
       </Animated.View>
     </Modal>

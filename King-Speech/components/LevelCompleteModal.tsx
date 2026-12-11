@@ -559,7 +559,7 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
         />
       )}
       {perfectMeme === "mustache" && (
-        <MemeOverlay source={MEMES.mustache} lang={lang} sticker aspect={MEME_ASPECT.mustache} onClose={() => setPerfectMeme(null)} />
+        <MemeOverlay source={MEMES.mustache} lang={lang} sticker scale={0.72} caption="Fantastic" aspect={MEME_ASPECT.mustache} onClose={() => setPerfectMeme(null)} />
       )}
     </View>
   );

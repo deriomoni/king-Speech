@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     width: rs(ART_W),
     height: rs(ART_H),
   },
-  copy: { flex: 1, paddingTop: rs(30), paddingLeft: rs(18), gap: rs(6) },
+  copy: { flex: 1, paddingTop: rs(20), paddingLeft: rs(18), gap: rs(6) },
   title: {
     color: GREEN,
     fontFamily: "Geologica_800ExtraBold",
@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   },
   sub: { color: "#B1E2DE", fontFamily: "Geologica_500Medium", fontSize: rs(12), maxWidth: rs(172) },
   pill: {
-    marginTop: rs(1),
+    marginTop: rs(4),
     alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",

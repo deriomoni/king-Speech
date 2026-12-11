@@ -5,6 +5,7 @@ import { useTheme } from "@/context/ThemeContext";
 import { useLang, pickLang } from "@/context/LangContext";
 import { rs } from "@/lib/responsive";
 import type { VocabWord } from "@/constants/vocabularyData";
+import CoinIcon from "@/components/CoinIcon";
 
 /**
  * «Словарный запас · Время вышло» (Figma 37:6698): title, the word, a big
@@ -70,7 +71,10 @@ export default function VocabResultView({
       <Text style={[styles.big, { color: theme.text }]}>
         {animFound} / {total}
       </Text>
-      <Text style={[styles.score, { color: secondary }]}>+{animScore} {pickLang(lang, { ru: "очков", en: "points", kk: "ұпай" })}</Text>
+      <View style={styles.coinsRow}>
+        <Text style={[styles.score, { color: secondary, marginTop: 0 }]}>+{animScore}</Text>
+        <CoinIcon size={rs(26)} color="#FFCF34" />
+      </View>
 
       <View style={[styles.track, { backgroundColor: ink(0.1) }]}>
         <Animated.View
@@ -137,6 +141,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: "Geologica_700Bold", fontSize: 20, letterSpacing: -0.1, textAlign: "center" },
   wordLine: { marginTop: 8, fontFamily: "Geologica_500Medium", fontSize: 14, textAlign: "center" },
   big: { marginTop: 18, fontFamily: "Geologica_700Bold", fontSize: 64, letterSpacing: -1.92, textAlign: "center" },
+  coinsRow: { marginTop: 6, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   score: { marginTop: 6, fontFamily: "Geologica_600SemiBold", fontSize: 28, letterSpacing: -0.28, textAlign: "center" },
   track: { marginTop: 20, height: 10, borderRadius: 5, overflow: "hidden" },
   fill: { height: "100%", borderRadius: 5 },

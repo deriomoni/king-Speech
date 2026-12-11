@@ -41,12 +41,14 @@ interface Props {
   aspect?: number;
   /** a cut-out sticker: no card, no rounded frame */
   sticker?: boolean;
+  /** shrink the picture (1 = full size) */
+  scale?: number;
   onClose: () => void;
 }
 
-export default function MemeOverlay({ source, lang, caption, aspect = 1, sticker = false, onClose }: Props) {
+export default function MemeOverlay({ source, lang, caption, aspect = 1, sticker = false, scale = 1, onClose }: Props) {
   const { width: W, height: H } = useWindowDimensions();
-  const boxW = Math.min(W - rs(40), rs(380), (H * 0.62) * aspect);
+  const boxW = Math.min(W - rs(40), rs(380), (H * 0.62) * aspect) * scale;
   const boxH = boxW / aspect;
   const [hint, setHint] = useState(false);
   useEffect(() => {
@@ -63,7 +65,7 @@ export default function MemeOverlay({ source, lang, caption, aspect = 1, sticker
             resizeMode="contain"
             style={[{ width: boxW, height: boxH }, !sticker && st.photo]}
           />
-          {caption ? (
+          {caption && !sticker ? (
             <View style={st.captionWrap} pointerEvents="none">
               <OutlinedText style={[st.caption, { fontSize: Math.min(rs(34), boxW / 9.5), lineHeight: Math.min(rs(38), boxW / 8.4) }]}>
                 {caption.toUpperCase()}
@@ -71,6 +73,12 @@ export default function MemeOverlay({ source, lang, caption, aspect = 1, sticker
             </View>
           ) : null}
         </Animated.View>
+        {/* a cut-out sticker gets its caption underneath, not over the art */}
+        {caption && sticker ? (
+          <Animated.View entering={ZoomIn.springify().damping(13).delay(220)} pointerEvents="none">
+            <OutlinedText style={[st.caption, { fontSize: rs(40), lineHeight: rs(46) }]}>{caption.toUpperCase()}</OutlinedText>
+          </Animated.View>
+        ) : null}
         {hint ? (
           <Animated.Text entering={FadeIn.duration(400)} style={st.hint}>
             {pickLang(lang, { ru: "Нажми, чтобы продолжить", en: "Tap to continue", kk: "Жалғастыру үшін басыңыз" })}

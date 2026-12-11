@@ -33,6 +33,7 @@ const DIFFICULTY_LABELS: Record<Lang, Record<VocabWord["difficulty"], string>> =
  */
 
 export type VocabWrongItem = { id: string; word: string };
+export type HeardWord = { id: string; word: string; ok: boolean };
 export type VocabModal = null | "replace" | "exit";
 export type VocabAdFor = null | "replace" | "hint" | "time";
 
@@ -190,6 +191,7 @@ export default function VocabPlayView({
   timerState,
   foundSynonyms,
   wrongItems,
+  heardWords = [],
   bars,
   paused,
   hintRevealed,
@@ -222,6 +224,7 @@ export default function VocabPlayView({
   timerState: TimerState;
   foundSynonyms: string[];
   wrongItems: VocabWrongItem[];
+  heardWords?: HeardWord[];
   bars: WaveBar[];
   paused: boolean;
   hintRevealed: boolean;
@@ -401,6 +404,22 @@ export default function VocabPlayView({
             </View>
           ) : null}
 
+          {/* ── What the player is saying, faint, above the card ─────── */}
+          {stage === "active" ? (
+            <View style={styles.heardRow} pointerEvents="none">
+              {heardWords.map((h) => (
+                <Animated.Text
+                  key={h.id}
+                  entering={FadeInDown.duration(180)}
+                  exiting={FadeOut.duration(400)}
+                  style={[styles.heardWord, { color: h.ok ? "#2FBF71" : "#FF4D3D" }]}
+                >
+                  {h.word}
+                </Animated.Text>
+              ))}
+            </View>
+          ) : null}
+
           {hintRevealed ? (
             // ── Hint card: found stickers + masked first letters ───────────
             <>
@@ -416,10 +435,8 @@ export default function VocabPlayView({
                 ]}
               >
                 <View style={styles.hintHead}>
-                  <Bulb color={theme.accent} />
                   <Text style={[styles.hintTitle, { color: theme.accentInk }]}>{pickLang(lang, { ru: "ПОДСКАЗКА", en: "HINT", kk: "КӨМЕК" })}</Text>
                 </View>
-                <Text style={[styles.hintSub, { color: ink(0.5) }]}>{pickLang(lang, { ru: "Первые буквы синонимов", en: "First letters of the synonyms", kk: "Синонимдердің бірінші әріптері" })}</Text>
                 {word.synonyms.slice(0, SLOTS_HINT.length).map((syn, i) => {
                   const [x, y, r] = SLOTS_HINT[i];
                   const order = orderOf(syn);
@@ -490,19 +507,7 @@ export default function VocabPlayView({
             </>
           )}
 
-          {/* Wrong guesses — a short red toast over the board. */}
-          <View pointerEvents="none" style={styles.wrongLayer}>
-            {wrongItems.slice(-1).map((w) => (
-              <Animated.View
-                key={w.id}
-                entering={FadeInDown.duration(200)}
-                exiting={FadeOut.duration(300)}
-                style={styles.wrong}
-              >
-                <Text style={styles.wrongText}>× {w.word}</Text>
-              </Animated.View>
-            ))}
-          </View>
+          {/* (wrong guesses now show up red in the ghost row above) */}
 
           {/* ── Bottom actions ─────────────────────────────────────────── */}
           <View style={[styles.actions, { marginTop: hintRevealed ? rs(37) : rs(44) }]}>
@@ -677,7 +682,7 @@ const styles = StyleSheet.create({
   },
   fallbackSend: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
 
-  sectionLabel: { marginTop: 30, fontFamily: "Geologica_900Black", fontSize: 11, letterSpacing: 0.55 },
+  sectionLabel: { marginTop: 8, fontFamily: "Geologica_900Black", fontSize: 11, letterSpacing: 0.55 },
   board: {
     marginTop: 10,
     flex: 1,
@@ -700,7 +705,9 @@ const styles = StyleSheet.create({
   },
   bannerText: { fontFamily: "Geologica_800ExtraBold", fontSize: 13 },
 
-  hintCard: { marginTop: 30, flex: 1, borderWidth: 2, borderRadius: 22, overflow: "hidden" },
+  heardRow: { marginTop: 14, height: 34, flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "center", gap: 10, overflow: "hidden" },
+  heardWord: { fontFamily: "Geologica_700Bold", fontSize: 19, opacity: 0.6 },
+  hintCard: { marginTop: 8, flex: 1, borderWidth: 2, borderRadius: 22, overflow: "hidden" },
   hintHead: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 17, marginLeft: 19 },
   hintTitle: { fontFamily: "Geologica_900Black", fontSize: 11, letterSpacing: 0.55 },
   hintSub: { marginTop: 8, marginLeft: 19, fontFamily: "Geologica_600SemiBold", fontSize: 13 },

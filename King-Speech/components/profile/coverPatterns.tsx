@@ -14,10 +14,17 @@ export type CoverPattern = {
   en: string;
   kk?: string;
   bg: string;
-  image: ImageSourcePropType;
+  /** raster artwork (Figma export) … */
+  image?: ImageSourcePropType;
+  /** … or the vector logo-crown ornament in `ink` on `bg` (neutral plates) */
+  crown?: { ink: string; opacity: number };
 };
 
 export const COVER_PATTERNS: CoverPattern[] = [
+  // Neutral plates (Dec 2026): the logo crown tiled on a calm solid colour.
+  { id: "crown-sand", ru: "Песочный", en: "Sand", kk: "Құмды", bg: "#E8DDCB", crown: { ink: "#8A7652", opacity: 0.22 } },
+  { id: "crown-sage", ru: "Шалфей", en: "Sage", kk: "Шалфей", bg: "#C9D3C1", crown: { ink: "#55654F", opacity: 0.2 } },
+  { id: "crown-graphite", ru: "Графит", en: "Graphite", kk: "Графит", bg: "#2B2D33", crown: { ink: "#D9C08A", opacity: 0.18 } },
   { id: "paper-cosmos", ru: "Волшебный сон", en: "Magic dream", kk: "Ғажайып түс", bg: "#B97A57", image: require("@/assets/profile-covers/paper-cosmos.png") },
   { id: "constellations", ru: "Созвездия", en: "Constellations", kk: "Шоқжұлдыздар", bg: "#24263A", image: require("@/assets/profile-covers/constellations.png") },
   { id: "crowns-rainbow", ru: "Короны", en: "Crowns", kk: "Тәждер", bg: "#FF639C", image: require("@/assets/profile-covers/crowns-rainbow.png") },
