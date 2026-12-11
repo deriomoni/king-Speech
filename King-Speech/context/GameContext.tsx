@@ -415,7 +415,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [coins, setCoins] = useState(START_COINS);
   // Emperor: unlimited coins — the stored balance stays, the game sees Infinity
   const plan = usePlan();
-  const coinsUnlimited = plan === "emperor";
+  // Royal (and Emperor): coins are unlimited while the subscription is active
+  const coinsUnlimited = plan === "royal" || plan === "emperor";
   // Royal / Emperor: every Show Time entry is free (no daily limit, no coins)
   const showTimeUnlimited = plan === "royal" || plan === "emperor";
   const [isLoaded, setIsLoaded] = useState(false);

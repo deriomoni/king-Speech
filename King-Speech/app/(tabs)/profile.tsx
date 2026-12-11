@@ -529,7 +529,18 @@ export default function ProfileScreen() {
           <EdgeScale entering={FadeInDown.delay(300).duration(400)} style={{ marginTop: rs(12) }}>
             <BuyCoinsCard lang={lang} onPress={() => router.push("/coins")} />
           </EdgeScale>
-          ) : null}
+          ) : (
+          <Animated.View entering={FadeInDown.delay(300).duration(400)} style={styles.coinsNote}>
+            <CoinIcon size={rs(20)} color={theme.text} />
+            <Text style={[styles.coinsNoteText, { color: theme.textSecondary }]}>
+              {pickLang(lang, {
+                ru: "Монеты бесконечны (∞), пока действует Королевский план. После окончания подписки вернётся обычный баланс.",
+                en: "Coins are unlimited (∞) while your Royal plan is active. When the subscription ends, your regular balance returns.",
+                kk: "Патша жоспары әрекет етіп тұрғанда монеталар шексіз (∞). Жазылым біткенде әдеттегі баланс қайтады.",
+              })}
+            </Text>
+          </Animated.View>
+          )}
         </View>
       </Animated.ScrollView>
 
@@ -619,6 +630,8 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  coinsNote: { flexDirection: "row", alignItems: "center", gap: rs(10), marginTop: rs(16), paddingHorizontal: rs(4) },
+  coinsNoteText: { flex: 1, fontFamily: "Geologica_500Medium", fontSize: rs(13), lineHeight: rs(18) },
   bentoRow: { flexDirection: "row", gap: 12 },
   bentoCol: { flex: 1, gap: 12 },
   tileArt: { position: "absolute", left: 0, right: 0, alignItems: "center" },
