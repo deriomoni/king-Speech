@@ -212,9 +212,9 @@ export default function ToastScreen() {
       appAlert(
         tr("Пробные выходы закончились", "Trial runs used up", "Сынақ шығулар бітті"),
         tr(
-          `Бесплатно доступно ${FREE_STUDIO_RUNS} выхода на сцену со своим текстом. С Королевской или Императорской подпиской — без ограничений.`,
-          `The free plan includes ${FREE_STUDIO_RUNS} stage runs with your own text. Royal and Emperor are unlimited.`,
-          `Тегін нұсқада өз мәтініңізбен сахнаға ${FREE_STUDIO_RUNS} рет шығуға болады. Патша немесе Император жазылымымен — шектеусіз.`,
+          `Бесплатно доступно ${FREE_STUDIO_RUNS} выхода на сцену со своим текстом. С Королевской подпиской — без ограничений.`,
+          `The free plan includes ${FREE_STUDIO_RUNS} stage runs with your own text. Royal is unlimited.`,
+          `Тегін нұсқада өз мәтініңізбен сахнаға ${FREE_STUDIO_RUNS} рет шығуға болады. Патша жазылымымен — шектеусіз.`,
         ),
         [
           { text: tr("Не сейчас", "Not now", "Қазір емес"), style: "cancel" },

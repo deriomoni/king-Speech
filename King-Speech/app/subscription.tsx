@@ -11,6 +11,10 @@ import {
   Linking,
 } from "react-native";
 import type { PurchasesStoreProduct } from "react-native-purchases";
+// Emperor is off for launch (Dec 2026): its perks (Oscar Prime, exclusive frames)
+// aren't built yet. The card, products and plan logic stay — flip to bring it back.
+const EMPEROR_ON = false;
+
 import { SUB_PRODUCTS, buy, loadProducts, redeemCode, restore, type BuyResult } from "@/lib/purchases";
 import { usePlan, setPlan, type Plan } from "@/lib/subscription";
 import { MANAGE_SUBSCRIPTIONS_URL, PRIVACY_URL, TERMS_URL } from "@/lib/legal";
@@ -94,18 +98,6 @@ const FAQ: { q: L10n; a: L10n }[] = [
       ru: "Да, в любой момент в настройках App Store или Google Play. Доступ сохранится до конца оплаченного периода.",
       en: "Yes, any time in your App Store or Google Play settings. Access stays until the end of the paid period.",
       kk: "Иә, кез келген уақытта App Store немесе Google Play баптауларынан. Қолжетімділік төленген кезеңнің соңына дейін сақталады.",
-    },
-  },
-  {
-    q: {
-      ru: "Чем Император отличается от Королевского?",
-      en: "How is Emperor different from Royal?",
-      kk: "Император Патшадан немен ерекшеленеді?",
-    },
-    a: {
-      ru: "Император — это всё из Королевского плюс личный ИИ-коуч Oscar Prime, безлимитные монеты, свои темы и сценарии и эксклюзивные награды.",
-      en: "Emperor is everything in Royal plus Oscar Prime, your personal AI coach, unlimited coins, your own topics and scripts, and exclusive awards.",
-      kk: "Император — Патша жоспарындағының бәрі, оған қоса жеке ЖИ-коуч Oscar Prime, шексіз монеталар, өз тақырыптарыңыз бен сценарийлеріңіз және эксклюзив марапаттар.",
     },
   },
   {
@@ -331,7 +323,7 @@ export default function SubscriptionScreen() {
 
   useEffect(() => {
     let alive = true;
-    const ids = [...Object.values(SUB_PRODUCTS.royal), ...Object.values(SUB_PRODUCTS.emperor)];
+    const ids = [...Object.values(SUB_PRODUCTS.royal), ...(EMPEROR_ON ? Object.values(SUB_PRODUCTS.emperor) : [])];
     loadProducts(ids, "subs").then((p) => alive && setProducts(p));
     return () => {
       alive = false;
@@ -500,7 +492,7 @@ export default function SubscriptionScreen() {
         <View style={styles.plans}>
           {freeCard}
           {royalCard}
-          {emperorCard}
+          {EMPEROR_ON && emperorCard}
         </View>
 
         {/* Promo code */}

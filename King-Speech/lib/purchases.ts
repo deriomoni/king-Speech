@@ -3,7 +3,7 @@
 // App Store Connect products (create them with exactly these IDs):
 //   consumables  com.kingspeech.app.coins100 / coins300 / coins700 / coins1500
 //   auto-renew   com.kingspeech.app.royal.monthly / royal.yearly
-//                com.kingspeech.app.emperor.monthly / emperor.yearly
+//                com.kingspeech.app.emperor.monthly / emperor.yearly  (not on sale at launch — EMPEROR_ON in app/subscription.tsx)
 //                (one subscription group; Emperor ranked above Royal)
 // RevenueCat entitlements:
 //   «royal»    ← all four subscriptions (Emperor includes Royal)

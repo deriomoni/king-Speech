@@ -217,9 +217,9 @@ export default function AuthorScreen() {
       appAlert(
         tr("Пробные выходы закончились", "Trial runs used up", "Сынақ шығулар бітті"),
         tr(
-          `Бесплатно в My Studio доступно ${FREE_STUDIO_RUNS} выхода на сцену. С Королевской или Императорской подпиской — без ограничений.`,
-          `The free plan includes ${FREE_STUDIO_RUNS} My Studio runs. Royal and Emperor are unlimited.`,
-          `Тегін нұсқада My Studio-да сахнаға ${FREE_STUDIO_RUNS} рет шығуға болады. Патша немесе Император жазылымымен — шектеусіз.`,
+          `Бесплатно в My Studio доступно ${FREE_STUDIO_RUNS} выхода на сцену. С Королевской подпиской — без ограничений.`,
+          `The free plan includes ${FREE_STUDIO_RUNS} My Studio runs. Royal is unlimited.`,
+          `Тегін нұсқада My Studio-да сахнаға ${FREE_STUDIO_RUNS} рет шығуға болады. Патша жазылымымен — шектеусіз.`,
         ),
         [
           { text: tr("Не сейчас", "Not now", "Қазір емес"), style: "cancel" },
