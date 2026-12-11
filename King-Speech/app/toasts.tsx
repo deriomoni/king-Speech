@@ -25,18 +25,18 @@ export default function ToastsScreen() {
   const bottomPad = Platform.OS === "web" ? rs(34) : insets.bottom;
 
   // Scenarios the player has rewritten — marked «Твоя версия» in the list.
-  const [edited, setEdited] = useState<Record<string, boolean>>({});
+  const [edited, setEdited] = useState<Record<string, ToastSaved>>({});
   useFocusEffect(
     useCallback(() => {
       let alive = true;
       AsyncStorage.multiGet(TOAST_SCENARIOS.map((s) => toastStorageKey(s.id, lang)))
         .then((pairs) => {
           if (!alive) return;
-          const next: Record<string, boolean> = {};
+          const next: Record<string, ToastSaved> = {};
           pairs.forEach(([, raw], i) => {
             try {
               const v = raw ? (JSON.parse(raw) as ToastSaved) : null;
-              if (v?.custom) next[TOAST_SCENARIOS[i].id] = true;
+              if (v?.custom) next[TOAST_SCENARIOS[i].id] = v;
             } catch {}
           });
           setEdited(next);
@@ -47,6 +47,15 @@ export default function ToastsScreen() {
       };
     }, [lang]),
   );
+
+  // «Мои тосты» — the toasts the player rewrote and saved, newest first.
+  const mine = TOAST_SCENARIOS.filter((sc) => edited[sc.id]?.custom).sort(
+    (a, b) => (edited[b.id]?.savedAt ?? 0) - (edited[a.id]?.savedAt ?? 0),
+  );
+  const open = (id: string) => {
+    if (Platform.OS !== "web") Haptics.selectionAsync();
+    router.push({ pathname: "/toast/[id]", params: { id } });
+  };
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
@@ -70,14 +79,41 @@ export default function ToastsScreen() {
           {tr("Готовые тосты на любой случай", "Ready toasts for any occasion", "Кез келген жағдайға дайын тосттар")}
         </Text>
 
-        <View style={[s.list, { backgroundColor: c.card, borderColor: stroke }]}>
+        {mine.length > 0 && (
+          <Animated.View entering={FadeInDown.duration(260)}>
+            <Text style={[s.section, { color: c.textMuted }]}>{tr("МОИ ТОСТЫ", "MY TOASTS", "МЕНІҢ ТОСТТАРЫМ")}</Text>
+            <View style={[s.list, s.listTight, { backgroundColor: c.card, borderColor: stroke }]}>
+              {mine.map((sc, i) => (
+                <View key={sc.id}>
+                  <Pressable
+                    onPress={() => open(sc.id)}
+                    style={({ pressed }) => [s.row, { opacity: pressed ? 0.6 : 1 }]}
+                    accessibilityRole="button"
+                  >
+                    <Ionicons name="bookmark" size={rs(18)} color="#FFCF34" />
+                    <View style={{ flex: 1 }}>
+                      <Text style={[s.rowTitle, { color: c.text }]} numberOfLines={1}>
+                        {pickLang(lang, sc.title)}
+                      </Text>
+                      <Text style={[s.rowSub, { color: c.textMuted }]} numberOfLines={2}>
+                        {edited[sc.id]?.custom}
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={rs(18)} color={c.textMuted} />
+                  </Pressable>
+                  {i < mine.length - 1 && <View style={[s.sep, { backgroundColor: stroke }]} />}
+                </View>
+              ))}
+            </View>
+            <Text style={[s.section, { color: c.textMuted }]}>{tr("ВСЕ ПОВОДЫ", "ALL OCCASIONS", "БАРЛЫҚ ЖАҒДАЙЛАР")}</Text>
+          </Animated.View>
+        )}
+
+        <View style={[s.list, mine.length > 0 && s.listTight, { backgroundColor: c.card, borderColor: stroke }]}>
           {TOAST_SCENARIOS.map((sc, i) => (
             <Animated.View key={sc.id} entering={FadeInDown.duration(260).delay(Math.min(i, 8) * 40)}>
               <Pressable
-                onPress={() => {
-                  if (Platform.OS !== "web") Haptics.selectionAsync();
-                  router.push({ pathname: "/toast/[id]", params: { id: sc.id } });
-                }}
+                onPress={() => open(sc.id)}
                 style={({ pressed }) => [s.row, { opacity: pressed ? 0.6 : 1 }]}
                 accessibilityRole="button"
               >
@@ -112,4 +148,6 @@ const s = StyleSheet.create({
   rowTitle: { fontSize: 17, fontFamily: "Geologica_700Bold" },
   rowSub: { fontSize: 14, fontFamily: "Geologica_500Medium", marginTop: 3 },
   sep: { height: 1.5 },
+  section: { fontSize: 11, letterSpacing: 1, fontFamily: "Geologica_800ExtraBold", marginTop: 26 },
+  listTight: { marginTop: 10 },
 });

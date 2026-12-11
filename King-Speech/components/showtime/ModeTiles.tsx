@@ -185,10 +185,12 @@ function StudioArt({ mode, color }: { mode: Mode; color: string }) {
 function Flute() {
   return (
     <>
-      <Path d="M1 1 H23 C23 19 20 33 12 37 C4 33 1 19 1 1 Z" fill="none" strokeWidth={3.2} strokeLinejoin="round" />
-      <Path d="M1.6 11 H22.4 C21.8 23 19 33 12 37 C5 33 2.2 23 1.6 11 Z" stroke="none" />
-      <Rect x={10.2} y={36} width={3.6} height={24} rx={1.6} stroke="none" />
-      <Rect x={3} y={58.5} width={18} height={4.6} rx={2.3} stroke="none" />
+      {/* bowl: rounded rim corners, rounded (U) bottom */}
+      <Path d="M4 1 H20 Q23 1 23 4 V12 C23 28 18 36 12 36 C6 36 1 28 1 12 V4 Q1 1 4 1 Z" fill="none" strokeWidth={3.2} strokeLinejoin="round" />
+      <Path d="M1.6 13 H22.4 C22.4 28 17.6 35.4 12 35.4 C6.4 35.4 1.6 28 1.6 13 Z" stroke="none" />
+      <Rect x={10.2} y={34} width={3.6} height={24} rx={1.6} stroke="none" />
+      {/* foot: a dome whose sides round down to the table */}
+      <Path d="M2.5 63 Q2.5 56.5 12 56.5 Q21.5 56.5 21.5 63 Q21.5 64.5 20 64.5 H4 Q2.5 64.5 2.5 63 Z" stroke="none" />
     </>
   );
 }
@@ -196,15 +198,15 @@ function Flute() {
 function ToastsArt({ color }: { color: string }) {
   return (
     <View pointerEvents="none" style={styles.wideArt}>
-      <Svg width={rs(100)} height={rs(90)} viewBox="0 0 100 90">
+      <Svg width={rs(100)} height={rs(96)} viewBox="0 0 100 96">
         <G fill={color} stroke={color}>
-          <G transform="translate(25 20) rotate(15 24 0)">
+          <G transform="translate(25 26) rotate(15 24 0)">
             <Flute />
           </G>
-          <G transform="translate(51 20) rotate(-15 0 0)">
+          <G transform="translate(51 26) rotate(-15 0 0)">
             <Flute />
           </G>
-          <Path d="M50 13 V3 M41 15 L35 8 M59 15 L65 8" fill="none" strokeWidth={3.2} strokeLinecap="round" />
+          <Path d="M50 11 V1 M40 13 L33 5 M60 13 L67 5" fill="none" strokeWidth={3.2} strokeLinecap="round" />
         </G>
       </Svg>
     </View>

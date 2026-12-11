@@ -156,7 +156,7 @@ export default function ToastScreen() {
   const commitEdit = (): string => {
     const clean = draft.replace(/\s+$/, "");
     const custom = clean.trim() && clean.trim() !== original.trim() ? clean : undefined;
-    persist({ variant: variantIdx, ...(custom ? { custom } : {}) });
+    persist({ variant: variantIdx, ...(custom ? { custom, savedAt: Date.now() } : {}) });
     setEditing(false);
     Keyboard.dismiss();
     return custom ?? original;
@@ -282,7 +282,7 @@ export default function ToastScreen() {
               </Pressable>
               {editing ? (
                 <Animated.View key="edit" entering={FadeIn.duration(200)} style={s.pills}>
-                  {pill({ icon: "checkmark", label: tr("Готово", "Done", "Дайын"), onPress: onDone, primary: true })}
+                  {pill({ icon: "bookmark", label: tr("Сохранить", "Save", "Сақтау"), onPress: onDone, primary: true })}
                 </Animated.View>
               ) : (
                 <Animated.View key="read" entering={FadeIn.duration(200)} style={s.pills}>
