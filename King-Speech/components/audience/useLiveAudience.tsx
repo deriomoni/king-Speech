@@ -25,7 +25,7 @@ export type LiveAudienceProps = {
   variant?: number;
 };
 /** Whole-hall brightness boost (1 = as rendered). */
-export const HALL_BRIGHTNESS = 1.3; // lighter hall (design edits, Dec 2026)
+export const HALL_BRIGHTNESS = 1.5; // lighter hall (design edits, Dec 2026; brighter again 11.12)
 
 export const HALL_RATIO = HALL.H / HALL.W;
 

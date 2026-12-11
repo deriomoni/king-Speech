@@ -828,7 +828,7 @@ export class Audience {
     const cr = this.painter.cr; const W = HALL.W, H = HALL.H;
     cr.sil = null;
     const lift = this.houseLift(t);
-    const keep = Math.max(0, 1 - 1.4 * lift); // share of the house shadows left
+    const keep = 0.5 * Math.max(0, 1 - 1.4 * lift); // share of the house shadows left (halved Dec 2026: people read clearer)
     const keepFront = Math.max(0, 1 - 1.6 * (lift - 0.09)); // the first row stays dark until the ovation
     // the house: a lit room in the seat hue (lightened Dec 2026); with the lights down a dim haze the rows stand against
     // variant = level number − 1: the lighting kit cycles by 4, the seat colour by 7
@@ -860,7 +860,7 @@ export class Audience {
       // only the first row sinks softly into black towards the stage edge,
       // so under the teleprompter just the footlights glow
       const R0 = ROWS[NR - 1];
-      cr.linear(0, R0.y + R0.pb * 0.2, 0, FLOOR_Y, [0, 0, 0], 0, 0.88 * keepFront);
+      cr.linear(0, R0.y + R0.pb * 0.45, 0, FLOOR_Y, [0, 0, 0], 0, 0.75 * keepFront);
       const fl = 0.5 + 0.3 * Math.sin((TAU * t) / 3.1) + 0.2 * Math.sin((TAU * t) / 0.77);
       cr.radial(W / 2, H * 0.48, 100, W * 0.8, [1, 0.88, 0.75, 0.05 + 0.03 * fl], [1, 0.88, 0.75, 0]);
       cr.radial(W / 2, H * 0.42, H * 0.3, W * 0.95, [0, 0, 0, 0], [0.04, 0, 0, 0.22 * keep]);
