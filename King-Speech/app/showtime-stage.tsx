@@ -47,6 +47,7 @@ import {
   getModuleFromShowtimeId,
 } from "@/constants/showtimeLoader";
 import { playSfx, preloadSfx, unloadSfx } from "@/lib/sfx";
+import { playHall, type HallHandle } from "@/lib/hallSound";
 import { AUTHOR_READ_RESULT_KEY, splitAuthorText } from "@/lib/authorStage";
 import DevSkipButton from "@/components/DevSkipButton";
 import StageGlassDialog from "@/components/showtime/StageGlassDialog";
@@ -5054,6 +5055,7 @@ export default function ShowtimeStageScreen() {
   const [tipsOn, setTipsOn] = useState(false);
   const autoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const introTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const recordDelayRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [noiseBubbles, setNoiseBubbles] = useState<NoiseBubble[]>([]);
   const bubbleIdRef = useRef(0);
   const noiseTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -5146,6 +5148,16 @@ export default function ShowtimeStageScreen() {
     };
   }, [started, finished]);
 
+  // A soft murmur while the hall waits behind the curtain; it fades out as the
+  // curtain rises (the entrance applause takes over).
+  useEffect(() => {
+    if (started) return;
+    let alive = true;
+    let h: HallHandle | null = null;
+    playHall("murmur").then((x) => { if (alive) h = x; else x.stop(0); });
+    return () => { alive = false; h?.stop(700); };
+  }, [started]);
+
   // Start recording
   const startRecording = async () => {
     if (Platform.OS === "web") {
@@ -5222,7 +5234,9 @@ export default function ShowtimeStageScreen() {
     noiseTimersRef.current.forEach(clearTimeout);
     noiseTimersRef.current = [];
     setFinished(true);
-    // No applause sound (removed Dec 2026) — the hall claps silently.
+    // The ovation plays once the mic is closed (on iOS the recording session
+    // would route playback to the earpiece and the mic would catch it).
+    void playHall("ovation");
     // No "Bravo" card any more: once the hall's applause has played out (live
     // hall only) go straight to playback, where Oscar's analysis loader runs.
     const ovationMs = LiveAudience ? OVATION_SEC * 1000 : 0;
@@ -5281,6 +5295,14 @@ export default function ShowtimeStageScreen() {
     speechPanelOpacity.value = withDelay(INTRO_END, withTiming(1, { duration: 620 }));
 
     setStarted(true);
+    void playHall("enter");
+    // The mic opens when the title intro ends: the entrance applause has died
+    // down by then, so it isn't recorded (and on iOS opening the record
+    // session earlier would move the applause to the earpiece). The speech
+    // text only appears at INTRO_END anyway.
+    await new Promise<void>((resolve) => { recordDelayRef.current = setTimeout(resolve, INTRO_END); });
+    recordDelayRef.current = null;
+    if (isFinishingRef.current) return;
     await startRecording();
 
     if (theme.timerSeconds !== null) {
@@ -5303,6 +5325,7 @@ export default function ShowtimeStageScreen() {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
       if (introTimerRef.current) clearTimeout(introTimerRef.current);
+      if (recordDelayRef.current) clearTimeout(recordDelayRef.current);
     };
   }, []);
 
