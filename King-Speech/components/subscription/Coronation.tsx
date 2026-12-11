@@ -225,10 +225,10 @@ const s = StyleSheet.create({
   column: { flex: 1, alignItems: "center" },
   middle: { flex: 1, alignItems: "center", justifyContent: "center" },
   kicker: {
-    fontFamily: "CormorantGaramond_700Bold_Italic",
-    fontSize: rs(34),
-    lineHeight: rs(40),
-    letterSpacing: 0.2,
+    fontFamily: "InterTight_700Bold",
+    fontSize: rs(28),
+    lineHeight: rs(34),
+    letterSpacing: -0.6,
     textAlign: "center",
   },
   title: {
