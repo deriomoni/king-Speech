@@ -1,9 +1,10 @@
 // Premium paywall plans on the aurora: frosted-glass cards (blur + tinted
 // gradient + grain + top sheen + hairline rim) and a compact matte «free» row.
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Animated, {
   Easing,
   cancelAnimation,
+  useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -12,7 +13,10 @@ import Animated, {
 import { Image, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
+import Svg, { Circle, Defs, G, LinearGradient as SvgGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 import { rs } from "@/lib/responsive";
+
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
 const CREAM = "#FFF7F0";
 export const APRICOT = "#FFDAB9";
@@ -90,7 +94,45 @@ export function FreePlanRow({ title, badge, price, per }: { title: string; badge
   );
 }
 
-/** «Приобрести»: glass pill with a soft halo that breathes. */
+/** Check mark: a filled gradient coin with a crisp white stroke tick. */
+function CheckCoin({ from, to, id }: { from: string; to: string; id: string }) {
+  return (
+    <Svg width={22} height={22} viewBox="0 0 22 22" style={st.coin}>
+      <Defs>
+        <SvgGradient id={id} x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor={from} />
+          <Stop offset="1" stopColor={to} />
+        </SvgGradient>
+      </Defs>
+      <Circle cx={11} cy={11} r={11} fill={`url(#${id})`} />
+      <Path
+        d="M6.6 11.4 L9.6 14.3 L15.4 8.1"
+        fill="none"
+        stroke="#FFFFFF"
+        strokeWidth={2.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+/** Flat vector crown watermark (low opacity, clipped by the card corner). */
+function CrownMark({ color, opacity }: { color: string; opacity: number }) {
+  return (
+    <Svg pointerEvents="none" width={104} height={104} viewBox="0 0 100 100" style={st.crown}>
+      {/* opacity on the group, not the fill: overlapping parts then blend as one shape (no seams) */}
+      <G fill={color} opacity={opacity}>
+        <Path d="M14 72 L8 30 L32 50 L50 18 L68 50 L92 30 L86 72 Z" />
+        <Rect x={14} y={77} width={72} height={10} rx={5} />
+        <Circle cx={8} cy={28} r={6} />
+        <Circle cx={50} cy={15} r={7} />
+        <Circle cx={92} cy={28} r={6} />
+      </G>
+    </Svg>
+  );
+}
+
 function BuyButton({
   label,
   colors,
@@ -160,7 +202,13 @@ export function GlassPlanCard({
   ctaText,
   glow,
   onCta,
+  accentDeep,
+  royal = false,
 }: {
+  /** second stop of the check-coin gradient (defaults to accent) */
+  accentDeep?: string;
+  /** premium dressing: orbiting rim shimmer, crown watermark, layered glow */
+  royal?: boolean;
   /** colour of the button's breathing halo */
   glow: string;
   title: string;
@@ -184,14 +232,39 @@ export function GlassPlanCard({
   onCta: () => void;
 }) {
   const price = period === "year" ? yearPrice : monthPrice;
+  const radius = rs(28);
+  const coinId = `coin-${title.replace(/\W/g, "") || "plan"}`;
   return (
-    <Glass tint={tint} radius={rs(28)} style={st.cardShadow}>
+    <View style={[{ borderRadius: radius }, royal ? [st.royalGlow, { shadowColor: glow }] : st.cardShadow]}>
+    <Glass tint={tint} radius={radius} rim={royal ? "rgba(247,182,240,0.30)" : undefined}>
+      {royal ? (
+        <>
+          {/* inner light: a soft bloom from the upper left + crown watermark */}
+          <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">
+            <Defs>
+              <RadialGradient id="royalBloom" cx="0.15" cy="0.05" rx="0.9" ry="0.55">
+                <Stop offset="0" stopColor="#FFD9F6" stopOpacity={0.32} />
+                <Stop offset="1" stopColor="#FFD9F6" stopOpacity={0} />
+              </RadialGradient>
+              <RadialGradient id="royalFloor" cx="0.85" cy="1" rx="0.8" ry="0.45">
+                <Stop offset="0" stopColor="#3A0F6B" stopOpacity={0.55} />
+                <Stop offset="1" stopColor="#3A0F6B" stopOpacity={0} />
+              </RadialGradient>
+            </Defs>
+            <Rect x="0" y="0" width="100%" height="100%" fill="url(#royalBloom)" />
+            <Rect x="0" y="0" width="100%" height="100%" fill="url(#royalFloor)" />
+          </Svg>
+          <CrownMark color="#FFECFA" opacity={0.09} />
+        </>
+      ) : null}
       <View style={st.card}>
         <View style={st.head}>
           <Text style={st.title}>{title}</Text>
-          <View style={[st.badge, { borderColor: accent }]}>
-            <Text style={[st.badgeText, { color: accent }]}>{badge}</Text>
-          </View>
+          {badge ? (
+            <View style={[st.badge, { borderColor: accent }]}>
+              <Text style={[st.badgeText, { color: accent }]}>{badge}</Text>
+            </View>
+          ) : null}
         </View>
         <Text style={st.sub}>{sub}</Text>
 
@@ -226,9 +299,7 @@ export function GlassPlanCard({
         <View style={st.items}>
           {items.map((it) => (
             <View key={it.title} style={st.item}>
-              <View style={[st.dot, { backgroundColor: accent }]}>
-                <Text style={st.dotTick}>✓</Text>
-              </View>
+              <CheckCoin from={accent} to={accentDeep ?? accent} id={coinId} />
               <View style={{ flex: 1 }}>
                 <Text style={st.itemTitle}>{it.title}</Text>
                 {it.detail ? <Text style={st.itemDetail}>{it.detail}</Text> : null}
@@ -240,6 +311,7 @@ export function GlassPlanCard({
         <BuyButton label={`${cta} · ${price}`} colors={ctaColors} textColor={ctaText} glow={glow} onPress={onCta} />
       </View>
     </Glass>
+    </View>
   );
 }
 
@@ -250,6 +322,13 @@ const st = StyleSheet.create({
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 14 },
   },
+  royalGlow: {
+    shadowOpacity: 0.42,
+    shadowRadius: 34,
+    shadowOffset: { width: 0, height: 10 },
+  },
+  crown: { position: "absolute", right: -14, top: -12, transform: [{ rotate: "16deg" }] },
+  coin: { marginTop: 0 },
   card: { padding: 20, paddingTop: 22 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   title: { fontSize: 28, letterSpacing: -0.4, color: CREAM, fontFamily: "Geologica_900Black", flexShrink: 1 },
@@ -275,8 +354,6 @@ const st = StyleSheet.create({
   perMonth: { marginTop: 9, fontSize: 12, color: "rgba(255,247,240,0.55)", fontFamily: "Geologica_600SemiBold" },
   items: { marginTop: 18, gap: 13 },
   item: { flexDirection: "row", alignItems: "flex-start", gap: 11 },
-  dot: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 1 },
-  dotTick: { fontSize: 11, color: "#140A1E", fontFamily: "Geologica_900Black", marginTop: -1 },
   itemTitle: { fontSize: 15, lineHeight: 20, color: CREAM, fontFamily: "Geologica_700Bold" },
   itemDetail: { marginTop: 2, fontSize: 12.5, lineHeight: 17, color: "rgba(255,247,240,0.62)", fontFamily: "Geologica_500Medium" },
   halo: { position: "absolute", left: 6, right: 6, top: 2, bottom: 2, borderRadius: 24 },

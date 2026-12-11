@@ -9,11 +9,16 @@ import {
   Pressable,
   Platform,
   Linking,
+  TextInput,
+  Keyboard,
 } from "react-native";
+import { useDevTools } from "@/context/DevToolsContext";
 import type { PurchasesStoreProduct } from "react-native-purchases";
 // Emperor is off for launch (Dec 2026): its perks (Oscar Prime, exclusive frames)
 // aren't built yet. The card, products and plan logic stay — flip to bring it back.
 const EMPEROR_ON = false;
+/** App Store Connect app id (eas.json → submit.production.ios.ascAppId). */
+const ASC_APP_ID = "6842921137";
 
 import { SUB_PRODUCTS, buy, loadProducts, redeemCode, restore, type BuyResult } from "@/lib/purchases";
 import { usePlan, setPlan, type Plan } from "@/lib/subscription";
@@ -207,22 +212,25 @@ const STR = {
   },
   royalItems: {
     ru: [
-      { title: "Весь путь — 67 модулей", detail: "От первой уверенной фразы до выступления без бумажки" },
-      { title: "Разбор Oscar v6.7", detail: "Таймлайн голоса: где он сорвался, стал тише или дрогнул, слова-паразиты и упражнения под твои слабые места" },
-      { title: "Все темы Show Time", detail: "Репетируй выступление перед залом" },
-      { title: "Королевские уровни открыты", detail: "И никакой рекламы" },
+      { title: "Весь путь — 67 модулей", detail: "Вместо 5 уровней: от первой уверенной фразы до речи без бумажки" },
+      { title: "Глубокий разбор Oscar v6.7", detail: "После чтения и Show Time: срывы голоса, паразиты, упражнения" },
+      { title: "Все темы Show Time", detail: "Вместо 3 тем — любое выступление перед живым залом" },
+      { title: "My Studio и Тосты без лимита", detail: "Свои речи и тосты на сцене сколько угодно, а не 3 пробных выхода" },
+      { title: "Без рекламы и лишних пауз", detail: "Словарь без рекламы, цитаты перед уровнями можно выключить" },
     ],
     en: [
-      { title: "The whole path — 67 modules", detail: "From your first confident line to speaking without notes" },
-      { title: "Oscar v6.7 review", detail: "A voice timeline: where it cracked, faded or wavered, filler words and drills for your weak spots" },
-      { title: "Every Show Time topic", detail: "Rehearse your talk in front of an audience" },
-      { title: "Royal levels unlocked", detail: "And no ads at all" },
+      { title: "The whole path — 67 modules", detail: "Instead of 5 levels: from your first confident line to speaking without notes" },
+      { title: "Oscar v6.7 deep review", detail: "After reading and Show Time: voice cracks, fillers, drills" },
+      { title: "Every Show Time topic", detail: "Instead of 3 topics — any talk in front of a live audience" },
+      { title: "Unlimited My Studio and Toasts", detail: "Take your own speeches and toasts on stage as often as you like, not 3 trial runs" },
+      { title: "No ads, no extra stops", detail: "Vocabulary without ads, and the quotes before levels can be switched off" },
     ],
     kk: [
-      { title: "Бүкіл жол — 67 модуль", detail: "Алғашқы сенімді сөйлемнен қағазсыз сөйлеуге дейін" },
-      { title: "Oscar v6.7 талдауы", detail: "Дауыс таймлайны: қай жерде үзілді, бәсеңдеді не дірілдеді, арам сөздер және әлсіз тұстарға жаттығулар" },
-      { title: "Show Time-ның барлық тақырыбы", detail: "Сөзіңізді залдың алдында қайталаңыз" },
-      { title: "Корольдік деңгейлер ашық", detail: "Жарнама мүлде жоқ" },
+      { title: "Бүкіл жол — 67 модуль", detail: "5 деңгейдің орнына: алғашқы сенімді сөйлемнен қағазсыз сөйлеуге дейін" },
+      { title: "Oscar v6.7 терең талдауы", detail: "Оқу мен Show Time-нан кейін: дауыс үзілістері, арам сөздер, жаттығулар" },
+      { title: "Show Time-ның барлық тақырыбы", detail: "3 тақырыптың орнына — кез келген сөзді тірі залдың алдында сөйлеңіз" },
+      { title: "My Studio мен Тосттар шектеусіз", detail: "Өз сөздеріңіз бен тосттарыңыз сахнада қалағанынша, 3 сынақ шығумен шектелмейді" },
+      { title: "Жарнамасыз, артық кідіріссіз", detail: "Сөздік жарнамасыз, деңгей алдындағы дәйексөздерді өшіруге болады" },
     ],
   },
   emperor: { ru: "Император", en: "Emperor", kk: "Император" },
@@ -313,13 +321,19 @@ export default function SubscriptionScreen() {
   // the ceremony after a successful purchase
   const [crowned, setCrowned] = useState<Exclude<Plan, "free"> | null>(null);
   // the premium melody is the soundtrack of the purchase ceremony, not of the paywall
-  useScreenMusic("premium", !!crowned);
+  // Royal: Oscar's video plays with its own sound; the melody comes in with the white flash
+  const [musicOn, setMusicOn] = useState(false);
+  useScreenMusic("premium", !!crowned && musicOn);
   // Royal opens with Oscar's video and the bright «Поздравляю!» screen first
   const [royalIntro, setRoyalIntro] = useState(false);
   const celebrate = (tier: Exclude<Plan, "free">) => {
     if (tier === "royal") setRoyalIntro(true);
+    setMusicOn(tier !== "royal");
     setCrowned(tier);
   };
+  const { isOpenTestingEnabled } = useDevTools();
+  const canResetPlan = (__DEV__ || isOpenTestingEnabled) && plan !== null && plan !== "free";
+  const [promo, setPromo] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -384,8 +398,20 @@ export default function SubscriptionScreen() {
     });
   };
 
+  // Apple offer codes: the typed code goes straight into App Store's redemption
+  // page (prefilled); with no code typed, Apple's own sheet opens.
   const onPromo = async () => {
-    if (!(await redeemCode())) showSoon(tr(STR.storeOffTitle), tr(STR.storeOff));
+    Keyboard.dismiss();
+    const code = promo.trim();
+    if (Platform.OS === "ios" && code) {
+      const url = "https://apps.apple.com/redeem?ctx=offercodes&id=" + ASC_APP_ID + "&code=" + encodeURIComponent(code);
+      try {
+        await Linking.openURL(url);
+        return;
+      } catch {}
+    }
+    if (Platform.OS === "ios" && (await redeemCode())) return;
+    showSoon(tr(STR.promoTitle), tr(STR.soonPromo));
   };
 
   const ctaFor = (tier: Exclude<Plan, "free">) =>
@@ -409,7 +435,9 @@ export default function SubscriptionScreen() {
   const royalCard = (
     <GlassPlanCard
       title={tr(STR.royal)}
-      badge={tr(STR.popular)}
+      badge=""
+      royal
+      accentDeep="#C23DD8"
       sub={tr(STR.royalSub)}
       tint={["rgba(110,52,230,0.62)", "rgba(153,50,204,0.5)", "rgba(226,62,176,0.55)"]}
       accent="#F7B6F0"
@@ -494,14 +522,37 @@ export default function SubscriptionScreen() {
           {royalCard}
           {EMPEROR_ON && emperorCard}
         </View>
+        {canResetPlan ? (
+          <Pressable
+            onPress={async () => {
+              await setPlan("free");
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+            }}
+            hitSlop={8}
+            style={{ alignSelf: "center", marginTop: rs(14), paddingVertical: 6, paddingHorizontal: 14 }}
+          >
+            <Text style={{ color: ink(0.55), fontSize: 13, fontFamily: "Geologica_600SemiBold", textDecorationLine: "underline" }}>
+              {pickLang(lang, { ru: "Сбросить подписку (тест)", en: "Reset subscription (test)", kk: "Жазылымды тастау (тест)" })}
+            </Text>
+          </Pressable>
+        ) : null}
 
         {/* Promo code */}
         <Text style={[styles.sectionTitle, { color: theme.text, marginTop: rs(26) }]}>{tr(STR.promoTitle)}</Text>
         <View style={[styles.promo, { backgroundColor: ink(0.05), borderColor: ink(0.12) }]}>
           {/* Codes are Apple offer codes: entered in Apple's own redemption sheet. */}
-          <Pressable onPress={onPromo} style={{ flex: 1, justifyContent: "center" }}>
-            <Text style={[styles.promoInput, { color: ink(0.4) }]}>{tr(STR.promoPlaceholder)}</Text>
-          </Pressable>
+          <TextInput
+            value={promo}
+            onChangeText={setPromo}
+            placeholder={tr(STR.promoPlaceholder)}
+            placeholderTextColor={ink(0.4)}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            returnKeyType="done"
+            onSubmitEditing={onPromo}
+            selectionColor="#F7B6F0"
+            style={[styles.promoInput, { color: ink(0.9) }]}
+          />
           <Pressable
             onPress={onPromo}
             style={({ pressed }) => [styles.applyBtn, { backgroundColor: "#0A0910", opacity: pressed ? 0.85 : 1 }]}
@@ -567,7 +618,7 @@ export default function SubscriptionScreen() {
       </ScrollView>
 
       {crowned && royalIntro ? (
-        <RoyalIntro lang={lang} onDone={() => setRoyalIntro(false)} />
+        <RoyalIntro lang={lang} onLight={() => setMusicOn(true)} onDone={() => setRoyalIntro(false)} />
       ) : crowned ? (
         <Coronation
           tier={crowned}

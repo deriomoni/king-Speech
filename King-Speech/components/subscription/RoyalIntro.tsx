@@ -1,43 +1,40 @@
 // «Переход на Королевский» — the first part of the Royal purchase ceremony.
 //
 //   video   Oscar raises his hands, an energy ball grows over him, explodes
-//           (≈ 4 s) (assets/video/royal-coronation.mp4, played silent — the
-//           paywall's premium melody is the soundtrack)
-//   flash   the explosion burns everything out to white
-//   light   a very bright screen: «Поздравляю! Вы переходите на Королевский уровень»
+//           (≈ 4 s) (assets/video/royal-coronation.mp4, with its own sound)
+//   flash   the explosion burns everything out to white; onLight() fires so the
+//           parent can start the premium melody
+//   light   royal energy burning (EnergyFire) + laurel crest:
+//           «Поздравляю! Ты переходишь на Королевский уровень»
 //   →       «Продолжить» hands over to <Coronation> (what the plan opened)
 import React, { useEffect, useRef, useState } from "react";
-import { View, Text, StyleSheet, Pressable, Platform } from "react-native";
+import { View, StyleSheet, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LinearGradient } from "expo-linear-gradient";
 import { useVideoPlayer, VideoView } from "expo-video";
-import Svg, { Defs, RadialGradient, Stop, Rect } from "react-native-svg";
-import { SvgXml } from "react-native-svg";
 import Animated, {
   Easing,
-  FadeIn,
   FadeInDown,
-  FadeInUp,
   ZoomIn,
   useAnimatedStyle,
   useSharedValue,
-  withRepeat,
+  withDelay,
   withSequence,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import * as Haptics from "@/lib/haptics";
 import { playSfx } from "@/lib/sfx";
 import { rs } from "@/lib/responsive";
 import { pickLang, type Lang } from "@/context/LangContext";
-import { CROWN_ICON_SVG } from "@/assets/figma/new/svgs";
+import Button3D from "./Button3D";
+import EnergyFire from "./EnergyFire";
+import Laurel from "./Laurel";
 
 const VIDEO = require("@/assets/video/royal-coronation.mp4");
 /** The ball explodes at 4.0 s — the white flash starts with it (seconds). */
 const FLASH_AT = 3.9;
 /** If the video can't start or report time (web autoplay rules, slow device). */
 const FALLBACK_MS = 9000;
-
-const INK = "#2A0E4A";
 
 // Web: expo-video leaves the <video> at its intrinsic size (inset:0 doesn't
 // stretch a replaced element), so «cover» needs an explicit 100% box.
@@ -59,18 +56,27 @@ const COPY = {
   next: { ru: "Продолжить", en: "Continue", kk: "Жалғастыру" },
 };
 
-export default function RoyalIntro({ lang, onDone }: { lang: Lang; onDone: () => void }) {
+export default function RoyalIntro({
+  lang,
+  onDone,
+  onLight,
+}: {
+  lang: Lang;
+  onDone: () => void;
+  /** Fires when the white flash starts — the parent starts the premium melody here. */
+  onLight?: () => void;
+}) {
   const insets = useSafeAreaInsets();
   const bottomPad = Platform.OS === "web" ? 24 : insets.bottom;
   const [light, setLight] = useState(false);
   const flashed = useRef(false);
   const flash = useSharedValue(0);
-  const glow = useSharedValue(0);
+  const cta = useSharedValue(0);
 
   const player = useVideoPlayer(VIDEO, (p) => {
     try {
       p.loop = false;
-      p.muted = true;
+      p.muted = false;
       p.timeUpdateEventInterval = 0.1;
       p.play();
     } catch {}
@@ -79,6 +85,9 @@ export default function RoyalIntro({ lang, onDone }: { lang: Lang; onDone: () =>
   const goLight = () => {
     if (flashed.current) return;
     flashed.current = true;
+    try {
+      onLight?.();
+    } catch {}
     // burn to white, then the bright screen fades in under it
     flash.value = withSequence(
       withTiming(1, { duration: 420, easing: Easing.out(Easing.quad) }),
@@ -92,7 +101,7 @@ export default function RoyalIntro({ lang, onDone }: { lang: Lang; onDone: () =>
       } catch {}
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       playSfx("success").catch(() => {});
-      glow.value = withRepeat(withTiming(1, { duration: 2600, easing: Easing.inOut(Easing.sin) }), -1, true);
+      cta.value = withDelay(1500, withSpring(1, { damping: 10, stiffness: 140, mass: 0.9 }));
     }, 520);
   };
 
@@ -118,97 +127,90 @@ export default function RoyalIntro({ lang, onDone }: { lang: Lang; onDone: () =>
   }, [player]);
 
   const flashSt = useAnimatedStyle(() => ({ opacity: flash.value }));
-  const glowSt = useAnimatedStyle(() => ({ opacity: 0.75 + glow.value * 0.25, transform: [{ scale: 0.94 + glow.value * 0.08 }] }));
+  const ctaSt = useAnimatedStyle(() => ({
+    opacity: Math.min(1, cta.value * 1.6),
+    transform: [{ translateY: (1 - cta.value) * rs(40) }, { scale: 0.7 + cta.value * 0.3 }],
+  }));
   const t = (v: { ru: string; en: string; kk: string }) => pickLang(lang, v);
 
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: light ? "#FFFFFF" : "#0E0626" }]}>
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: "#0E0626" }]}>
       {!light ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none" {...({ dataSet: { royalIntro: "1" } } as any)}>
-        <VideoView
-          player={player}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          nativeControls={false}
-          pointerEvents="none"
-        />
+          <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} pointerEvents="none" />
         </View>
       ) : (
         <View style={StyleSheet.absoluteFill}>
-          <LinearGradient colors={["#FFFFFF", "#FFF8FF", "#F7E8FF"]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
-          {/* the light that's left after the explosion */}
-          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, glowSt]}>
-            <Svg width="100%" height="100%" viewBox="0 0 100 180" preserveAspectRatio="xMidYMid slice">
-              <Defs>
-                <RadialGradient id="royalAfterglow" cx="50%" cy="40%" r="60%">
-                  <Stop offset="0" stopColor="#FFE7A3" stopOpacity="0.9" />
-                  <Stop offset="0.35" stopColor="#F4C8FF" stopOpacity="0.55" />
-                  <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
-                </RadialGradient>
-              </Defs>
-              <Rect x="0" y="0" width="100" height="180" fill="url(#royalAfterglow)" />
-            </Svg>
-          </Animated.View>
+          <EnergyFire coreY={0.36} />
 
           <View style={st.center}>
-            <Animated.View entering={ZoomIn.delay(150).springify().damping(11)}>
-              <SvgXml xml={CROWN_ICON_SVG} width={rs(96)} height={rs(96) * (422 / 548)} />
-            </Animated.View>
-            <Animated.Text entering={FadeInDown.delay(350).duration(500)} style={st.kicker}>
-              {t(COPY.kicker)}
-            </Animated.Text>
-            <Animated.Text entering={ZoomIn.delay(500).springify().damping(12)} style={st.title}>
+            {/* laurel crest around the kicker */}
+            <View style={st.crest}>
+              <Laurel height={LAUREL_H} side="left" delay={150} />
+              <Animated.Text entering={FadeInDown.delay(420).duration(500)} style={st.kicker}>
+                {t(COPY.kicker)}
+              </Animated.Text>
+              <Laurel height={LAUREL_H} side="right" delay={280} />
+            </View>
+            <Animated.Text entering={ZoomIn.delay(520).springify().damping(12)} style={st.title}>
               {t(COPY.title)}
             </Animated.Text>
-            <Animated.Text entering={FadeIn.delay(850).duration(600)} style={st.lead}>
+            <Animated.Text entering={FadeInDown.delay(880).duration(600)} style={st.lead}>
               {t(COPY.lead)}
             </Animated.Text>
           </View>
 
-          <Animated.View entering={FadeInUp.delay(1400).duration(500)} style={[st.footer, { paddingBottom: bottomPad + rs(16) }]}>
-            <Pressable
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-                onDone();
-              }}
-              style={({ pressed }) => [st.ctaWrap, { transform: [{ scale: pressed ? 0.97 : 1 }] }]}
-            >
-              <LinearGradient colors={["#7B3BF2", "#C23DD8"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.cta}>
-                <Text style={st.ctaText}>{t(COPY.next)}</Text>
-              </LinearGradient>
-            </Pressable>
+          <Animated.View style={[st.footer, { paddingBottom: bottomPad + rs(20) }, ctaSt]}>
+            <Button3D
+              label={t(COPY.next)}
+              onPress={onDone}
+              colors={["#C9A6FF", "#9468FB", "#6D35E8"]}
+              base="#3A1290"
+              glow="#B57BFF"
+              textColor="#FFFFFF"
+            />
           </Animated.View>
         </View>
       )}
 
-      {/* white-out between the video and the bright screen */}
+      {/* white-out between the video and the fire screen */}
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#FFFFFF" }, flashSt]} />
     </View>
   );
 }
 
+const LAUREL_H = rs(108);
+
 const st = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: rs(28), paddingBottom: rs(60) },
-  kicker: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(12), letterSpacing: 2.2, color: "#A24BD6", marginTop: rs(22) },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: rs(24), paddingBottom: rs(120) },
+  crest: { flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: rs(2) },
+  kicker: {
+    fontFamily: "Geologica_800ExtraBold",
+    fontSize: rs(12),
+    letterSpacing: 2.6,
+    color: "#FFD66B",
+    marginBottom: rs(16),
+  },
   title: {
     fontFamily: "Geologica_900Black",
-    fontSize: rs(44),
-    lineHeight: rs(50),
-    letterSpacing: -1,
-    color: INK,
+    fontSize: rs(48),
+    lineHeight: rs(54),
+    letterSpacing: -1.2,
+    color: "#FFF6E3",
     textAlign: "center",
-    marginTop: rs(10),
+    marginTop: rs(8),
+    textShadowColor: "rgba(255,120,40,0.75)",
+    textShadowRadius: 22,
+    textShadowOffset: { width: 0, height: 0 },
   },
   lead: {
-    fontFamily: "Geologica_600SemiBold",
+    fontFamily: "Geologica_500Medium",
     fontSize: rs(19),
-    lineHeight: rs(26),
-    color: "rgba(42,14,74,0.72)",
+    lineHeight: rs(27),
+    color: "rgba(255,236,214,0.82)",
     textAlign: "center",
-    marginTop: rs(14),
+    marginTop: rs(16),
+    maxWidth: rs(300),
   },
   footer: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: rs(24) },
-  ctaWrap: { borderRadius: rs(28), overflow: "hidden" },
-  cta: { height: rs(56), borderRadius: rs(28), alignItems: "center", justifyContent: "center" },
-  ctaText: { fontFamily: "Geologica_900Black", fontSize: rs(17), color: "#FFFFFF", letterSpacing: -0.2 },
 });
