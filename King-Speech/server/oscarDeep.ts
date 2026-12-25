@@ -393,7 +393,7 @@ const fmtT = (sec: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-type Worst = OscarEventKind | "accentMiss" | "none";
+type Worst = OscarEventKind | "accentMiss" | "short" | "none";
 
 function fallbackText(lang: Lang, worst: Worst): Pick<OscarReport, "summary" | "advice" | "task"> {
   // [summary, advice, task title, task text]. Tasks: what to do, how many times, what for.
@@ -419,6 +419,11 @@ function fallbackText(lang: Lang, worst: Worst): Pick<OscarReport, "summary" | "
       kk: ["Ой үзілген ұзақ үзілістер болды.", "Бірнеше секундтық үзіліс абдырау сияқты естіледі. Жауап жоспарын ұстаңыз: ой, мысал, қорытынды.", "Жауап құрылымы", "3 қарапайым тақырып таңдаңыз. Әрқайсысына үш сөйлеммен дауыстап жауап беріңіз: ой, мысал, қорытынды — бір секундтан ұзақ тоқтамай. Мақсаты: ойды ұзақ үзіліссіз ұстау."],
     },
     accent: { ru: ["", "", "", ""], en: ["", "", "", ""], kk: ["", "", "", ""] },
+    short: {
+      ru: ["Ответы получились слишком короткими: мысль названа, но не раскрыта.", "Одной-двух фраз мало, чтобы тебя запомнили. Отвечай по схеме: главная мысль, потом конкретный пример из жизни с деталями (где, когда, что именно), потом вывод. Стремись к 30–60 секундам на ответ.", "Мысль, пример, вывод", "Возьми 3 простых вопроса о себе. На каждый ответь вслух за 45 секунд: мысль, один пример с деталями, вывод. Запиши на телефон и проверь, что в каждом ответе есть пример. Цель: давать развёрнутые и живые ответы."],
+      en: ["Your answers were too short: the point is named but not developed.", "One or two sentences aren't enough to be remembered. Answer as point, then a concrete example from your life with details (where, when, what exactly), then a conclusion. Aim for 30–60 seconds per answer.", "Point, example, conclusion", "Take 3 simple questions about yourself. Answer each aloud in 45 seconds: point, one detailed example, conclusion. Record it on your phone and check every answer has an example. Goal: full, vivid answers."],
+      kk: ["Жауаптар тым қысқа болды: ой айтылды, бірақ ашылмады.", "Бір-екі сөйлем есте қалу үшін аз. Былай жауап беріңіз: негізгі ой, содан кейін өмірден нақты мысал (қайда, қашан, нақты не), содан кейін қорытынды. Әр жауапқа 30–60 секунд.", "Ой, мысал, қорытынды", "Өзіңіз туралы 3 қарапайым сұрақ алыңыз. Әрқайсысына 45 секунд ішінде дауыстап жауап беріңіз: ой, бір нақты мысал, қорытынды. Телефонға жазып, әр жауапта мысал барын тексеріңіз. Мақсаты: толық әрі жанды жауап беру."],
+    },
     accentMiss: {
       ru: ["Главные слова звучали так же, как остальные, и мысль терялась.", "Слушатель понимает смысл по выделенным словам. Выделяй голосом то слово, ради которого сказана фраза.", "Главное слово", "Возьми текст выступления и подчеркни в каждом предложении одно главное слово. Прочитай вслух, произнося эти слова чуть громче и медленнее остальных. Повтори 2 раза. Цель: чтобы мысль была понятна с первого раза."],
       en: ["The key words sounded like all the others, so the meaning got lost.", "Listeners get the meaning from stressed words. Lift the word each sentence exists for.", "The key word", "Take your text and underline one key word in each sentence. Read it aloud, saying those words a little louder and slower. Repeat twice. Goal: your point is clear the first time."],
@@ -463,7 +468,9 @@ async function writeReview(args: {
   lang: Lang; kind: OscarLevelKind; kid: boolean; gender?: string;
   clips: { label: string; text?: string; words: Word[]; stressed: boolean[]; slips: number[] }[];
   events: OscarEvent[]; counts: Partial<Record<OscarEventKind, number>>; wpm: number; quietWhole: boolean;
-}): Promise<{ summary: string; advice: string; task: { title: string; text: string }; keyWords: number[][] } | null> {
+  /** interview: the answers are too short to show the thought */
+  shortAnswers?: boolean;
+}): Promise<{ summary: string; advice: string; task: { title: string; text: string }; keyWords: number[][]; content?: number } | null> {
   const { lang, kind, kid } = args;
   const accents = KIND_SETS[kind].includes("accent");
   const outLang = lang === "ru" ? "Russian (address the player informally with «ты», never «вы»)" : lang === "kk" ? "Kazakh (respectful «сіз» form)" : "English";
@@ -478,7 +485,8 @@ ${accents ? `ACCENTS: the words are listed as "index:word", with * after words t
 Write in ${outLang}. ${genderLine} ${kid ? "The speaker is a CHILD under 14: simple short words, start with praise." : ""}
 Rules: plain text only — NO emoji, no lists, no markdown, no symbols. Never use the internal labels (slip, rush, filler, pause, quiet, accent, clip) or English words — say it in plain everyday words of the output language (e.g. «оговорка», «спешка», «слово-паразит»). Be concrete and brief. Never invent problems that are not in the data.
 - "summary": 1–2 short sentences about the performance as a whole.
-- "advice": 2–3 short sentences on the ONE most important thing to fix, referring to a time (e.g. «на 0:14») when it helps.
+- "advice": 2–4 sentences on the ONE most important thing to fix. Make it CONCRETE and practical, never generic («говори увереннее», «работай над речью» are banned): say what exactly happened, why it matters to a listener, and exactly what to do next time. Refer to a moment by its time in m:ss form (e.g. «на 0:14»; with several answers also say which one, «во втором ответе на 0:14») when it helps — the player can tap it to hear that moment.${kind === "interview" ? `
+INTERVIEW CONTENT matters as much as the voice. Judge each answer by "said" against its "question": does it actually answer it, is the idea developed with a concrete example, details (who, where, when, what exactly), a reason and a conclusion? ${args.shortAnswers ? "The answers here are TOO SHORT (see wordsPerAnswer) — this is the main problem: the advice MUST say so plainly and show how to expand THIS answer: name what to add, e.g. a specific example from their life on the topic they mentioned, a detail or feeling, a reason, a closing line. Do not praise the content." : "If an answer is thin or vague, the advice must say what to add to it (an example, details, a reason) using the player's own topic."}` : ""}
 - "task": one practical exercise that really helps with that problem. Strict and to the point: what exactly to do, how many times, and the goal — end the text with «Цель: …» (ru) / «Goal: …» (en) / «Мақсаты: …» (kk). Only things an adult can do without embarrassment: reading aloud, recording on a phone, marking up a text, timed answers. NO yawning, massaging, funny sounds, body tricks or odd words. Title 2–4 words; text ≤ 300 characters. Guide:
   quiet → stand straight and read a paragraph aloud so they are heard across the room, keeping the volume to the last word, 3 times;
   rush → mark a pause after each thought in a 5–6 sentence text and read it aloud, holding the pauses and finishing word endings;
@@ -487,14 +495,16 @@ Rules: plain text only — NO emoji, no lists, no markdown, no symbols. Never us
   long pauses → answer 3 simple topics in three sentences each: point, example, conclusion;
   missed accents → underline one key word per sentence and read it a little louder and slower;
   nothing wrong → read the text alternating loud/fast and soft/slow sentences.
-Return STRICTLY JSON: {"summary":"","advice":"","task":{"title":"","text":""}${accents ? ',"keyWords":[[indices of clip 1],[indices of clip 2]]' : ""}}`;
+${kind === "interview" ? `- "content": 1–10, how well the answers answer their questions in substance: 9–10 a clear point with a specific personal example and details; 6–7 on topic but general; 3–5 thin, vague or slogan-like; 1–2 off topic or one line. Be strict.
+` : ""}Return STRICTLY JSON: {"summary":"","advice":"","task":{"title":"","text":""}${kind === "interview" ? ',"content":0' : ""}${accents ? ',"keyWords":[[indices of clip 1],[indices of clip 2]]' : ""}}`;
   const user = JSON.stringify({
     counts: args.counts,
     wordsPerMinute: args.wpm,
+    ...(kind === "interview" ? { wordsPerAnswer: args.clips.map((c) => c.words.length), answersTooShort: !!args.shortAnswers } : {}),
     timeline,
     clips: args.clips.map((c) => ({
       label: c.label,
-      expectedText: c.text?.slice(0, 600),
+      ...(kind === "interview" ? { question: c.text?.slice(0, 400) } : { expectedText: c.text?.slice(0, 600) }),
       said: accents
         ? c.words.slice(0, 260).map((w, i) => `${i}:${w.w}${c.stressed[i] ? "*" : ""}`).join(" ")
         : c.words.map((w) => w.w).join(" ").slice(0, 1400),
@@ -510,9 +520,10 @@ Return STRICTLY JSON: {"summary":"","advice":"","task":{"title":"","text":""}${a
       : [];
     return {
       summary: stripEmoji(j.summary).slice(0, 300),
-      advice: stripEmoji(j.advice).slice(0, 420),
+      advice: stripEmoji(j.advice).slice(0, 600),
       task: { title: stripEmoji(String(j.task.title ?? "")).slice(0, 50), text: stripEmoji(j.task.text).slice(0, 360) },
       keyWords,
+      ...(Number.isFinite(Number(j.content)) ? { content: Math.max(1, Math.min(10, Number(j.content))) } : {}),
     };
   } catch (err) {
     console.warn("[oscar] review failed:", err);
@@ -589,8 +600,14 @@ export async function analyzeOscarDeep(input: {
     };
   }
 
+  // Interview: an answer is a thought with an example, not a line. Under ~35
+  // words (≈15 seconds) per answer on average it is too short to show one.
+  const answerWords = per.map((p) => p.tr.words.length);
+  const avgAnswerWords = answerWords.reduce((a, b) => a + b, 0) / Math.max(1, answerWords.length);
+  const shortAnswers = kind === "interview" && avgAnswerWords < (input.kid ? 20 : 35);
+
   const review = await writeReview({
-    lang, kind, kid: input.kid, gender: input.gender,
+    lang, kind, kid: input.kid, gender: input.gender, shortAnswers,
     clips: per.map((p) => ({ label: p.c.label, text: p.c.text, words: p.tr.words, stressed: p.a.stressed, slips: p.slips })),
     events: events.slice().sort((a, b) => a.clip - b.clip || a.t - b.t), counts, wpm, quietWhole,
   });
@@ -627,6 +644,10 @@ export async function analyzeOscarDeep(input: {
     - Math.min(2.2, perMin(countOf("filler")) * 0.35)
     - Math.min(2.5, countOf("slip") * 0.5);
   if (hits + misses > 0) score -= (misses / (hits + misses)) * 2.5;
+  // a short answer can't score high however clean it sounds
+  if (shortAnswers) score -= Math.min(3, (1 - avgAnswerWords / (input.kid ? 20 : 35)) * 3 + 1);
+  // interview: what was said counts as much as how it sounded
+  if (kind === "interview" && review?.content) score = score * 0.55 + review.content * 0.45;
   if (input.kid) score = 10 - (10 - score) * 0.6;
   score = Math.round(Math.max(1, Math.min(10, score)) * 10) / 10;
 
@@ -638,6 +659,7 @@ export async function analyzeOscarDeep(input: {
     ["pause", countOf("pause") * 0.8],
     ["slip", countOf("slip") * 1.2],
     ["accentMiss", misses * 0.8],
+    ["short", shortAnswers ? 99 : 0],
   ];
   const worst = weights.sort((a, b) => b[1] - a[1])[0];
   const text = review ?? { ...fallbackText(lang, worst[1] > 0 ? worst[0] : "none"), keyWords: [] };

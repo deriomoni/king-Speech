@@ -285,7 +285,7 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
   const pillGlow = useAnimatedStyle(() => ({ opacity: bump.value }));
   const raysSpin = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));
   const [badgeSize, setBadgeSize] = useState<{ w: number; h: number } | null>(null);
-  const badgeWiggle = useAnimatedStyle(() => ({ transform: [{ rotate: `${-3 + wiggle.value}deg` }] }));
+  const badgeWiggle = useAnimatedStyle(() => ({ transform: [{ rotate: `${wiggle.value}deg` }] }));
 
   const score = Math.max(0, Math.min(10, bestScore || 0));
   // a flawless 10/10 now and then earns a crown meme (no more than once in a few days)
@@ -447,14 +447,14 @@ function VictoryScreen({ bestScore, durationSec, xpEarned, onNext, onMap, t, lan
           />
         </Animated.View>
 
-        {/* Result card · tilted white ticket with a solid purple underside */}
+        {/* Result card · straight white ticket with a solid purple underside (a tilt rendered
+            with jagged edges on iOS) */}
         <Animated.View
           entering={FadeInDown.delay(750).duration(450)}
           style={{ ...at(29.3, 602.31), width: u(343.4), height: u(129.5), alignItems: "center", justifyContent: "center" }}
         >
-          <View style={{ width: uc(338), height: uc(120), transform: [{ rotate: "-3deg" }] }}>
-            {/* Drawn as vector shapes: a rotated native view with rounded
-                corners showed jagged (aliased) ends on iOS. */}
+          <View style={{ width: uc(338), height: uc(120) }}>
+            {/* Drawn as vector shapes: crisp rounded corners on iOS. */}
             <Svg width={uc(338)} height={uc(120)} style={StyleSheet.absoluteFill}>
               <Rect x={0} y={uc(8)} width={uc(338)} height={uc(112)} rx={uc(30)} fill="#1A0548" />
               <Rect x={0} y={0} width={uc(338)} height={uc(112)} rx={uc(30)} fill="#FFFFFF" />
