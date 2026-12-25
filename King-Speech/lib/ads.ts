@@ -65,7 +65,7 @@ export async function showRewarded(): Promise<boolean> {
   }
 }
 
-// ── interstitial after performances / finished levels ─────────────────────────────────────────
+// ── interstitial after performances / finished levels ──────────────────────
 let finishes = 0;
 let lastShownAt = 0;
 let ready: InterstitialAd | null = null;

@@ -2,14 +2,16 @@
 //
 // Everything is scheduled on the device (no push server): every time the app
 // starts, goes to the background or the player changes the setting, the next
-// DAYS_AHEAD reminders are cancelled and scheduled again. Each day gets its own
-// text, so the player doesn't see the same line every evening. If the player
-// already practised and took the bonus today, today's reminder is skipped.
+// DAYS_AHEAD reminders are cancelled and scheduled again. If the player already
+// practised and took the bonus today, today's reminder is skipped.
 //
-// The texts below are placeholders — the owner wants to write sharp and funny
-// ones together later. Keep the {kind: lines} shape; any number of lines works.
+// Each day picks a scenario from what we know about the player — a streak at
+// risk, a comeback after a break, the weekend, the time of day, a game mode —
+// and a line from constants/notificationTexts that wasn't used on a nearby day.
 import { Platform, Linking } from "react-native";
 import type { Lang } from "@/context/LangContext";
+import { REMINDER_TEXTS, type ReminderLine, type ReminderScenario } from "@/constants/notificationTexts";
+import { gx } from "@/lib/gender";
 
 export type NotifyTime = "morning" | "day" | "evening" | "custom";
 /** The ready-made choices; «custom» is the player's own HH:MM. */
@@ -47,45 +49,71 @@ export function clockLabel(t: NotifyTime, custom?: string) {
 const DAYS_AHEAD = 7;
 const CHANNEL = "reminders";
 
-type Kind = "practice" | "reward";
-type Line = { title: string; body: string };
+/** Scenarios that rotate on an ordinary day (the rest depend on the player's state). */
+const ROTATION: ReminderScenario[] = ["practice", "oscar", "showtime", "tongue", "interview", "reading", "practice", "oscar"];
 
-// TODO(content): write the final witty texts with the owner.
-const TEXTS: Record<Lang, Record<Kind, Line[]>> = {
-  ru: {
-    practice: [
-      { title: "Сцена ждёт 🎤", body: "Пять минут практики — и голос звучит увереннее. Заглянешь?" },
-      { title: "Оскар скучает", body: "Он приготовил новое задание. Пора на тренировку!" },
-      { title: "Минутка для голоса", body: "Одна скороговорка сегодня — плюс к уверенности завтра." },
-    ],
-    reward: [
-      { title: "Награда дня готова 👑", body: "Монеты ждут — забери их, пока день не закончился." },
-      { title: "Твои монеты на месте", body: "Ежедневная награда ещё не забрана. Не теряй серию!" },
-    ],
-  },
-  en: {
-    practice: [
-      { title: "The stage is waiting 🎤", body: "Five minutes of practice and your voice sounds surer. Drop in?" },
-      { title: "Oscar misses you", body: "He has a new task ready. Time to train!" },
-      { title: "A minute for your voice", body: "One tongue twister today, more confidence tomorrow." },
-    ],
-    reward: [
-      { title: "Today's reward is ready 👑", body: "Your coins are waiting — grab them before the day ends." },
-      { title: "Your coins are here", body: "You haven't claimed today's reward. Keep the streak going!" },
-    ],
-  },
-  kk: {
-    practice: [
-      { title: "Сахна күтіп тұр 🎤", body: "Бес минут жаттығу — дауысыңыз сенімдірек естіледі. Кіресіз бе?" },
-      { title: "Оскар сізді сағынды", body: "Ол жаңа тапсырма дайындады. Жаттығуға уақыт келді!" },
-      { title: "Дауысқа бір минут", body: "Бүгін бір жаңылтпаш — ертең көбірек сенім." },
-    ],
-    reward: [
-      { title: "Күн сыйлығы дайын 👑", body: "Тиындар күтіп тұр — күн біткенше алып үлгеріңіз." },
-      { title: "Тиындарыңыз осында", body: "Бүгінгі сыйлық әлі алынған жоқ. Серияны үзбеңіз!" },
-    ],
-  },
-};
+export interface ReminderContext {
+  lang: Lang;
+  /** 0 = today, 1 = tomorrow… */
+  dayOffset: number;
+  date: Date;
+  time: NotifyTime;
+  practicedToday: boolean;
+  rewardClaimedToday: boolean;
+  /** consecutive practice days up to today (or yesterday) */
+  streak: number;
+  /** whole days since the last practice as of `date` (Infinity = never) */
+  daysIdle: number;
+  /** days counted from the epoch, shifts the rotation every day */
+  seed: number;
+}
+
+/** Which scenario this day's reminder tells — null means skip the day. */
+export function pickScenario(c: ReminderContext): ReminderScenario | null {
+  if (c.dayOffset === 0) {
+    if (c.practicedToday && c.rewardClaimedToday) return null;
+    if (c.practicedToday) return "reward";
+    if (c.streak >= 2) return "streak";
+  }
+  // tomorrow keeps today's streak going
+  if (c.dayOffset === 1 && c.practicedToday && c.streak >= 2) return "streak";
+  if (c.daysIdle >= 3 && Number.isFinite(c.daysIdle)) return "comeback";
+  const day = c.seed + c.dayOffset;
+  if (day % 4 === 3 && !(c.dayOffset === 0 && c.rewardClaimedToday)) return "reward";
+  const weekday = c.date.getDay();
+  if ((weekday === 0 || weekday === 6) && day % 2 === 0) return "weekend";
+  if (day % 3 === 1) {
+    const hour = c.date.getHours();
+    return hour < 12 ? "morning" : hour < 17 ? "day" : "evening";
+  }
+  return ROTATION[((day % ROTATION.length) + ROTATION.length) % ROTATION.length];
+}
+
+/** Fill {name} / {n} and the gender forms. Null when the line needs a name we don't have. */
+export function renderLine(line: ReminderLine, vars: { name?: string; streak: number }): { title: string; body: string } | null {
+  const name = vars.name?.trim().split(/\s+/)[0] ?? "";
+  const fill = (t: string) => gx(t.replace(/\{n\}/g, String(vars.streak)).replace(/\{name\}/g, name));
+  if (!name && (line.title.includes("{name}") || line.body.includes("{name}"))) return null;
+  return { title: fill(line.title), body: fill(line.body) };
+}
+
+/** A line of the scenario for this day; skips names we lack, adult jokes for kids and lines already used. */
+export function pickLine(
+  scenario: ReminderScenario,
+  ctx: { lang: Lang; day: number; name?: string; streak: number; kid: boolean; used: Set<string> },
+): { title: string; body: string } | null {
+  const pool = (REMINDER_TEXTS[ctx.lang] ?? REMINDER_TEXTS.ru)[scenario].filter((l) => !(ctx.kid && l.adult));
+  for (let i = 0; i < pool.length; i++) {
+    const line = pool[(ctx.day * 7 + i) % pool.length];
+    const key = `${scenario}:${line.title}`;
+    if (ctx.used.has(key)) continue;
+    const out = renderLine(line, ctx);
+    if (!out) continue;
+    ctx.used.add(key);
+    return out;
+  }
+  return null;
+}
 
 // expo-notifications is a native module: load it lazily so a dev client built
 // before it was added (or web) keeps running — reminders are then a no-op.
@@ -161,6 +189,23 @@ export async function cancelReminders() {
   } catch {}
 }
 
+const DAY_MS = 86_400_000;
+
+function dayNumber(t: number | Date): number {
+  const d = new Date(t);
+  return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / DAY_MS);
+}
+
+/** Consecutive practice days ending today, or yesterday if today isn't done yet. */
+export function practiceStreak(practiceTimes: number[], now = new Date()): number {
+  const days = new Set(practiceTimes.map(dayNumber));
+  let d = dayNumber(now);
+  if (!days.has(d)) d -= 1;
+  let n = 0;
+  while (days.has(d)) { n++; d--; }
+  return n;
+}
+
 /**
  * Re-plan the next week of reminders. Never asks for permission itself —
  * without it the schedule is just cleared.
@@ -173,6 +218,12 @@ export async function scheduleReminders(opts: {
   lang: Lang;
   practicedToday: boolean;
   rewardClaimedToday: boolean;
+  /** when the player practised (ms timestamps), for streaks and comebacks */
+  practiceTimes?: number[];
+  /** the player's name, for a few personal lines */
+  name?: string;
+  /** children get no grown-up jokes */
+  kid?: boolean;
 }) {
   const n = N();
   if (!n) return;
@@ -182,11 +233,13 @@ export async function scheduleReminders(opts: {
     if (!(await n.getPermissionsAsync()).granted) return;
     await ensureChannel(n);
 
-    const texts = TEXTS[opts.lang] ?? TEXTS.ru;
     const { hour, minute } = clockOf(opts.time, opts.customTime);
     const now = new Date();
-    // A different starting line each day of the year, so the order shifts.
-    const seed = Math.floor(now.getTime() / 86400000);
+    const seed = dayNumber(now);
+    const times = opts.practiceTimes ?? [];
+    const streak = practiceStreak(times, now);
+    const lastDay = times.length ? Math.max(...times.map(dayNumber)) : -Infinity;
+    const used = new Set<string>();
 
     for (let d = 0; d < DAYS_AHEAD; d++) {
       const at = new Date(now);
@@ -194,17 +247,25 @@ export async function scheduleReminders(opts: {
       at.setHours(hour, minute, 0, 0);
       if (at.getTime() <= now.getTime() + 60_000) continue;
 
-      let kind: Kind = (seed + d) % 3 === 2 ? "reward" : "practice";
-      if (d === 0) {
-        // Today: remind only about what's still undone.
-        if (opts.practicedToday && opts.rewardClaimedToday) continue;
-        if (opts.practicedToday) kind = "reward";
-        else if (opts.rewardClaimedToday) kind = "practice";
-      }
-      const pool = texts[kind];
-      const line = pool[(seed + d) % pool.length];
+      const scenario = pickScenario({
+        lang: opts.lang,
+        dayOffset: d,
+        date: at,
+        time: opts.time,
+        practicedToday: opts.practicedToday,
+        rewardClaimedToday: opts.rewardClaimedToday,
+        streak,
+        daysIdle: dayNumber(at) - lastDay,
+        seed,
+      });
+      if (!scenario) continue;
+      const line =
+        pickLine(scenario, { lang: opts.lang, day: seed + d, name: opts.name, streak, kid: !!opts.kid, used }) ??
+        pickLine("practice", { lang: opts.lang, day: seed + d, name: opts.name, streak, kid: !!opts.kid, used });
+      if (!line) continue;
+      const kind = scenario === "reward" ? "reward" : "practice";
       await n.scheduleNotificationAsync({
-        content: { title: line.title, body: line.body, data: { kind } },
+        content: { title: line.title, body: line.body, data: { kind, scenario } },
         trigger: {
           type: n.SchedulableTriggerInputTypes.DATE,
           date: at,

@@ -1,5 +1,5 @@
 /**
- * Jest config scoped to the speech engine (spec §11).
+ * Jest config: the speech engine (spec §11) and pure helpers in lib/.
  *
  * The engine's testable units are pure functions, so we use a lightweight
  * node environment + babel-jest (babel-preset-expo already transpiles TS).
@@ -8,7 +8,7 @@
  */
 module.exports = {
   testEnvironment: 'node',
-  roots: ['<rootDir>/src/speech-engine'],
+  roots: ['<rootDir>/src/speech-engine', '<rootDir>/lib'],
   testMatch: ['**/__tests__/**/*.test.ts'],
   transform: {
     '^.+\\.(ts|tsx|js|jsx)$': 'babel-jest',

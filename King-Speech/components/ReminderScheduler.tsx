@@ -12,6 +12,7 @@ import { useLang } from "@/context/LangContext";
 import { useAuth } from "@/context/AuthContext";
 import { useGame } from "@/context/GameContext";
 import { isDailyClaimedToday } from "@/components/DailyRewards";
+import { isKid } from "@/lib/audience";
 import { notificationPermission, requestNotificationPermission, scheduleReminders } from "@/lib/notifications";
 
 const ASKED_KEY = "@kingspeech_notif_asked_v1";
@@ -29,11 +30,11 @@ export default function ReminderScheduler() {
   const { activityLog } = useGame();
   const ready = isLoaded && !!user?.profileCompleted;
 
-  const latest = useRef({ settings, lang, activityLog });
-  latest.current = { settings, lang, activityLog };
+  const latest = useRef({ settings, lang, activityLog, user });
+  latest.current = { settings, lang, activityLog, user };
 
   const plan = useRef(async () => {
-    const { settings: s, lang: l, activityLog: log } = latest.current;
+    const { settings: s, lang: l, activityLog: log, user: u } = latest.current;
     await scheduleReminders({
       enabled: s.notifications,
       time: s.notifyTime,
@@ -41,6 +42,9 @@ export default function ReminderScheduler() {
       lang: l,
       practicedToday: log.some((e) => isToday(e.t)),
       rewardClaimedToday: await isDailyClaimedToday(),
+      practiceTimes: log.map((e) => e.t),
+      name: u?.name,
+      kid: isKid(),
     });
   }).current;
 
