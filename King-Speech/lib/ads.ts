@@ -9,9 +9,8 @@
  *                           per 2 minutes
  *
  * Real AdMob units for iOS are below. Google's public test units are used in
- * dev and whenever EXPO_PUBLIC_ADS_TEST=1 (set in EAS for TestFlight builds
- * before release — remove it for the App Store build), and on Android, which
- * has no AdMob app yet. Ads are requested non-personalised,
+ * dev, whenever EXPO_PUBLIC_ADS_TEST=1 (not set for the store build), and on
+ * Android, which has no AdMob app yet. Ads are requested non-personalised,
  * so no App Tracking Transparency prompt is needed. Every failure resolves
  * quietly — a missing ad never blocks the user.
  */
@@ -19,19 +18,8 @@ import { Platform } from "react-native";
 import mobileAds, { AdsConsent, AdEventType, InterstitialAd, RewardedAd, RewardedAdEventType, TestIds } from "react-native-google-mobile-ads";
 
 const BASE_TEST = __DEV__ || process.env.EXPO_PUBLIC_ADS_TEST === "1" || Platform.OS !== "ios";
-// TestFlight testers (a sandbox subscription, lib/purchases) get Google's
-// test ads: they always fill, and the developer's own views and clicks on
-// real ads would break AdMob policy.
-let testerAds = false;
-export function setTesterAds(on: boolean) {
-  if (on === testerAds) return;
-  testerAds = on;
-  ready = null; // a preloaded ad of the other kind
-  loading = false;
-}
-const testMode = () => BASE_TEST || testerAds;
-const rewardedId = () => (testMode() ? TestIds.REWARDED : "ca-app-pub-7603542481057850/5128103823");
-const interstitialId = () => (testMode() ? TestIds.INTERSTITIAL : "ca-app-pub-7603542481057850/2178506859");
+const rewardedId = () => (BASE_TEST ? TestIds.REWARDED : "ca-app-pub-7603542481057850/5128103823");
+const interstitialId = () => (BASE_TEST ? TestIds.INTERSTITIAL : "ca-app-pub-7603542481057850/2178506859");
 const REQUEST = { requestNonPersonalizedAdsOnly: true };
 
 let started: Promise<unknown> | null = null;
@@ -93,16 +81,16 @@ const wake = () => { waiters.forEach((w) => w()); waiters.clear(); };
 
 /** Load the next interstitial in the background so it shows instantly. */
 export function preloadInterstitial() {
-  if (ready && (Date.now() - ready.at > STALE_MS || ready.test !== testMode())) ready = null;
+  if (ready && (Date.now() - ready.at > STALE_MS || ready.test !== BASE_TEST)) ready = null;
   if (ready || loading) return;
   loading = true;
-  const test = testMode();
+  const test = BASE_TEST;
   init().then(() => {
     try {
       const ad = InterstitialAd.createForAdRequest(interstitialId(), REQUEST);
       const offLoad = ad.addAdEventListener(AdEventType.LOADED, () => {
         loading = false; offLoad(); offErr();
-        if (test === testMode()) ready = { ad, at: Date.now(), test };
+        if (test === BASE_TEST) ready = { ad, at: Date.now(), test };
         wake();
       });
       const offErr = ad.addAdEventListener(AdEventType.ERROR, () => { loading = false; offLoad(); offErr(); wake(); });

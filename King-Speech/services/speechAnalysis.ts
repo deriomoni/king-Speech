@@ -1,5 +1,6 @@
 import { pickLang, type Lang } from "@/context/LangContext";
 import { postJson } from "@/lib/apiFetch";
+import { lenientReadingRatio } from "@/services/textAccuracy";
 import { fetch } from "expo/fetch";
 import { getApiUrl } from "@/lib/query-client";
 import { ageGroupParam, kidLift10 } from "@/lib/audience";
@@ -514,8 +515,10 @@ export async function analyzeSpeechPro(params: {
   mode?: "reading";
   /** Speech-to-text language when it differs from the UI language. */
   sttLang?: Lang;
+  /** Reading: accuracy already measured from the live transcript (wins over the server's). */
+  liveTextMatch?: number | null;
 }): Promise<SpeechAnalysis | null> {
-  const { audioBase64, title, moduleNumber, lang = "ru", durationSeconds, scriptText, mode, sttLang } = params;
+  const { audioBase64, title, moduleNumber, lang = "ru", durationSeconds, scriptText, mode, sttLang, liveTextMatch } = params;
   if (!audioBase64 || audioBase64.length < 100) return null;
   try {
     const data: any = await postJson(
@@ -533,8 +536,15 @@ export async function analyzeSpeechPro(params: {
     const tempo = to10(m.tempo);
     const expressiveness = to10(m.expressiveness);
     const pauses = to10(m.pauses);
-    const textMatch =
+    const serverMatch =
       typeof data.textMatch === "number" && Number.isFinite(data.textMatch) ? Math.max(0, Math.min(1, data.textMatch)) : null;
+    // Reading: the live check wins; the server's ratio gets the same 15-word allowance.
+    const textMatch =
+      mode === "reading" && liveTextMatch != null
+        ? liveTextMatch
+        : mode === "reading" && serverMatch != null && scriptText
+          ? lenientReadingRatio(serverMatch, scriptText)
+          : serverMatch;
     // Reading: expressiveness and volume weigh most, text accuracy is the extra
     // parameter, the rest of the delivery shares what's left.
     const rest = (clarity + confidence + tempo + pauses) / 4;

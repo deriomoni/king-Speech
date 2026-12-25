@@ -31,6 +31,8 @@ import { reading as R } from "@/theme/tokens";
 import ReadingText, { tokenizeReading } from "@/components/ReadingText";
 import { readingLines } from "@/src/speech-engine/core/text/reading";
 import { useReadingCapture } from "@/hooks/useReadingCapture";
+import { useLiveTranscript } from "@/hooks/useLiveTranscript";
+import type { Lang } from "@/context/LangContext";
 import { getAuthorBio } from "@/constants/authorBios";
 import OscarMascot from "@/components/OscarMascot";
 import type { AppColors } from "@/constants/colors";
@@ -74,7 +76,11 @@ interface Props {
     waveform?: number[],
     /** When each line lit up, ms from the start of the capture (by line k). */
     lineTimesMs?: number[],
+    /** What the speech recognizer heard while the player read ("" if it didn't run). */
+    liveTranscript?: string,
   ) => void;
+  /** Language of the text itself (a kk level may show a Russian work). */
+  speechLang?: Lang;
   resetSignal: number;
   /** Bumped to restart the reading from the top (countdown → read again). */
   restartSignal: number;
@@ -120,6 +126,7 @@ export default function ReadingLevelView({
   category = "poetry",
   year,
   about,
+  speechLang,
 }: Props) {
   const { lang } = useLang();
   const { theme, themeMode } = useTheme();
@@ -189,7 +196,20 @@ export default function ReadingLevelView({
     speedRef.current = speedIdx;
   }, [speedIdx]);
 
-  const { begin, finish, cancel } = useReadingCapture();
+  const { begin, finish, cancel: cancelCapture } = useReadingCapture();
+  // Live check of the text: the recognizer listens next to the recorder.
+  const live = useLiveTranscript();
+  const liveOkRef = useRef(false);
+  const cancel = () => {
+    cancelCapture();
+    live.cancel();
+  };
+  // rarer, longer words of the text help the recognizer hear them right
+  const liveHints = useMemo(() => {
+    const seen = new Set<string>();
+    for (const w of fullText.match(WORD_RE) ?? []) if (w.length >= 6) seen.add(w.toLowerCase());
+    return [...seen].slice(0, 100);
+  }, [fullText]);
 
   // 2.5s loading curtain shown once on entry (not on retry): the level mounts +
   // renders the full poem behind it so a long piece is ready when it lifts.
@@ -321,6 +341,7 @@ export default function ReadingLevelView({
     // The capture really starts once begin() resolves — line times are
     // measured from here so playback can re-light the same lines.
     recStartRef.current = Date.now();
+    if (liveOkRef.current) live.start(speechLang ?? lang, liveHints);
   };
 
   const runCountdown = () => {
@@ -341,8 +362,10 @@ export default function ReadingLevelView({
     tick(3);
   };
 
-  const startCountdown = () => {
+  const startCountdown = async () => {
     if (phase !== "idle") return;
+    // speech-recognition permission is asked here, never mid-reading
+    liveOkRef.current = await live.prepare(speechLang ?? lang);
     runCountdown();
   };
 
@@ -367,12 +390,13 @@ export default function ReadingLevelView({
     setPhase("saving");
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const { durationSec, audioBase64, audioUri, waveform } = await finish();
+    const liveTranscript = await live.stop();
     const t0 = recStartRef.current;
     const lineTimesMs = lines.map((_, k) => {
       const t = lineTimesRef.current[k];
       return t ? Math.max(0, t - t0) : -1;
     });
-    onRecordingComplete(durationSec, audioBase64, audioUri, waveform, lineTimesMs);
+    onRecordingComplete(durationSec, audioBase64, audioUri, waveform, lineTimesMs, liveTranscript);
   };
 
   const cycleSpeed = () => {

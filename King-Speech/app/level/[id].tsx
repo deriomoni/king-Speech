@@ -55,6 +55,7 @@ import OscarDeepReport from "@/components/oscar/OscarDeepReport";
 import { useRoyalAccess } from "@/lib/subscription";
 import { maybeShowInterstitial, preloadInterstitial } from "@/lib/ads";
 import WarmupLevelView from "@/components/warmup/WarmupLevelView";
+import { readingAccuracy } from "@/services/textAccuracy";
 import { FirstTimeHint } from "@/components/LevelHint";
 import DevSkipButton from "@/components/DevSkipButton";
 import { getModuleFromLevelId, getInterviewVariantsForLevel } from "@/constants/contentLoader";
@@ -583,6 +584,7 @@ export default function LevelScreen() {
     audioUri?: string,
     waveform?: number[],
     lineTimesMs?: number[],
+    liveTranscript?: string,
   ) => {
     if (isReadingLevel) {
       // Reading levels open the self-review screen immediately (so the player
@@ -615,15 +617,18 @@ export default function LevelScreen() {
       // scorer (honest per-aspect 1..5 + a result-based tip). Falls back to the
       // local heuristic below if the server is unreachable.
       if (isReadingLevel && audioBase64 && audioBase64.length > 100) {
+        const scriptText =
+          readingMeta?.fullText || (level?.tasks ?? []).map((tk) => tk.content).filter(Boolean).join("\n\n");
         const pro = await analyzeSpeechPro({
           audioBase64,
+          // text accuracy from the words heard live while the player read
+          liveTextMatch: liveTranscript ? readingAccuracy(scriptText, liveTranscript) : null,
           title: readingMeta?.workTitle,
           moduleNumber: level?.module ?? 0,
           lang,
           durationSeconds,
           mode: "reading",
-          scriptText:
-            readingMeta?.fullText || (level?.tasks ?? []).map((tk) => tk.content).filter(Boolean).join("\n\n"),
+          scriptText,
           // a kk reading level without a Kazakh work shows Russian text
           sttLang: lang === "kk" && !hasKazakhLiterature(getModuleFromReadingId(levelId)) ? "ru" : lang,
         });
@@ -1048,6 +1053,7 @@ export default function LevelScreen() {
       <View style={[styles.container, { backgroundColor: readingBg }]}>
         <FirstTimeHint kind="reading" />
         <ReadingLevelView
+          speechLang={lang === "kk" && !hasKazakhLiterature(getModuleFromReadingId(levelId)) ? "ru" : lang}
           fullText={fullText}
           accentColor={accent}
           moduleColor={readingModuleColor}

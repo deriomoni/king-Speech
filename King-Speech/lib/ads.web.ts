@@ -4,4 +4,3 @@ export async function showRewarded(): Promise<boolean> {
 }
 export function preloadInterstitial() {}
 export function maybeShowInterstitial() {}
-export function setTesterAds(_on: boolean) {}

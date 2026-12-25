@@ -127,7 +127,7 @@ const plugins: ExpoConfig["plugins"] = [
       microphonePermission:
         "King Speech использует микрофон для распознавания твоей речи в упражнениях.",
       speechRecognitionPermission:
-        "King Speech использует распознавание речи, чтобы сверять сказанные слова со словарём.",
+        "King Speech использует распознавание речи, чтобы сверять сказанные слова с текстом и словарём.",
       androidSpeechServicePackages: ["com.google.android.googlequicksearchbox"],
     },
   ],

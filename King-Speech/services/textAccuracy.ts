@@ -129,3 +129,31 @@ export function checkTextAccuracy(expectedText: string, transcript: string): Tex
     missedWords: exp.filter((_, k) => !hit[k]),
   };
 }
+
+// ── Reading levels ──────────────────────────────────────────────────────────
+// A reading is long, so it's checked kindly: up to 15 words changed, skipped
+// or misread still count as a 100% match; only the slips beyond that lower
+// the accuracy.
+export const READING_FREE_ERRORS = 15;
+
+function lenient(errors: number, total: number): number {
+  if (total <= 0) return 0;
+  return Math.max(0, Math.min(1, 1 - Math.max(0, errors - READING_FREE_ERRORS) / total));
+}
+
+/** Reading accuracy (0..1) from the live transcript, or null when too little
+ *  was heard to trust it (recognition didn't run / dropped out). */
+export function readingAccuracy(expectedText: string, transcript: string): number | null {
+  const r = checkTextAccuracy(expectedText, transcript);
+  if (!r.available || r.total === 0) return null;
+  const heard = wordsOf(transcript).length;
+  if (heard < r.total * 0.3) return null;
+  return lenient((1 - r.accuracy) * r.total, r.total);
+}
+
+/** The same 15-word allowance applied to a ratio measured elsewhere (server). */
+export function lenientReadingRatio(ratio: number, expectedText: string): number {
+  const total = wordsOf(expectedText).length;
+  if (total === 0) return ratio;
+  return lenient((1 - ratio) * total, total);
+}
