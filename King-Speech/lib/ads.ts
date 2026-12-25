@@ -4,9 +4,10 @@
  *   showRewarded()        — a rewarded video; resolves true once the reward is
  *                           earned (Vocabulary hint / extra time / word swap,
  *                           «Бесплатные монеты» on the coins screen)
- *   maybeShowInterstitial() — a full-screen ad after a Show Time performance,
- *                           capped: never on the first performance of a launch,
- *                           then every 2nd one and at most once per 3 minutes
+ *   maybeShowInterstitial() — a full-screen ad after a Show Time performance or
+ *                           on leaving a finished Path level, capped: never on
+ *                           the first finish of a launch, then every 2nd one
+ *                           and at most once per 3 minutes
  *
  * Real AdMob units for iOS are below. Google's public test units are used in
  * dev and whenever EXPO_PUBLIC_ADS_TEST=1 (set in EAS for TestFlight builds
@@ -64,8 +65,8 @@ export async function showRewarded(): Promise<boolean> {
   }
 }
 
-// ── interstitial after performances ─────────────────────────────────────────
-let performances = 0;
+// ── interstitial after performances / finished levels ─────────────────────────────────────────
+let finishes = 0;
 let lastShownAt = 0;
 let ready: InterstitialAd | null = null;
 let loading = false;
@@ -86,10 +87,10 @@ export function preloadInterstitial() {
   });
 }
 
-/** Called after a finished performance (free plan only). */
+/** Called after a finished performance or level (free plan only). */
 export function maybeShowInterstitial() {
-  performances += 1;
-  const due = performances >= 2 && performances % 2 === 0 && Date.now() - lastShownAt > 3 * 60 * 1000;
+  finishes += 1;
+  const due = finishes >= 2 && finishes % 2 === 0 && Date.now() - lastShownAt > 3 * 60 * 1000;
   if (!due || !ready) { preloadInterstitial(); return; }
   const ad = ready;
   ready = null;

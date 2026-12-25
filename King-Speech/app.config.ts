@@ -59,6 +59,9 @@ const plugins: ExpoConfig["plugins"] = [
     {
       iosAppId: process.env.ADMOB_IOS_APP_ID || "ca-app-pub-7603542481057850~8991006411",
       androidAppId: process.env.ADMOB_ANDROID_APP_ID || "ca-app-pub-3940256099942544~3347511713",
+      // Google's SKAdNetwork id: lets iOS attribute installs from AdMob ads
+      // without tracking (required by Google for full iOS fill).
+      skAdNetworkItems: ["cstr6suwn9.skadnetwork"],
     },
   ],
   // Own dev client — needed for the native face-tracking modules (no Expo Go).

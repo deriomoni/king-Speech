@@ -54,6 +54,7 @@ import { useTheme } from "@/context/ThemeContext";
 import TaskFlowView from "@/components/TaskFlowView";
 import OscarDeepReport from "@/components/oscar/OscarDeepReport";
 import { useRoyalAccess } from "@/lib/subscription";
+import { maybeShowInterstitial, preloadInterstitial } from "@/lib/ads";
 import WarmupLevelView from "@/components/warmup/WarmupLevelView";
 import DevSkipButton from "@/components/DevSkipButton";
 import { getModuleFromLevelId, getInterviewVariantsForLevel } from "@/constants/contentLoader";
@@ -371,7 +372,17 @@ export default function LevelScreen() {
   const [showReadingReview, setShowReadingReview] = useState(false);
   const [readingAudioUri, setReadingAudioUri] = useState<string | null>(null);
   // Oscar v6.7 (Royal / Emperor): the deep review opens over the reading review.
-  const { hasRoyal } = useRoyalAccess();
+  const { hasRoyal, loaded: planLoaded } = useRoyalAccess();
+  // Free plan: an occasional full-screen ad as the player leaves a finished
+  // level (lib/ads caps the frequency). Never between the warm-up and the
+  // interview it leads into.
+  const isFreePlan = planLoaded && !hasRoyal;
+  useEffect(() => {
+    if (isFreePlan) preloadInterstitial();
+  }, [isFreePlan]);
+  const adOnLevelExit = React.useCallback(() => {
+    if (isFreePlan && getBaseType(levelId) !== "warmup") maybeShowInterstitial();
+  }, [isFreePlan, levelId]);
   const [oscarReading, setOscarReading] = useState<{ base64?: string; uri?: string } | null>(null);
   const [readingWaveform, setReadingWaveform] = useState<number[] | null>(null);
   // When each line lit up during the capture — replays the karaoke on listen-back.
@@ -396,6 +407,7 @@ export default function LevelScreen() {
     // Keep the opaque victory widget up until navigation swaps the screen —
     // hiding it first briefly revealed the finished level during the transition.
     setScores([]);
+    adOnLevelExit();
     if (!nextLevel) {
       // Alert.alert is a no-op on web — use the shared glass dialog (Figma
       // 133:167 "Путь · Все уровни пройдены").
@@ -412,14 +424,15 @@ export default function LevelScreen() {
     } else {
       router.replace({ pathname: "/level/[id]", params: { id: nextLevel.id } });
     }
-  }, [nextLevel, t]);
+  }, [nextLevel, t, adOnLevelExit]);
 
   const handleLevelCompleteMap = React.useCallback(() => {
     // Don't hide the widget first — it covers the finished level until the tabs
     // screen replaces it.
     setScores([]);
+    adOnLevelExit();
     leaveTo("/(tabs)");
-  }, []);
+  }, [adOnLevelExit]);
 
   // If this screen is reused for a different level (router.replace to
   // /level/[id]), make sure a leftover victory widget doesn't linger.
