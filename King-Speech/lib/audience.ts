@@ -57,6 +57,19 @@ export function ageIdOf(user: Pick<UserProfile, "age" | "birthday"> | null | und
   return user?.age ?? null;
 }
 
+/** The player's age in years: exact from the birthday, otherwise the lower
+ *  end of the range they picked (so age-gated content never shows too early). */
+export function playerYears(user: Pick<UserProfile, "age" | "birthday"> | null | undefined): number | null {
+  const years = yearsFromBirthday(user?.birthday);
+  if (years != null) return years;
+  const id = user?.age;
+  if (!id) return null;
+  if (id === "under14") return 10;
+  if (id === "67plus") return 67;
+  const lo = parseInt(id, 10);
+  return Number.isFinite(lo) ? lo : null;
+}
+
 export function audienceOf(user: Pick<UserProfile, "age" | "birthday" | "survey"> | null | undefined): Audience {
   const ageId = ageIdOf(user);
   const age = ageId ? AGE_MAP[ageId] ?? null : null;

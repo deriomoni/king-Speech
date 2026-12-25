@@ -564,7 +564,8 @@ export default function ShowtimePlaybackScreen() {
     // then open the next level fresh — exactly like tapping its tile on the map.
     if (isAuthorRun) {
       // Back to My Studio (the stage and this screen close) — or to the toast.
-      if (toastId) router.dismissTo({ pathname: "/toast/[id]", params: { id: toastId } });
+      if (toastId?.startsWith("author-")) router.dismissTo({ pathname: "/toast-author", params: { id: toastId.slice(7) } });
+      else if (toastId) router.dismissTo({ pathname: "/toast/[id]", params: { id: toastId } });
       else router.dismissTo("/author");
       return;
     }

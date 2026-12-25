@@ -6,6 +6,7 @@ import * as path from "node:path";
 import { speechToTextFast, computeLoudness, detectAudioFormat, STT_MODEL, type AudioLoudness } from "./audio";
 import { chatComplete, CLAUDE_MODEL } from "./llm";
 import { analyzeOscarDeep, levelKindOf } from "./oscarDeep";
+import { parseToastRequest, writeToast } from "./toastWriter";
 
 // ── speech-analysis speed helpers ────────────────────────────────────────────
 
@@ -512,6 +513,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // a timeline of breaks / quiet spots / wobbles / pauses, tips and drills.
   // Contract: { clips: [{ audioBase64, label, text? }] (1..8), lang, kind,
   //   ageGroup?, gender? } → OscarReport (server/oscarDeep.ts).
+  // «Авторский тост»: Claude writes / rewrites a toast (server/toastWriter.ts).
+  // The free-plan limit (7 toasts) is counted on the device.
+  let toastInFlight = 0;
+  app.post("/api/toast/write", async (req: Request, res: Response) => {
+    const r = parseToastRequest(req.body, getLang(req.body));
+    if (!r) return res.status(400).json({ error: "occasion" });
+    if (toastInFlight >= 12) return res.status(503).json({ error: "overloaded" });
+    toastInFlight++;
+    try {
+      return res.json(await writeToast(r));
+    } catch (err) {
+      console.error("toast/write error:", err);
+      return res.status(503).json({ error: "failed" });
+    } finally {
+      toastInFlight--;
+    }
+  });
+
   app.post("/api/oscar/deep", async (req: Request, res: Response) => {
     try {
       const lang = getLang(req.body);
