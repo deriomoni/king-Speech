@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, StyleSheet, Pressable } from "react-native";
 import Animated, { FadeIn, FadeInDown, FadeOut, ZoomIn } from "react-native-reanimated";
 import * as Haptics from "@/lib/haptics";
 import { useTheme } from "@/context/ThemeContext";
@@ -25,6 +25,61 @@ export function SpecialTaskCard({ lang, name, how, tint }: { lang: Lang; name: s
       </View>
       <Text style={[st.name, { color: theme.text }]}>{name}</Text>
       <Text style={[st.how, { color: theme.text }]}>{how}</Text>
+    </Animated.View>
+  );
+}
+
+/**
+ * The first screen of a reading level with a special task: «Уровень с особым
+ * заданием», the task's name and its conditions, then «Понятно» — after which
+ * the level shows the text preview with «Начать».
+ */
+export function SpecialTaskIntro({
+  lang, name, how, tint, bgColor, topPad, bottomPad, onDone,
+}: { lang: Lang; name: string; how: string; tint: string; bgColor: string; topPad: number; bottomPad: number; onDone: () => void }) {
+  const { theme } = useTheme();
+  const rules = (how.match(/[^.!?]+[.!?]*/g) ?? [how]).map((x) => x.trim()).filter(Boolean);
+  return (
+    <Animated.View
+      exiting={FadeOut.duration(260)}
+      style={[StyleSheet.absoluteFill, st.intro, { backgroundColor: bgColor, paddingTop: topPad + rs(64), paddingBottom: bottomPad + rs(28) }]}
+    >
+      <Animated.View entering={FadeInDown.duration(420)} style={{ gap: rs(14) }}>
+        <View style={[st.pill, { backgroundColor: theme.accent, alignSelf: "flex-start" }]}>
+          <Text style={[st.pillText, { color: theme.accentText }]}>
+            {pickLang(lang, { ru: "ОСОБОЕ ЗАДАНИЕ", en: "SPECIAL TASK", kk: "ЕРЕКШЕ ТАПСЫРМА" })}
+          </Text>
+        </View>
+        <Text style={[st.introKicker, { color: theme.textMuted }]}>
+          {pickLang(lang, { ru: "Уровень с особым заданием", en: "A level with a special task", kk: "Ерекше тапсырмасы бар деңгей" })}
+        </Text>
+        <Text style={[st.introName, { color: theme.text }]}>{name}</Text>
+      </Animated.View>
+
+      <View style={{ flex: 1 }} />
+
+      <Animated.View entering={FadeInDown.delay(180).duration(420)} style={[st.rulesCard, { backgroundColor: tint + "1A", borderColor: tint + "55" }]}>
+        <Text style={[st.rulesLabel, { color: tint }]}>{pickLang(lang, { ru: "УСЛОВИЯ", en: "THE RULES", kk: "ШАРТТАРЫ" })}</Text>
+        {rules.map((r, i) => (
+          <View key={i} style={st.ruleRow}>
+            <View style={[st.ruleDot, { backgroundColor: tint }]} />
+            <Text style={[st.ruleText, { color: theme.text }]}>{r}</Text>
+          </View>
+        ))}
+      </Animated.View>
+
+      <Animated.View entering={FadeIn.delay(350)}>
+        <Pressable
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+            onDone();
+          }}
+          style={({ pressed }) => [st.introBtn, { backgroundColor: theme.accent, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+          accessibilityRole="button"
+        >
+          <Text style={[st.introBtnText, { color: theme.accentText }]}>{pickLang(lang, { ru: "Понятно", en: "Got it", kk: "Түсінікті" })}</Text>
+        </Pressable>
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -78,6 +133,16 @@ export function RuleFlash({ lang, rule, bgColor, onDone }: { lang: Lang; rule: s
 }
 
 const st = StyleSheet.create({
+  intro: { paddingHorizontal: rs(24), zIndex: 20 },
+  introKicker: { fontFamily: "Geologica_600SemiBold", fontSize: rs(15) },
+  introName: { fontFamily: "Geologica_900Black", fontSize: rs(40), lineHeight: rs(44), letterSpacing: -rs(1) },
+  rulesCard: { borderWidth: 1.5, borderRadius: rs(24), padding: rs(20), gap: rs(12), marginBottom: rs(20) },
+  rulesLabel: { fontFamily: "Geologica_700Bold", fontSize: rs(12), letterSpacing: rs(1) },
+  ruleRow: { flexDirection: "row", gap: rs(12), alignItems: "flex-start" },
+  ruleDot: { width: rs(7), height: rs(7), borderRadius: rs(4), marginTop: rs(8) },
+  ruleText: { flex: 1, fontFamily: "Geologica_500Medium", fontSize: rs(16), lineHeight: rs(23) },
+  introBtn: { height: rs(56), borderRadius: rs(28), alignItems: "center", justifyContent: "center" },
+  introBtnText: { fontFamily: "Geologica_700Bold", fontSize: rs(17) },
   card: { borderRadius: rs(22), borderWidth: 1.5, padding: rs(18), gap: rs(10), alignItems: "flex-start" },
   pill: { paddingHorizontal: rs(12), paddingVertical: rs(6), borderRadius: rs(20) },
   pillText: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(12), letterSpacing: rs(1) },

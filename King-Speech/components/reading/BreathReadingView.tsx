@@ -17,7 +17,7 @@ import NextChevron from "@/components/NextChevron";
 import { readingInk, readingTint } from "@/components/reading/readingTheme";
 import type { BreathText } from "@/constants/breathTexts";
 import { rs } from "@/lib/responsive";
-import { SpecialTaskCard, RuleFlash } from "@/components/reading/SpecialTask";
+import { SpecialTaskIntro, RuleFlash } from "@/components/reading/SpecialTask";
 import { BODY_LINE, BODY_SIZE, heroSizeFor } from "@/components/ReadingLevelView";
 
 /**
@@ -78,6 +78,8 @@ export default function BreathReadingView({ text, moduleColor, bgColor, topPad, 
   };
 
   const L = (ru: string, en: string, kk: string) => pickLang(lang, { ru, en, kk });
+  // the special-task screen first, then the text preview with «Начать»
+  const [introDone, setIntroDone] = useState(false);
   const last = block >= text.blocks.length - 1;
 
   return (
@@ -108,18 +110,10 @@ export default function BreathReadingView({ text, moduleColor, bgColor, topPad, 
 
       <View style={st.stage}>
         {block < 0 ? (
-          <View style={{ alignSelf: "stretch" }}>
-            <SpecialTaskCard
-              lang={lang}
-              tint={tint}
-              name={L("Речевое дыхание", "Speech breathing", "Сөйлеу тынысы")}
-              how={L(
-                "Перед каждым блоком сделай спокойный вдох животом, а потом прочитай весь блок вслух на одном выдохе. Блоки растут — дыхание должно становиться длиннее. Не добирай воздух посередине.",
-                "Before each block take a calm belly breath, then read the whole block aloud on one exhale. The blocks grow, so your breath has to last longer. Don't sneak a breath in the middle.",
-                "Әр блоктың алдында іштен сабырлы дем алып, бүкіл блокты бір дем шығарумен дауыстап оқыңыз. Блоктар ұзара береді — тынысыңыз да ұзаруы керек. Ортасында қайта дем алмаңыз.",
-              )}
-            />
-          </View>
+          // preview of the text before «Начать»
+          <ScrollView style={{ alignSelf: "stretch" }} contentContainerStyle={st.blockScroll} showsVerticalScrollIndicator={false}>
+            <Text style={[st.block, { color: theme.text, fontFamily: R.type.bodyFont, opacity: 0.85 }]}>{text.blocks.join("\n\n")}</Text>
+          </ScrollView>
         ) : inhale ? (
           <Animated.View key={`in-${block}`} entering={FadeIn.duration(250)} exiting={FadeOut.duration(200)} style={st.inhaleBox}>
             <Animated.View style={[st.ring, { borderColor: tint, backgroundColor: tint + "22" }, ringStyle]} />
@@ -153,6 +147,23 @@ export default function BreathReadingView({ text, moduleColor, bgColor, topPad, 
             </Pressable>
           ) : null}
         </Animated.View>
+      ) : null}
+
+      {!introDone ? (
+        <SpecialTaskIntro
+          lang={lang}
+          tint={tint}
+          bgColor={bgColor}
+          topPad={topPad}
+          bottomPad={bottomPad}
+          name={L("Речевое дыхание", "Speech breathing", "Сөйлеу тынысы")}
+          how={L(
+                "Перед каждым блоком сделай спокойный вдох животом, а потом прочитай весь блок вслух на одном выдохе. Блоки растут — дыхание должно становиться длиннее. Не добирай воздух посередине.",
+                "Before each block take a calm belly breath, then read the whole block aloud on one exhale. The blocks grow, so your breath has to last longer. Don't sneak a breath in the middle.",
+                "Әр блоктың алдында іштен сабырлы дем алып, бүкіл блокты бір дем шығарумен дауыстап оқыңыз. Блоктар ұзара береді — тынысыңыз да ұзаруы керек. Ортасында қайта дем алмаңыз.",
+              )}
+          onDone={() => setIntroDone(true)}
+        />
       ) : null}
 
       {showRule ? (

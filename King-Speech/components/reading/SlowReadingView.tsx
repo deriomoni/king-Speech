@@ -9,7 +9,7 @@ import { reading as R } from "@/theme/tokens";
 import ReadingText, { tokenizeReading } from "@/components/ReadingText";
 import { readingInk, readingTint } from "@/components/reading/readingTheme";
 import { rs } from "@/lib/responsive";
-import { SpecialTaskCard, RuleFlash } from "@/components/reading/SpecialTask";
+import { SpecialTaskIntro, RuleFlash } from "@/components/reading/SpecialTask";
 import { BODY_LINE, BODY_SIZE, heroSizeFor } from "@/components/ReadingLevelView";
 
 type LaidLine = { text: string; y: number };
@@ -144,6 +144,8 @@ export default function SlowReadingView({ fullText, moduleColor, bgColor, topPad
   };
 
   const label = (ru: string, en: string, kk: string) => pickLang(lang, { ru, en, kk });
+  // the special-task screen first, then the text preview with «Начать»
+  const [introDone, setIntroDone] = useState(false);
 
   return (
     <View style={[st.root, { backgroundColor: bgColor }]}>
@@ -170,20 +172,6 @@ export default function SlowReadingView({ fullText, moduleColor, bgColor, topPad
           {author ? <Text numberOfLines={1} style={[st.author, { color: readingInk(dark, 0.55) }]}>{author.toUpperCase()}</Text> : null}
         </Animated.View>
 
-        {phase === "idle" ? (
-          <View style={{ marginTop: rs(20) }}>
-            <SpecialTaskCard
-              lang={lang}
-              tint={tint}
-              name={label("Медленное чтение", "Slow reading", "Баяу оқу")}
-              how={label(
-                "Читай вслух только подсвеченное слово. После каждого слова — пауза такой же длины: молчи и держи темп. Так ты отучаешься тараторить и вдумываешься в каждое слово. Запись не ведётся.",
-                "Read aloud only the lit word. After each word comes a pause just as long — stay silent and keep the pace. It breaks the habit of rushing and makes you weigh every word. Nothing is recorded.",
-                "Тек жарқыраған сөзді дауыстап оқыңыз. Әр сөзден кейін дәл сондай ұзақ үзіліс болады — үндемей, қарқынды ұстаңыз. Осылай асығыс сөйлеуден арылып, әр сөзге ой жүгіртесіз. Жазба жүргізілмейді.",
-              )}
-            />
-          </View>
-        ) : null}
 
         <View onLayout={(e) => (canvasTop.current = e.nativeEvent.layout.y)} style={{ marginTop: rs(26) }}>
           <ReadingText
@@ -230,6 +218,23 @@ export default function SlowReadingView({ fullText, moduleColor, bgColor, topPad
           </Pressable>
         )}
       </View>
+
+      {!introDone ? (
+        <SpecialTaskIntro
+          lang={lang}
+          tint={tint}
+          bgColor={bgColor}
+          topPad={topPad}
+          bottomPad={bottomPad}
+          name={label("Медленное чтение", "Slow reading", "Баяу оқу")}
+          how={label(
+                "Читай вслух только подсвеченное слово. После каждого слова — пауза такой же длины: молчи и держи темп. Так ты отучаешься тараторить и вдумываешься в каждое слово. Запись не ведётся.",
+                "Read aloud only the lit word. After each word comes a pause just as long — stay silent and keep the pace. It breaks the habit of rushing and makes you weigh every word. Nothing is recorded.",
+                "Тек жарқыраған сөзді дауыстап оқыңыз. Әр сөзден кейін дәл сондай ұзақ үзіліс болады — үндемей, қарқынды ұстаңыз. Осылай асығыс сөйлеуден арылып, әр сөзге ой жүгіртесіз. Жазба жүргізілмейді.",
+              )}
+          onDone={() => setIntroDone(true)}
+        />
+      ) : null}
 
       {showRule ? (
         <RuleFlash

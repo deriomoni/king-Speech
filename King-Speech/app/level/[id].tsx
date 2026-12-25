@@ -1008,7 +1008,6 @@ export default function LevelScreen() {
     if (breathText && !breathDone) {
       return (
         <View style={[styles.container, { backgroundColor: readingBg }]}>
-          <FirstTimeHint kind="reading-breath" />
           <BreathReadingView
             text={breathText}
             moduleColor={readingModuleColor}
@@ -1023,7 +1022,6 @@ export default function LevelScreen() {
     if (isSlowReadingModule(level.module)) {
       return (
         <View style={[styles.container, { backgroundColor: readingBg }]}>
-          <FirstTimeHint kind="reading-slow" />
           <SlowReadingView
             fullText={fullText}
             moduleColor={readingModuleColor}
