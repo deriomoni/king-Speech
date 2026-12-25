@@ -35,8 +35,6 @@ function BoldCheck({ size, color }: { size: number; color: string }) {
 export function InterviewHint({ tip, lang, question, locked = false }: { tip: SpeechTip; lang: Lang; question?: string; locked?: boolean }) {
   const { theme } = useTheme();
   const [open, setOpen] = useState(false);
-  // the hint is only for before the take: once recording starts it folds away
-  useEffect(() => { if (locked) setOpen(false); }, [locked]);
   const [ai, setAi] = useState<AnswerHint | null>(null);
   useEffect(() => {
     if (!question) return;
@@ -51,20 +49,21 @@ export function InterviewHint({ tip, lang, question, locked = false }: { tip: Sp
   }, [question, lang]);
   const title = ai ? ai.title : gx(pickLang(lang, tip.title));
   const body = ai ? ai.body : gx(pickLang(lang, tip.body));
+  // the hint is only for before the take: once recording starts it fades away
+  if (locked) return null;
   return (
-    <Animated.View layout={HINT_LAYOUT} entering={FadeIn.delay(900).duration(500)} style={st.hintWrap}>
+    <Animated.View layout={HINT_LAYOUT} entering={FadeIn.delay(900).duration(500)} exiting={FadeOut.duration(400)} style={st.hintWrap}>
       <Pressable
         onPress={() => setOpen((v) => !v)}
-        disabled={locked && !open}
         hitSlop={8}
-        style={[st.hintHead, locked && !open && { opacity: 0.45 }]}
+        style={st.hintHead}
         accessibilityRole="button"
-        accessibilityState={{ expanded: open, disabled: locked && !open }}
+        accessibilityState={{ expanded: open }}
       >
         <Text style={[st.hintTitle, { color: theme.accentInk }]} numberOfLines={1}>
           {pickLang(lang, { ru: "Подсказка", en: "Hint", kk: "Кеңес" })}
         </Text>
-        <Ionicons name={locked && !open ? "lock-closed" : open ? "chevron-up" : "chevron-down"} size={rs(14)} color={theme.textMuted} />
+        <Ionicons name={open ? "chevron-up" : "chevron-down"} size={rs(14)} color={theme.textMuted} />
       </Pressable>
       {open ? (
         <Animated.View entering={FadeIn.delay(180).duration(420)} exiting={FadeOut.duration(320)}>

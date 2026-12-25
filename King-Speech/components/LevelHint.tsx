@@ -1,10 +1,10 @@
 // The one «how to play» hint every mode shows the first time a player opens it:
-// a bottom card over a dimmed screen — title, one line of what it is, three
-// short numbered steps and «Понятно». `LevelHint` is driven by the caller;
+// a bottom card over a dimmed screen — the mode's name, one plain sentence of
+// what to do and «Понятно». It rises gently once the level screen is open. `LevelHint` is driven by the caller;
 // `FirstTimeHint` remembers on its own which kinds were already shown.
 import React, { useEffect, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from "react-native-reanimated";
+import Animated, { Easing, FadeIn, FadeOut, SlideInDown, SlideOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "@/lib/haptics";
@@ -12,91 +12,63 @@ import { useTheme } from "@/context/ThemeContext";
 import { useLang, pickLang, type Lang } from "@/context/LangContext";
 import { rs } from "@/lib/responsive";
 
-export type HintKind =
-  | "warmup"
-  | "interview"
-  | "tonguetwister"
-  | "reading"
-  | "reading-breath"
-  | "reading-slow"
-  | "vocabulary"
-  | "showtime";
+export type HintKind = "warmup" | "interview" | "tonguetwister" | "reading" | "vocabulary" | "showtime";
 
 type L = { ru: string; en: string; kk: string };
-const HINTS: Record<HintKind, { title: L; sub: L; steps: L[] }> = {
+const HINTS: Record<HintKind, { title: L; text: L }> = {
   warmup: {
     title: { ru: "Разминка", en: "Warm-up", kk: "Жаттығу" },
-    sub: { ru: "Готовим голос перед выступлением", en: "Getting your voice ready", kk: "Дауысты сөйлеуге дайындаймыз" },
-    steps: [
-      { ru: "Смотри на подсказку на экране", en: "Follow the cue on the screen", kk: "Экрандағы нұсқауды қара" },
-      { ru: "Делай упражнение вслух", en: "Do the exercise out loud", kk: "Жаттығуды дауыстап жаса" },
-      { ru: "Пройди все — и голос готов", en: "Finish them all — your voice is ready", kk: "Барлығын өт — дауыс дайын" },
-    ],
+    text: {
+      ru: "Повторяйте упражнения за подсказками на экране и делайте их вслух — так голос разогреется перед выступлением.",
+      en: "Follow the cues on the screen and do each exercise out loud — it warms your voice up before you speak.",
+      kk: "Экрандағы нұсқаулар бойынша жаттығуларды дауыстап орындаңыз — дауыс сөйлеуге дайындалады.",
+    },
   },
   interview: {
     title: { ru: "Интервью", en: "Interview", kk: "Сұхбат" },
-    sub: { ru: "Отвечай на вопросы вслух", en: "Answer the questions out loud", kk: "Сұрақтарға дауыстап жауап бер" },
-    steps: [
-      { ru: "Прочитай вопрос и нажми запись", en: "Read the question and tap record", kk: "Сұрақты оқып, жазуды бас" },
-      { ru: "Ответь своими словами", en: "Answer in your own words", kk: "Өз сөзіңмен жауап бер" },
-      { ru: "Нажми «Далее» — Оскар оценит", en: "Tap «Next» — Oscar will score it", kk: "«Әрі қарай» бас — Оскар бағалайды" },
-    ],
+    text: {
+      ru: "Прочитайте вопрос, нажмите запись и ответьте своими словами — как на настоящем интервью.",
+      en: "Read the question, tap record and answer in your own words — just like a real interview.",
+      kk: "Сұрақты оқып, жазуды басыңыз да, өз сөзіңізбен жауап беріңіз — нағыз сұхбаттағыдай.",
+    },
   },
   tonguetwister: {
     title: { ru: "Скороговорки", en: "Tongue twisters", kk: "Жаңылтпаштар" },
-    sub: { ru: "Тренируем чёткость речи", en: "Training clear speech", kk: "Сөздің анықтығын жаттықтырамыз" },
-    steps: [
-      { ru: "Прочитай скороговорку про себя", en: "Read the twister to yourself", kk: "Жаңылтпашты іштей оқы" },
-      { ru: "Нажми запись и скажи её вслух", en: "Tap record and say it out loud", kk: "Жазуды басып, дауыстап айт" },
-      { ru: "Сначала чётко, потом быстрее", en: "Clear first, then faster", kk: "Алдымен анық, сосын жылдам" },
-    ],
+    text: {
+      ru: "Читайте вслух скороговорки в удобном для вас темпе.",
+      en: "Read the tongue twisters out loud at a pace that feels right for you.",
+      kk: "Жаңылтпаштарды өзіңізге ыңғайлы қарқынмен дауыстап оқыңыз.",
+    },
   },
   reading: {
     title: { ru: "Чтение", en: "Reading", kk: "Оқу" },
-    sub: { ru: "Читаем текст вслух", en: "Reading a text out loud", kk: "Мәтінді дауыстап оқимыз" },
-    steps: [
-      { ru: "Нажми запись и читай вслух", en: "Tap record and read out loud", kk: "Жазуды басып, дауыстап оқы" },
-      { ru: "Не спеши, делай паузы на точках", en: "Don't rush, pause at full stops", kk: "Асықпа, нүктеде кідір" },
-      { ru: "Оскар оценит подачу и точность", en: "Oscar scores delivery and accuracy", kk: "Оскар жеткізу мен дәлдікті бағалайды" },
-    ],
-  },
-  "reading-breath": {
-    title: { ru: "Речевое дыхание", en: "Speech breathing", kk: "Сөйлеу тынысы" },
-    sub: { ru: "Перед чтением — дыхание", en: "Breathing before the reading", kk: "Оқу алдында — тыныс" },
-    steps: [
-      { ru: "Сделай спокойный вдох", en: "Take a calm breath in", kk: "Баяу дем ал" },
-      { ru: "Прочитай фразу на одном выдохе", en: "Read the phrase on one breath out", kk: "Фразаны бір демде оқы" },
-      { ru: "Нажми «Следующий вдох»", en: "Tap «Next breath»", kk: "«Келесі дем» бас" },
-    ],
-  },
-  "reading-slow": {
-    title: { ru: "Медленное чтение", en: "Slow reading", kk: "Баяу оқу" },
-    sub: { ru: "Отучаемся спешить", en: "Breaking the habit of rushing", kk: "Асығуды қоямыз" },
-    steps: [
-      { ru: "Слова загораются по одному", en: "Words light up one by one", kk: "Сөздер бір-бірден жанады" },
-      { ru: "Читай вслух только горящее слово", en: "Read only the lit word out loud", kk: "Тек жанған сөзді оқы" },
-      { ru: "В паузе молчи", en: "Stay silent in the pause", kk: "Кідірісте үндеме" },
-    ],
+    text: {
+      ru: "Нажмите запись и читайте текст вслух спокойно, с паузами. Оскар оценит подачу и точность.",
+      en: "Tap record and read the text out loud, calmly, with pauses. Oscar will score your delivery and accuracy.",
+      kk: "Жазуды басып, мәтінді асықпай, кідірістермен дауыстап оқыңыз. Оскар жеткізу мен дәлдікті бағалайды.",
+    },
   },
   vocabulary: {
     title: { ru: "Словарный запас", en: "Vocabulary", kk: "Сөздік қор" },
-    sub: { ru: "Синонимы на скорость", en: "Synonyms against the clock", kk: "Жылдамдыққа синонимдер" },
-    steps: [
-      { ru: "Нажми «Стоп» — получишь слово", en: "Tap «Stop» — you'll get a word", kk: "«Стоп» бас — сөз аласың" },
-      { ru: "Нажми «Старт» и говори синонимы", en: "Tap «Start» and say synonyms", kk: "«Старт» басып, синонимдер айт" },
-      { ru: "За каждый синоним +3 очка", en: "+3 points for each synonym", kk: "Әр синоним үшін +3 ұпай" },
-    ],
+    text: {
+      ru: "Остановите барабан, чтобы получить слово, и называйте вслух как можно больше синонимов.",
+      en: "Stop the drum to get a word, then say as many synonyms out loud as you can.",
+      kk: "Сөз алу үшін барабанды тоқтатып, мүмкіндігінше көп синонимді дауыстап айтыңыз.",
+    },
   },
   showtime: {
     title: { ru: "Show Time", en: "Show Time", kk: "Show Time" },
-    sub: { ru: "Выступление перед залом", en: "A speech in front of a hall", kk: "Зал алдында сөйлеу" },
-    steps: [
-      { ru: "Говори речь вслух, глядя в зал", en: "Give the speech out loud to the hall", kk: "Залға қарап, дауыстап сөйле" },
-      { ru: "Жёлтая стрелка листает текст", en: "The yellow arrow scrolls the text", kk: "Сары жебе мәтінді айналдырады" },
-      { ru: "Зал реагирует на твою подачу", en: "The hall reacts to your delivery", kk: "Зал сенің жеткізуіңе жауап береді" },
-    ],
+    text: {
+      ru: "Произнесите речь вслух перед залом. Жёлтая стрелка листает текст, а зал реагирует на вашу подачу.",
+      en: "Give the speech out loud to the hall. The yellow arrow scrolls the text, and the hall reacts to your delivery.",
+      kk: "Зал алдында сөзді дауыстап айтыңыз. Сары жебе мәтінді айналдырады, ал зал сіздің жеткізуіңізге жауап береді.",
+    },
   },
 };
+
+/** wait for the level screen to finish opening before the hint comes up */
+const OPEN_DELAY_MS = 700;
+const RISE = Easing.out(Easing.cubic);
 
 export function LevelHint({ kind, visible, onDone, lang: langProp }: { kind: HintKind; visible: boolean; onDone: () => void; lang?: Lang }) {
   const { theme, themeMode } = useTheme();
@@ -106,36 +78,35 @@ export function LevelHint({ kind, visible, onDone, lang: langProp }: { kind: Hin
   const insets = useSafeAreaInsets();
   const h = HINTS[kind];
   const ink = (a: number) => (isDark ? `rgba(240,238,233,${a})` : `rgba(38,38,40,${a})`);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!visible) {
+      setReady(false);
+      return;
+    }
+    const t = setTimeout(() => setReady(true), OPEN_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [visible]);
   const close = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     onDone();
   };
+  const shown = visible && ready;
   return (
-    <Modal visible={visible} transparent animationType="none" statusBarTranslucent onRequestClose={close}>
-      {visible ? (
+    <Modal visible={shown} transparent animationType="none" statusBarTranslucent onRequestClose={close}>
+      {shown ? (
         <View style={styles.root}>
-          <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(180)} style={[StyleSheet.absoluteFill, styles.dim]}>
+          <Animated.View entering={FadeIn.duration(350)} exiting={FadeOut.duration(220)} style={[StyleSheet.absoluteFill, styles.dim]}>
             <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel={pickLang(lang, { ru: "Закрыть", en: "Close", kk: "Жабу" })} />
           </Animated.View>
           <Animated.View
-            entering={SlideInDown.springify().damping(18).stiffness(160)}
-            exiting={SlideOutDown.duration(200)}
+            entering={SlideInDown.duration(480).easing(RISE)}
+            exiting={SlideOutDown.duration(240)}
             style={[styles.card, { backgroundColor: theme.bg, paddingBottom: insets.bottom + rs(16) }]}
           >
             <View style={[styles.grabber, { backgroundColor: ink(0.15) }]} />
-            <Text style={[styles.kicker, { color: theme.accentInk }]}>{pickLang(lang, { ru: "ПОДСКАЗКА", en: "HOW IT WORKS", kk: "КЕҢЕС" })}</Text>
             <Text style={[styles.title, { color: theme.text }]}>{pickLang(lang, h.title)}</Text>
-            <Text style={[styles.sub, { color: ink(0.55) }]}>{pickLang(lang, h.sub)}</Text>
-            <View style={styles.steps}>
-              {h.steps.map((s, i) => (
-                <View key={i} style={styles.stepRow}>
-                  <View style={[styles.num, { backgroundColor: "rgba(255,216,87,0.18)" }]}>
-                    <Text style={[styles.numText, { color: theme.accentInk }]}>{i + 1}</Text>
-                  </View>
-                  <Text style={[styles.stepText, { color: theme.text }]}>{pickLang(lang, s)}</Text>
-                </View>
-              ))}
-            </View>
+            <Text style={[styles.text, { color: ink(0.75) }]}>{pickLang(lang, h.text)}</Text>
             <Pressable
               onPress={close}
               style={({ pressed }) => [styles.btn, { backgroundColor: theme.accent, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
@@ -188,17 +159,11 @@ export function FirstTimeHint({ kind, active = true }: { kind: HintKind; active?
 
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: "flex-end" },
-  dim: { backgroundColor: "rgba(0,0,0,0.55)" },
+  dim: { backgroundColor: "rgba(0,0,0,0.5)" },
   card: { borderTopLeftRadius: rs(28), borderTopRightRadius: rs(28), paddingHorizontal: rs(24), paddingTop: rs(10) },
-  grabber: { alignSelf: "center", width: rs(40), height: rs(4), borderRadius: rs(2), marginBottom: rs(18) },
-  kicker: { fontFamily: "Geologica_700Bold", fontSize: rs(12), letterSpacing: 1 },
-  title: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(28), lineHeight: rs(34), letterSpacing: -0.5, marginTop: rs(6) },
-  sub: { fontFamily: "Geologica_500Medium", fontSize: rs(15), marginTop: rs(4) },
-  steps: { gap: rs(14), marginTop: rs(22), marginBottom: rs(26) },
-  stepRow: { flexDirection: "row", alignItems: "center", gap: rs(14) },
-  num: { width: rs(32), height: rs(32), borderRadius: rs(16), alignItems: "center", justifyContent: "center" },
-  numText: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(15) },
-  stepText: { flex: 1, fontFamily: "Geologica_500Medium", fontSize: rs(16), lineHeight: rs(22) },
+  grabber: { alignSelf: "center", width: rs(40), height: rs(4), borderRadius: rs(2), marginBottom: rs(20) },
+  title: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(26), lineHeight: rs(32), letterSpacing: -0.4 },
+  text: { fontFamily: "Geologica_500Medium", fontSize: rs(17), lineHeight: rs(25), marginTop: rs(10), marginBottom: rs(28) },
   btn: { height: rs(56), borderRadius: rs(28), alignItems: "center", justifyContent: "center" },
   btnText: { fontFamily: "Geologica_700Bold", fontSize: rs(17) },
 });

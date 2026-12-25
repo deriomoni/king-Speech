@@ -29,14 +29,21 @@ export default function RoundStar({
   style?: any;
 }) {
   return (
-    // viewBox trimmed to the star's own bounds so `size` is the visible size
-    <Svg width={size} height={size} viewBox={rounded ? "3.2 2.5 23.6 23.6" : "3.9 3.2 22.2 22.2"} style={style}>
+    // viewBox trimmed to the star's own bounds so `size` is the visible size.
+    // An empty star takes its opacity on the whole view (composited as one
+    // layer): separate fill / stroke opacities stacked where they overlap and
+    // drew a light ring inside the star.
+    <Svg
+      width={size}
+      height={size}
+      viewBox={rounded ? "3.2 2.5 23.6 23.6" : "3.9 3.2 22.2 22.2"}
+      style={[style, filled ? null : { opacity: emptyOpacity }]}
+    >
       <Path
         d={D}
         fill={filled ? color : emptyColor}
-        fillOpacity={filled ? 1 : emptyOpacity}
         {...(rounded
-          ? { stroke: filled ? color : emptyColor, strokeOpacity: filled ? 1 : emptyOpacity, strokeWidth: 1.6, strokeLinejoin: "round" as const }
+          ? { stroke: filled ? color : emptyColor, strokeWidth: 1.6, strokeLinejoin: "round" as const }
           : null)}
       />
     </Svg>

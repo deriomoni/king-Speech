@@ -51,12 +51,14 @@ import { playSfx, preloadSfx, unloadSfx } from "@/lib/sfx";
 import { playHall, type HallHandle } from "@/lib/hallSound";
 
 // Walk-out sound timeline (ms from the speaker stepping out). The entrance
-// applause lasts ~2.6 s; the murmur swells in under its tail and the applause
-// fades out over it, so the room "settles" instead of cutting over.
+// applause (2.6 s clips) plays to its very end — it just keeps getting quieter
+// from early on until it's silent exactly as the clip ends, so the hall gets
+// its moment of noise and nothing is cut off. The murmur swells in under its
+// tail; both are gone before the mic opens (3 s).
 const HALL_MURMUR_START = 900;
 const HALL_MURMUR_FADE_IN_MS = 1100;
-const HALL_APPLAUSE_FADE_AT = 1500;
-const HALL_APPLAUSE_FADE_MS = 1000;
+const HALL_APPLAUSE_FADE_AT = 700;
+const HALL_APPLAUSE_FADE_MS = 1900;
 const HALL_MURMUR_FADE_OUT_MS = 1100;
 import { maybeShowInterstitial, preloadInterstitial } from "@/lib/ads";
 import { AUTHOR_READ_RESULT_KEY, splitAuthorText } from "@/lib/authorStage";

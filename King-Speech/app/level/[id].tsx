@@ -52,7 +52,7 @@ import { useTheme } from "@/context/ThemeContext";
 
 import TaskFlowView from "@/components/TaskFlowView";
 import OscarDeepReport from "@/components/oscar/OscarDeepReport";
-import { useRoyalAccess } from "@/lib/subscription";
+import { useRoyalAccess, FREE_PATH_MODULES } from "@/lib/subscription";
 import { maybeShowInterstitial, preloadInterstitial } from "@/lib/ads";
 import WarmupLevelView from "@/components/warmup/WarmupLevelView";
 import { readingAccuracy } from "@/services/textAccuracy";
@@ -418,6 +418,11 @@ export default function LevelScreen() {
       setAllDoneOpen(true);
       return;
     }
+    // free plan: the paid modules open the subscription, as on the map
+    if (!hasRoyal && nextLevel.module > FREE_PATH_MODULES && !getLevelById(nextLevel.id)?.completed) {
+      router.replace("/subscription");
+      return;
+    }
     // Route by level type — Show Time and Vocabulary have dedicated screens.
     // Previously every "next level" opened /level/[id], so advancing into a
     // Show Time level showed the generic task screen (looked like Interview).
@@ -428,7 +433,7 @@ export default function LevelScreen() {
     } else {
       router.replace({ pathname: "/level/[id]", params: { id: nextLevel.id } });
     }
-  }, [nextLevel, t, adOnLevelExit]);
+  }, [nextLevel, t, adOnLevelExit, hasRoyal, getLevelById]);
 
   const handleLevelCompleteMap = React.useCallback(() => {
     // Don't hide the widget first — it covers the finished level until the tabs
@@ -444,14 +449,13 @@ export default function LevelScreen() {
     setShowLevelComplete(false);
   }, [levelId]);
 
-  // Level finished: back to the map. Warm-up ends on its own «Голос разогрет»
-  // screen and goes straight on to the next level (the interview).
+  // Level finished: on to the next level (the last one shows «all done»).
   useEffect(() => {
     if (!showLevelComplete) return;
     // a flow that never showed a score screen still pays its coins on the way out
     payLevelReward(levelScore);
-    if (getBaseType(levelId) === "warmup" && nextLevel) handleLevelCompleteNext();
-    else handleLevelCompleteMap();
+    // straight on to the next level, never back out to the map
+    handleLevelCompleteNext();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showLevelComplete, handleLevelCompleteMap]);
 

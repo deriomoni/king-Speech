@@ -111,8 +111,5 @@ const styles = StyleSheet.create({
     fontFamily: "Geologica_800ExtraBold",
     fontSize: 34,
     color: COIN_GOLD,
-    textShadowColor: "rgba(0,0,0,0.35)",
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 6,
   },
 });

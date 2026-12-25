@@ -41,7 +41,7 @@ import StageGlassDialog from "@/components/showtime/StageGlassDialog";
 import OscarMascot from "@/components/OscarMascot";
 import CoinIcon from "@/components/CoinIcon";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useRoyalAccess } from "@/lib/subscription";
+import { useRoyalAccess, FREE_PATH_MODULES } from "@/lib/subscription";
 import OscarDeepReport from "@/components/oscar/OscarDeepReport";
 import { useStudioTrials } from "@/lib/studioTrials";
 import { showtimeHeadline } from "@/constants/showtimeHeadlines";
@@ -574,6 +574,11 @@ export default function ShowtimePlaybackScreen() {
     const idx = all.findIndex((l) => l.id === levelId);
     const next = idx >= 0 && idx < all.length - 1 ? all[idx + 1] : null;
     if (!next) return;
+    // free plan: the paid modules open the subscription, as on the map
+    if (!hasRoyal && next.module > FREE_PATH_MODULES && !getLevelById(next.id)?.completed) {
+      router.push("/subscription");
+      return;
+    }
     if (next.id.startsWith("showtime")) {
       router.push({ pathname: "/showtime-stage", params: { levelId: next.id, mode: "game" } });
     } else if (next.id.startsWith("vocabulary")) {

@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
-import { useRoyalAccess } from "@/lib/subscription";
+import { useRoyalAccess, FREE_PATH_MODULES } from "@/lib/subscription";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { getLevelsData } from "@/constants/gameContent";
 import { leaveTo } from "@/lib/nav";
 import LevelCorridor, { useCorridor } from "@/components/LevelCorridor";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -119,6 +120,7 @@ export default function VocabularyLevelScreen() {
   const { theme } = useTheme();
   const { addXP, markLevelComplete, getLevelById, claimLevelReward } = useGame();
   const { t: tr, lang: uiLang } = useLang();
+  const { hasRoyal: hasPlan } = useRoyalAccess();
   // First clear → trophy + coins, then the module transition.
   const startedAtRef = React.useRef(Date.now());
   // coins and the module-passed celebration are for the first clear only
@@ -332,7 +334,22 @@ export default function VocabularyLevelScreen() {
       const color = MODULE_COLORS[nextModule]?.color ?? "#9468FB";
       triggerModuleTransition(moduleNum, nextModule, color);
     }
-    leaveTo("/(tabs)");
+    // straight on to the next level (the corridor plays over it), not the map
+    const all = getLevelsData(uiLang);
+    const idx = all.findIndex((l) => l.id === levelId);
+    const next = idx >= 0 && idx < all.length - 1 ? all[idx + 1] : null;
+    if (!next) {
+      leaveTo("/(tabs)");
+      return;
+    }
+    // free plan: the paid modules open the subscription, as on the map
+    if (!hasPlan && next.module > FREE_PATH_MODULES && !getLevelById(next.id)?.completed) {
+      router.replace("/subscription");
+      return;
+    }
+    if (next.id.startsWith("showtime")) router.replace({ pathname: "/showtime-stage", params: { levelId: next.id, mode: "game" } });
+    else if (next.id.startsWith("vocabulary")) router.replace({ pathname: "/vocabulary-level", params: { levelId: next.id, moduleId: String(next.module), from: "path" } });
+    else router.replace({ pathname: "/level/[id]", params: { id: next.id } });
   }
 }
 
