@@ -259,7 +259,7 @@ export const PUP_HINT: SpeechTip = {
 
 /** Matches «расскажи о себе»-type questions to show PUP instead of a random tip. */
 export const ABOUT_YOURSELF_RE =
-  /(о себе|про себя|кто ты|кто вы|представь|about yourself|introduce yourself|who are you|өзіңіз туралы|өзің туралы|таныстыр)/i;
+  /((расскажи|рассказать|расскажите)[^?]{0,20}(о себе|про себя)|tell (us |me )?[^?]{0,20}about yourself|кто (ты|вы)( такой| такая| такие)?\s*\?|представься|introduce yourself|who are you\s*\?|өзіңіз туралы айт|өзің туралы айт|таныстыр)/i;
 
 export const INTERVIEW_TIPS: SpeechTip[] = [
   {

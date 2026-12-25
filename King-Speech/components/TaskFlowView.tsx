@@ -37,12 +37,11 @@ import OscarDeepReport from "@/components/oscar/OscarDeepReport";
 import { useRoyalAccess } from "@/lib/subscription";
 import type { OscarClip } from "@/services/oscarDeep";
 import { rs } from "@/lib/responsive";
+import { hintForQuestion } from "@/constants/interviewHints";
 import { InterviewHint, ChallengeWords, ChallengeResultRow, HINT_LAYOUT } from "@/components/interview/InterviewExtras";
 import {
-  ABOUT_YOURSELF_RE,
   INTERVIEW_CHALLENGE_WORDS,
   INTERVIEW_TIPS,
-  PUP_HINT,
   pickRandom,
   type SpeechTip,
 } from "@/constants/speechTips";
@@ -268,8 +267,9 @@ export default function TaskFlowView({
     questionOverrides[i] ?? (tasks[i]?.content || "");
   const [current, setCurrent] = useState<SpeechAnalysis | null>(null);
 
-  // Interview hints: one per question, rotating so the player meets new ones;
-  // «расскажи о себе» questions always get the ПУП formula instead.
+  // Interview hints: advice matched to the kind of question (an opinion, a
+  // choice, a story…; «расскажи о себе» gets the ПУП formula). Questions of no
+  // particular kind get a general tip, rotating so the player meets new ones.
   const [hintTips, setHintTips] = useState<SpeechTip[]>([]);
   useEffect(() => {
     if (!isInterview) return;
@@ -286,8 +286,7 @@ export default function TaskFlowView({
   }, [isInterview, tasks.length]);
   const hintFor = (i: number): SpeechTip | null => {
     if (!isInterview) return null;
-    if (ABOUT_YOURSELF_RE.test(questionAt(i))) return PUP_HINT;
-    return hintTips[i] ?? null;
+    return hintForQuestion(questionAt(i)) ?? hintTips[i] ?? null;
   };
 
   // «Особое задание» on the last interview question: tie 3 words (ranks 1–2)

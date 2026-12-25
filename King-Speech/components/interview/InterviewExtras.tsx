@@ -7,6 +7,7 @@ import { pickLang, type Lang } from "@/context/LangContext";
 import type { SpeechTip } from "@/constants/speechTips";
 import { rs } from "@/lib/responsive";
 import { fetchAnswerHint, type AnswerHint } from "@/services/answerHint";
+import { gx } from "@/lib/gender";
 import Svg, { Path } from "react-native-svg";
 
 /** Shared by the hint and the question card so both glide together. */
@@ -42,8 +43,8 @@ export function InterviewHint({ tip, lang, question }: { tip: SpeechTip; lang: L
       alive = false;
     };
   }, [question, lang]);
-  const title = ai ? ai.title : pickLang(lang, tip.title);
-  const body = ai ? ai.body : pickLang(lang, tip.body);
+  const title = ai ? ai.title : gx(pickLang(lang, tip.title));
+  const body = ai ? ai.body : gx(pickLang(lang, tip.body));
   return (
     <Animated.View layout={HINT_LAYOUT} entering={FadeIn.delay(900).duration(500)} style={st.hintWrap}>
       <Pressable
