@@ -27,6 +27,7 @@ import AppDialog, { type AppDialogButton } from "@/components/AppDialog";
 import { ageSummary } from "@/lib/ageLabels";
 import NameEditDialog from "@/components/account/NameEditDialog";
 import PasswordConfirmDialog from "@/components/account/PasswordConfirmDialog";
+import GuestLinkCard from "@/components/account/GuestLinkCard";
 import { storage as fbStorage, auth as fbAuth, firebaseConfigured } from "@/lib/firebase";
 
 type DialogState = { title: string; message?: string; buttons: AppDialogButton[] } | null;
@@ -59,7 +60,7 @@ export default function AccountScreen() {
   const stroke = isDark ? "rgba(240,238,233,0.06)" : "rgba(38,38,40,0.08)";
 
   const name = user?.name || (pickLang(lang, { ru: "Игрок", en: "Player", kk: "Ойыншы" }));
-  const email = user?.email || "—";
+  const email = user?.isOffline ? pickLang(lang, { ru: "Гость", en: "Guest", kk: "Қонақ" }) : user?.email || "—";
 
   const back = () => {
     if (router.canGoBack()) router.back();
@@ -119,7 +120,9 @@ export default function AccountScreen() {
   const confirmSignOut = () =>
     setDialog({
       title: pickLang(lang, { ru: "Выйти из аккаунта?", en: "Sign out?", kk: "Аккаунттан шығасыз ба?" }),
-      message: pickLang(lang, { ru: "Ты сможешь войти снова в любой момент.", en: "You can sign back in at any time.", kk: "Кез келген уақытта қайта кіре аласыз." }),
+      message: user?.isOffline
+        ? pickLang(lang, { ru: "Вы играете как гость: после выхода прогресс и записи с этого телефона пропадут. Чтобы их сохранить, сначала привяжите Apple или Google.", en: "You're playing as a guest: signing out erases your progress and recordings on this phone. To keep them, link Apple or Google first.", kk: "Сіз қонақсыз: шыққаннан кейін осы телефондағы прогресс пен жазбалар жойылады. Сақтау үшін алдымен Apple немесе Google байланыстырыңыз." })
+        : pickLang(lang, { ru: "Ты сможешь войти снова в любой момент.", en: "You can sign back in at any time.", kk: "Кез келген уақытта қайта кіре аласыз." }),
       buttons: [
         { label: pickLang(lang, { ru: "Отмена", en: "Cancel", kk: "Болдырмау" }), onPress: closeDialog },
         {
@@ -152,22 +155,8 @@ export default function AccountScreen() {
       ],
     });
 
-  const confirmDelete = () =>
-    setDialog({
-      title: pickLang(lang, { ru: "Удалить аккаунт?", en: "Delete account?", kk: "Аккаунтты жоясыз ба?" }),
-      message: pickLang(lang, { ru: "Удалятся профиль, записи, прогресс и монеты. Восстановить их будет нельзя.", en: "Your profile, recordings, progress and coins will be deleted. This can't be undone.", kk: "Профиль, жазбалар, прогресс пен монеталар жойылады. Оларды қалпына келтіру мүмкін болмайды." }),
-      buttons: [
-        { label: pickLang(lang, { ru: "Отмена", en: "Cancel", kk: "Болдырмау" }), onPress: closeDialog },
-        {
-          label: pickLang(lang, { ru: "Удалить", en: "Delete", kk: "Жою" }),
-          variant: "danger",
-          onPress: async () => {
-            closeDialog();
-            await runDelete();
-          },
-        },
-      ],
-    });
+  // the full delete flow has its own screen: what goes, how to confirm
+  const confirmDelete = () => router.push("/delete-account" as any);
 
   const runDelete = async (password?: string) => {
     const r = await deleteAccount(password);
@@ -247,6 +236,8 @@ export default function AccountScreen() {
             {pickLang(lang, { ru: "Изменить фото", en: "Change photo", kk: "Фотоны өзгерту" })}
           </Text>
         </Pressable>
+
+        {user?.isOffline ? <GuestLinkCard /> : null}
 
         {/* ДАННЫЕ */}
         <Text style={[styles.sectionLabel, { color: ink(0.5) }]}>{pickLang(lang, { ru: "ДАННЫЕ", en: "DETAILS", kk: "ДЕРЕКТЕР" })}</Text>

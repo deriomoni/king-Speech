@@ -221,16 +221,13 @@ export default function LoginScreen() {
       </Pressable>
       </Animated.View>
 
-      {/* Dev only: no Firebase keys yet → still let the team into the app. */}
-      {__DEV__ && !configured ? (
-        <Animated.View entering={FadeIn.delay(UI_AT + 400).duration(700)}>
-        <Pressable onPress={handleOffline} disabled={busy !== null} hitSlop={8} style={{ alignSelf: "center", marginTop: rs(10) }}>
-          <Text style={{ fontSize: 12, color: "rgba(255,255,255,0.55)", fontFamily: "Geologica_600SemiBold" }}>
-            dev: продолжить без входа
-          </Text>
+      {/* Guest: play right away, everything on this phone; Apple / Google
+          can be linked later in Account without losing progress. */}
+      <Animated.View entering={FadeIn.delay(UI_AT + 400).duration(700)}>
+        <Pressable onPress={handleOffline} disabled={busy !== null} hitSlop={10} style={s.guest} accessibilityRole="button">
+          <Text style={s.guestTxt}>{pickLang(lang, { ru: "Продолжить как гость", en: "Continue as guest", kk: "Қонақ ретінде жалғастыру" })}</Text>
         </Pressable>
-        </Animated.View>
-      ) : null}
+      </Animated.View>
     </View>
   );
 }
@@ -306,6 +303,8 @@ function QuoteRotator({ lang }: { lang: "ru" | "en" | "kk" }) {
 }
 
 const s = StyleSheet.create({
+  guest: { alignSelf: "center", marginTop: rs(14), paddingVertical: rs(6), paddingHorizontal: rs(12) },
+  guestTxt: { fontSize: rs(15), color: "rgba(255,247,240,0.8)", fontFamily: "Geologica_600SemiBold", textDecorationLine: "underline" },
   quote: { marginTop: 22, maxWidth: 300, alignItems: "center", minHeight: 86 },
   quoteTxt: {
     fontSize: 15,

@@ -9,12 +9,10 @@ import {
   Pressable,
   Platform,
   Linking,
-  TextInput,
-  Keyboard,
 } from "react-native";
 import type { PurchasesStoreProduct } from "react-native-purchases";
 
-import { SUB_PRODUCTS, buy, loadProducts, redeemCode, restore, type BuyResult } from "@/lib/purchases";
+import { SUB_PRODUCTS, buy, loadProducts, restore, type BuyResult } from "@/lib/purchases";
 import { usePlan, setPlan, type Plan } from "@/lib/subscription";
 import { MANAGE_SUBSCRIPTIONS_URL, TERMS_URL } from "@/lib/legal";
 import * as WebBrowser from "expo-web-browser";
@@ -61,8 +59,6 @@ import {
 // Emperor is off for launch (Dec 2026): its perks (Oscar Prime, exclusive frames)
 // aren't built yet. The card, products and plan logic stay — flip to bring it back.
 const EMPEROR_ON = false;
-/** App Store Connect app id (eas.json → submit.production.ios.ascAppId). */
-const ASC_APP_ID = "6842921137";
 
 // «King Speech» on ONE line, built from the stacked logo: «Speech» is moved up
 // onto «King»'s baseline and to its right. Logo units: «K» cap 1.095 → 22.855
@@ -100,9 +96,9 @@ const FAQ: { q: L10n; a: L10n }[] = [
       kk: "Жазылымды тоқтатуға бола ма?",
     },
     a: {
-      ru: "Да, в любой момент в настройках App Store или Google Play. Доступ сохранится до конца оплаченного периода.",
-      en: "Yes, any time in your App Store or Google Play settings. Access stays until the end of the paid period.",
-      kk: "Иә, кез келген уақытта App Store немесе Google Play баптауларынан. Қолжетімділік төленген кезеңнің соңына дейін сақталады.",
+      ru: "Да, в любой момент в настройках App Store. Доступ сохранится до конца оплаченного периода.",
+      en: "Yes, any time in your App Store settings. Access stays until the end of the paid period.",
+      kk: "Иә, кез келген уақытта App Store баптауларынан. Қолжетімділік төленген кезеңнің соңына дейін сақталады.",
     },
   },
   {
@@ -138,11 +134,6 @@ const STR = {
     ru: "Оплата появится в одном из ближайших обновлений.",
     en: "Payments are coming in one of the next updates.",
     kk: "Төлем жақын арадағы жаңартулардың бірінде қосылады.",
-  },
-  soonPromo: {
-    ru: "Промокоды заработают вместе с подпиской.",
-    en: "Promo codes will start working together with subscriptions.",
-    kk: "Промокодтар жазылыммен бірге іске қосылады.",
   },
   storeOffTitle: { ru: "Магазин недоступен", en: "Store unavailable", kk: "Дүкен қолжетімсіз" },
   storeOff: {
@@ -281,9 +272,6 @@ const STR = {
   },
   currentPlan: { ru: "Текущий план", en: "Current plan", kk: "Қазіргі жоспар" },
   buy: { ru: "Приобрести", en: "Get it", kk: "Сатып алу" },
-  promoTitle: { ru: "Есть промокод?", en: "Have a promo code?", kk: "Промокодыңыз бар ма?" },
-  promoPlaceholder: { ru: "Введи промокод", en: "Enter promo code", kk: "Промокодты енгізіңіз" },
-  apply: { ru: "Применить", en: "Apply", kk: "Қолдану" },
   faqTitle: { ru: "Частые вопросы", en: "FAQ", kk: "Жиі қойылатын сұрақтар" },
   supportTitle: { ru: "Служба поддержки", en: "Support", kk: "Қолдау қызметі" },
   supportSub: { ru: "Ответим в течение 24 часов", en: "We reply within 24 hours", kk: "24 сағат ішінде жауап береміз" },
@@ -336,7 +324,6 @@ export default function SubscriptionScreen() {
     setMusicOn(tier !== "royal");
     setCrowned(tier);
   };
-  const [promo, setPromo] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -399,22 +386,6 @@ export default function SubscriptionScreen() {
       title: tr(STR.restoredTitle),
       message: r.ok && r.plan !== "free" ? tr(STR.restoredSome) : tr(STR.restoredNone),
     });
-  };
-
-  // Apple offer codes: the typed code goes straight into App Store's redemption
-  // page (prefilled); with no code typed, Apple's own sheet opens.
-  const onPromo = async () => {
-    Keyboard.dismiss();
-    const code = promo.trim();
-    if (Platform.OS === "ios" && code) {
-      const url = "https://apps.apple.com/redeem?ctx=offercodes&id=" + ASC_APP_ID + "&code=" + encodeURIComponent(code);
-      try {
-        await Linking.openURL(url);
-        return;
-      } catch {}
-    }
-    if (Platform.OS === "ios" && (await redeemCode())) return;
-    showSoon(tr(STR.promoTitle), tr(STR.soonPromo));
   };
 
   const ctaFor = (tier: Exclude<Plan, "free">) =>
@@ -524,30 +495,6 @@ export default function SubscriptionScreen() {
           {freeCard}
           {royalCard}
           {EMPEROR_ON && emperorCard}
-        </View>
-
-        {/* Promo code */}
-        <Text style={[styles.sectionTitle, { color: theme.text, marginTop: rs(26) }]}>{tr(STR.promoTitle)}</Text>
-        <View style={[styles.promo, { backgroundColor: ink(0.05), borderColor: ink(0.12) }]}>
-          {/* Codes are Apple offer codes: entered in Apple's own redemption sheet. */}
-          <TextInput
-            value={promo}
-            onChangeText={setPromo}
-            placeholder={tr(STR.promoPlaceholder)}
-            placeholderTextColor={ink(0.4)}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            returnKeyType="done"
-            onSubmitEditing={onPromo}
-            selectionColor="#F7B6F0"
-            style={[styles.promoInput, { color: ink(0.9) }]}
-          />
-          <Pressable
-            onPress={onPromo}
-            style={({ pressed }) => [styles.applyBtn, { backgroundColor: "#0A0910", opacity: pressed ? 0.85 : 1 }]}
-          >
-            <Text style={[styles.applyText, { color: "#F0EEE9" }]}>{tr(STR.apply)}</Text>
-          </Pressable>
         </View>
 
         {/* FAQ accordion */}
@@ -694,32 +641,6 @@ const styles = StyleSheet.create({
   innerHighlight: { position: "absolute", top: 0, left: 0, right: 0 },
   sheen: { position: "absolute", top: 0, left: 0, right: 0, height: 90 },
   sectionTitle: { fontSize: 17, fontFamily: "Geologica_800ExtraBold", marginLeft: 24, marginBottom: 15 },
-  promo: {
-    marginHorizontal: 20,
-    height: 60,
-    borderRadius: 32,
-    borderWidth: 2,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingLeft: 19,
-    paddingRight: 5,
-  },
-  promoInput: {
-    flex: 1,
-    fontSize: 15,
-    fontFamily: "Geologica_600SemiBold",
-    paddingVertical: 0,
-    ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as any) : null),
-  },
-  applyBtn: {
-    minWidth: 116,
-    minHeight: 44,
-    paddingHorizontal: 20,
-    borderRadius: 32,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  applyText: { color: "#FFFFFF", fontSize: 14, fontFamily: "Geologica_900Black" },
   faq: { marginHorizontal: 20, borderRadius: 22, borderWidth: 2, overflow: "hidden" },
   faqRow: { marginHorizontal: 19, paddingTop: 18, paddingBottom: 14, minHeight: 58 },
   faqHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },

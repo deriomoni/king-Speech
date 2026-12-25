@@ -154,13 +154,3 @@ export async function restore(): Promise<BuyResult> {
   }
 }
 
-/** Apple's own offer-code sheet (iOS only). Returns false where unsupported. */
-export async function redeemCode(): Promise<boolean> {
-  if (!configured || Platform.OS !== "ios") return false;
-  try {
-    await Purchases.presentCodeRedemptionSheet();
-    return true;
-  } catch {
-    return false;
-  }
-}

@@ -31,6 +31,8 @@ import {
 import { deleteDoc, doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { deleteObject, ref as storageRef } from "firebase/storage";
 import { runGameReset } from "@/lib/gameResetRegistry";
+import { wipeLocalRecordings } from "@/lib/localWipe";
+import { clearAiConsent } from "@/lib/aiConsent";
 import { useLang, pickLang } from "@/context/LangContext";
 import {
   auth as fbAuth,
@@ -267,12 +269,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
           if (!profile) {
             const providerName = (fbUser.displayName ?? "").trim();
+            // A guest linking Apple / Google: their name, age and answers
+            // carry over to the new account (progress merges in GameContext).
+            const cachedGuest = await loadCached();
+            const guest = cachedGuest?.isOffline ? cachedGuest : null;
+            const { isOffline: _wasGuest, ...guestFields } = guest ?? ({} as Partial<UserProfile>);
             profile = {
+              ...(guestFields as UserProfile),
               id: fbUser.uid,
-              name: providerName,
+              name: guest?.name || providerName,
               email: fbUser.email,
               photoURL: fbUser.photoURL,
-              gender: "male",
+              gender: guest?.gender ?? "male",
               authMethod: (fbUser.providerData[0]?.providerId.includes("apple")
                 ? "apple"
                 : fbUser.providerData[0]?.providerId === "password"
@@ -281,10 +289,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               // Google/Apple only give a name: the player still goes through
               // the sign-up scene (name prefilled, then address, age and the
               // survey) — those answers pick the content, so nobody skips them.
-              profileCompleted: false,
-              onboardingCompleted: false,
-              createdAt: new Date().toISOString(),
+              profileCompleted: guest?.profileCompleted ?? false,
+              onboardingCompleted: guest?.onboardingCompleted ?? false,
+              createdAt: guest?.createdAt ?? new Date().toISOString(),
             };
+            if (guest?.photoURL && !fbUser.photoURL) profile.photoURL = guest.photoURL;
             try {
               if (fbDb && !fetchFailed) {
                 await setDoc(
@@ -497,10 +506,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAuthError(tx({ ru: "Apple не вернул identity token.", en: "Apple didn't return an identity token.", kk: "Apple identity token қайтармады." }));
         return;
       }
+      // A guest linking Apple keeps the name they gave the app: their cached
+      // profile must stay intact until the auth bootstrap carries it over.
+      const fromGuest = !!(await loadCached())?.isOffline;
       const userCred = await signInWithCredential(fbAuth, credential);
 
       // Apple sends name only on the first sign-in — capture it.
-      const fullName =
+      const fullName = fromGuest ? null :
         result.fullName?.givenName || result.fullName?.familyName
           ? `${result.fullName?.givenName ?? ""} ${result.fullName?.familyName ?? ""}`.trim()
           : null;
@@ -864,12 +876,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return "error";
       }
     }
-    // Local wipe — same as sign-out (deleteUser already signed Firebase out).
+    // Local wipe — same as sign-out (deleteUser already signed Firebase out),
+    // plus the recordings themselves: the audio lives only on this phone.
     try {
       await runGameReset();
     } catch (e) {
       console.warn("[auth] game reset on delete failed:", e);
     }
+    await wipeLocalRecordings();
+    await clearAiConsent();
     setUser(null);
     await persistCache(null);
     return "ok";

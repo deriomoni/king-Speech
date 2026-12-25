@@ -58,6 +58,7 @@ const POLICY: Record<Lang, { intro: string; sections: Section[] }> = {
         h: "4. Голосовые записи",
         p: [
           "Для оценки выступления запись голоса передаётся на сервер Приложения по защищённому соединению. Запись автоматически преобразуется в текст и анализируется, после чего результат возвращается в Приложение.",
+          "Для этого используются сторонние сервисы, в том числе сервисы искусственного интеллекта: OpenAI преобразует запись в текст, Anthropic (Claude) оценивает речь по этому тексту и готовит советы, Apple распознаёт слова на экране в отдельных заданиях. Запись передаётся только после вашего явного разрешения, которое запрашивается заранее; изменить решение можно в Настройках → «Оценка речи ИИ».",
           "Записи не хранятся на сервере после завершения анализа, не прослушиваются сотрудниками и не используются в рекламных целях.",
           "Записи, которые вы сохраняете самостоятельно (дневник, библиотека, выступления), хранятся только в памяти вашего устройства.",
         ],
@@ -87,7 +88,7 @@ const POLICY: Record<Lang, { intro: string; sections: Section[] }> = {
       {
         h: "8. Покупки",
         p: [
-          "Оплата подписок и монет производится через App Store или Google Play. Приложение не получает и не хранит данные банковских карт — мы получаем только подтверждение совершённой покупки.",
+          "Оплата подписок и монет производится через App Store. Приложение не получает и не хранит данные банковских карт — мы получаем только подтверждение совершённой покупки.",
           "В бесплатной версии показывается реклама Google AdMob. Объявления неперсонализированные: мы не включаем отслеживание между приложениями и не передаём рекламной сети ваши записи, тексты или данные профиля. Сервис может получать технические данные устройства (например, IP-адрес и тип устройства), чтобы показать объявление и защититься от мошенничества. В Королевской подписке рекламы нет.",
         ],
       },
@@ -163,6 +164,7 @@ const POLICY: Record<Lang, { intro: string; sections: Section[] }> = {
         h: "4. Voice recordings",
         p: [
           "To grade a performance, the voice recording is sent to the App's server over a secure connection. It is automatically converted to text and analysed, and the result is returned to the App.",
+          "This uses third-party services, including artificial intelligence services: OpenAI converts the recording to text, Anthropic (Claude) scores the speech from that text and writes the tips, and Apple recognises the words shown on screen in some tasks. A recording is sent only after you have given explicit permission, which is asked for in advance; you can change your choice in Settings → «AI speech scoring».",
           "Recordings are not kept on the server after the analysis, are not listened to by staff and are never used for advertising.",
           "Recordings you choose to save (diary, library, performances) are stored only on your device.",
         ],
@@ -192,7 +194,7 @@ const POLICY: Record<Lang, { intro: string; sections: Section[] }> = {
       {
         h: "8. Purchases",
         p: [
-          "Subscriptions and coins are paid through the App Store or Google Play. The App never receives or stores card details — we only receive a confirmation of the purchase.",
+          "Subscriptions and coins are paid through the App Store. The App never receives or stores card details — we only receive a confirmation of the purchase.",
           "The free version shows Google AdMob ads. They are non-personalised: we do not enable cross-app tracking and never pass your recordings, texts or profile data to the ad network. The service may receive technical device data (such as IP address and device type) to serve an ad and prevent fraud. The Royal subscription has no ads.",
         ],
       },
@@ -268,6 +270,7 @@ const POLICY: Record<Lang, { intro: string; sections: Section[] }> = {
         h: "4. Дауыс жазбалары",
         p: [
           "Сөзді бағалау үшін дауыс жазбасы қорғалған байланыс арқылы Қосымша серверіне жіберіледі. Жазба автоматты түрде мәтінге айналып, талданады, содан кейін нәтиже Қосымшаға қайтарылады.",
+          "Бұл үшін үшінші тарап қызметтері, соның ішінде жасанды интеллект қызметтері қолданылады: OpenAI жазбаны мәтінге айналдырады, Anthropic (Claude) осы мәтін бойынша сөзді бағалап, кеңестер дайындайды, Apple кейбір тапсырмаларда экрандағы сөздерді таниды. Жазба тек алдын ала сұралатын анық рұқсатыңыздан кейін жіберіледі; шешімді Баптаулар → «Сөзді ЖИ бағалауы» бөлімінде өзгертуге болады.",
           "Талдау аяқталғаннан кейін жазбалар серверде сақталмайды, қызметкерлер оларды тыңдамайды және жарнамаға пайдаланылмайды.",
           "Өзіңіз сақтаған жазбалар (күнделік, кітапхана, сөз сөйлеулер) тек құрылғыңыздың жадында сақталады.",
         ],
@@ -297,7 +300,7 @@ const POLICY: Record<Lang, { intro: string; sections: Section[] }> = {
       {
         h: "8. Сатып алулар",
         p: [
-          "Жазылымдар мен тиындар App Store немесе Google Play арқылы төленеді. Қосымша банк картасының деректерін алмайды және сақтамайды — біз тек сатып алу расталғаны туралы хабар аламыз.",
+          "Жазылымдар мен тиындар App Store арқылы төленеді. Қосымша банк картасының деректерін алмайды және сақтамайды — біз тек сатып алу расталғаны туралы хабар аламыз.",
           "Тегін нұсқада Google AdMob жарнамасы көрсетіледі. Жарнама жекелендірілмеген: біз қолданбалар арасында бақылауды қоспаймыз және жарнама желісіне жазбаларыңызды, мәтіндеріңізді немесе профиль деректерін бермейміз. Сервис жарнаманы көрсету және алаяқтықтан қорғау үшін құрылғының техникалық деректерін (мысалы, IP-мекенжай мен құрылғы түрі) алуы мүмкін. Корольдік жазылымда жарнама жоқ.",
         ],
       },
