@@ -5,9 +5,8 @@
  *                           earned (Vocabulary hint / extra time / word swap,
  *                           «Бесплатные монеты» on the coins screen)
  *   maybeShowInterstitial() — a full-screen ad after a Show Time performance or
- *                           on leaving a finished Path level, capped: never on
- *                           the first finish of a launch, then every 2nd one
- *                           and at most once per 3 minutes
+ *                           on leaving a finished Path level, at most once
+ *                           per 2 minutes
  *
  * Real AdMob units for iOS are below. Google's public test units are used in
  * dev and whenever EXPO_PUBLIC_ADS_TEST=1 (set in EAS for TestFlight builds
@@ -19,9 +18,19 @@
 import { Platform } from "react-native";
 import mobileAds, { AdsConsent, AdEventType, InterstitialAd, RewardedAd, RewardedAdEventType, TestIds } from "react-native-google-mobile-ads";
 
-const USE_TEST = __DEV__ || process.env.EXPO_PUBLIC_ADS_TEST === "1" || Platform.OS !== "ios";
-const REWARDED_ID = USE_TEST ? TestIds.REWARDED : "ca-app-pub-7603542481057850/5128103823";
-const INTERSTITIAL_ID = USE_TEST ? TestIds.INTERSTITIAL : "ca-app-pub-7603542481057850/2178506859";
+const BASE_TEST = __DEV__ || process.env.EXPO_PUBLIC_ADS_TEST === "1" || Platform.OS !== "ios";
+// TestFlight testers (a sandbox subscription, lib/purchases) get Google's
+// test ads: they always fill, and the developer's own views and clicks on
+// real ads would break AdMob policy.
+let testerAds = false;
+export function setTesterAds(on: boolean) {
+  if (on === testerAds) return;
+  testerAds = on;
+  ready = null; // a preloaded ad of the other kind
+}
+const testMode = () => BASE_TEST || testerAds;
+const rewardedId = () => (testMode() ? TestIds.REWARDED : "ca-app-pub-7603542481057850/5128103823");
+const interstitialId = () => (testMode() ? TestIds.INTERSTITIAL : "ca-app-pub-7603542481057850/2178506859");
 const REQUEST = { requestNonPersonalizedAdsOnly: true };
 
 let started: Promise<unknown> | null = null;
@@ -36,7 +45,7 @@ function init() {
 export async function showRewarded(): Promise<boolean> {
   try {
     await init();
-    const ad = RewardedAd.createForAdRequest(REWARDED_ID, REQUEST);
+    const ad = RewardedAd.createForAdRequest(rewardedId(), REQUEST);
     return await new Promise<boolean>((resolve) => {
       let earned = false;
       let done = false;
@@ -66,7 +75,6 @@ export async function showRewarded(): Promise<boolean> {
 }
 
 // ── interstitial after performances / finished levels ──────────────────────
-let finishes = 0;
 let lastShownAt = 0;
 let ready: InterstitialAd | null = null;
 let loading = false;
@@ -77,7 +85,7 @@ export function preloadInterstitial() {
   loading = true;
   init().then(() => {
     try {
-      const ad = InterstitialAd.createForAdRequest(INTERSTITIAL_ID, REQUEST);
+      const ad = InterstitialAd.createForAdRequest(interstitialId(), REQUEST);
       const offLoad = ad.addAdEventListener(AdEventType.LOADED, () => { ready = ad; loading = false; offLoad(); offErr(); });
       const offErr = ad.addAdEventListener(AdEventType.ERROR, () => { loading = false; offLoad(); offErr(); });
       ad.load();
@@ -89,8 +97,7 @@ export function preloadInterstitial() {
 
 /** Called after a finished performance or level (free plan only). */
 export function maybeShowInterstitial() {
-  finishes += 1;
-  const due = finishes >= 2 && finishes % 2 === 0 && Date.now() - lastShownAt > 3 * 60 * 1000;
+  const due = Date.now() - lastShownAt > 2 * 60 * 1000;
   if (!due || !ready) { preloadInterstitial(); return; }
   const ad = ready;
   ready = null;

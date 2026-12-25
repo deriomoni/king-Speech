@@ -22,6 +22,7 @@ import Purchases, {
   type PurchasesStoreProduct,
 } from "react-native-purchases";
 import { setPlan, type Plan } from "@/lib/subscription";
+import { setTesterAds } from "@/lib/ads";
 
 const P = "com.kingspeech.app";
 
@@ -97,6 +98,7 @@ export async function setTesterFree(on: boolean): Promise<void> {
 
 function planFrom(info: CustomerInfo): Plan {
   const active = info.entitlements.active;
+  setTesterAds(sandboxSub(info));
   if (testerFree && sandboxSub(info)) return "free";
   if (active[ENT_EMPEROR]) return "emperor";
   if (active[ENT_ROYAL]) return "royal";
