@@ -1,4 +1,5 @@
 import { pickLang, type Lang } from "@/context/LangContext";
+import { postJson } from "@/lib/apiFetch";
 import { fetch } from "expo/fetch";
 import { getApiUrl } from "@/lib/query-client";
 import { ageGroupParam, kidLift10 } from "@/lib/audience";
@@ -517,14 +518,11 @@ export async function analyzeSpeechPro(params: {
   const { audioBase64, title, moduleNumber, lang = "ru", durationSeconds, scriptText, mode, sttLang } = params;
   if (!audioBase64 || audioBase64.length < 100) return null;
   try {
-    const url = new URL("/api/analyze-speech", getApiUrl()).toString();
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ audioBase64, title, moduleNumber, durationSeconds, lang, scriptText, mode, sttLang, ageGroup: ageGroupParam(), gender: playerGender() }),
-    });
-    if (!res.ok) return null;
-    const data: any = await res.json();
+    const data: any = await postJson(
+      "/api/analyze-speech",
+      { audioBase64, title, moduleNumber, durationSeconds, lang, scriptText, mode, sttLang, ageGroup: ageGroupParam(), gender: playerGender() },
+      { timeoutMs: 60_000, retries: 2, fetchImpl: fetch as any },
+    );
     if (!data || typeof data !== "object" || !data.metrics) return null;
 
     const m = data.metrics;

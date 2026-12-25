@@ -19,6 +19,10 @@
 // (plain text, no emoji). Deterministic fallbacks cover an LLM failure.
 // ─────────────────────────────────────────────────────────────────────────────
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { unlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { toFile } from "openai";
 import { getOpenAI } from "./audio";
 import { chatComplete } from "./llm";
@@ -93,29 +97,45 @@ const VERBATIM_PROMPT: Record<Lang, string> = {
 
 // ── decoding ────────────────────────────────────────────────────────────────
 
-function decodePcm(raw: Buffer): Promise<Float32Array> {
-  return new Promise((resolve, reject) => {
-    const ff = spawn("ffmpeg", [
-      "-hide_banner", "-loglevel", "error",
-      "-i", "pipe:0",
-      "-vn", "-ac", "1", "-ar", String(SR), "-t", String(MAX_CLIP_SEC),
-      "-f", "s16le", "pipe:1",
-    ]);
-    const chunks: Buffer[] = [];
-    ff.stdout.on("data", (d: Buffer) => chunks.push(d));
-    ff.stderr.on("data", () => {});
-    ff.on("error", reject);
-    ff.on("close", (code) => {
-      if (code !== 0) return reject(new Error(`ffmpeg exited ${code}`));
-      const buf = Buffer.concat(chunks);
-      const n = Math.floor(buf.length / 2);
-      const out = new Float32Array(n);
-      for (let i = 0; i < n; i++) out[i] = buf.readInt16LE(i * 2) / 32768;
-      resolve(out);
+/**
+ * Decode an upload to mono 16 kHz PCM.
+ *
+ * The upload goes through a temp file, not stdin: iPhone takes are m4a (MP4),
+ * whose `moov` index sits at the END of the file, and ffmpeg cannot seek a
+ * pipe — it would "succeed" with zero samples and Oscar would review silence.
+ */
+async function decodePcm(raw: Buffer): Promise<Float32Array> {
+  const input = join(tmpdir(), `oscar-${randomUUID()}`);
+  await writeFile(input, raw);
+  try {
+    const pcm = await new Promise<Float32Array>((resolve, reject) => {
+      const ff = spawn("ffmpeg", [
+        "-hide_banner", "-loglevel", "error",
+        "-i", input,
+        "-vn", "-ac", "1", "-ar", String(SR), "-t", String(MAX_CLIP_SEC),
+        "-f", "s16le", "pipe:1",
+      ]);
+      const chunks: Buffer[] = [];
+      let stderr = "";
+      ff.stdout.on("data", (d: Buffer) => chunks.push(d));
+      ff.stderr.on("data", (d: Buffer) => { stderr += d.toString(); });
+      ff.on("error", reject);
+      ff.on("close", (code) => {
+        if (code !== 0) return reject(new Error(`ffmpeg exited ${code}: ${stderr.slice(0, 300)}`));
+        const buf = Buffer.concat(chunks);
+        const n = Math.floor(buf.length / 2);
+        const out = new Float32Array(n);
+        for (let i = 0; i < n; i++) out[i] = buf.readInt16LE(i * 2) / 32768;
+        resolve(out);
+      });
     });
-    ff.stdin.on("error", () => {});
-    ff.stdin.end(raw);
-  });
+    if (pcm.length < SR * 0.3) {
+      throw new Error(`decoded audio is empty (${raw.length} bytes in, ${pcm.length} samples out)`);
+    }
+    return pcm;
+  } finally {
+    unlink(input).catch(() => {});
+  }
 }
 
 function pcmToWav(pcm: Float32Array): Buffer {
@@ -421,6 +441,24 @@ function fallbackText(lang: Lang, worst: Worst): Pick<OscarReport, "summary" | "
 
 const stripEmoji = (s: string) => s.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "").replace(/\s{2,}/g, " ").trim();
 
+function notHeardText(lang: Lang): Pick<OscarReport, "summary" | "advice" | "task"> {
+  if (lang === "en") return {
+    summary: "I couldn't hear any speech in this take.",
+    advice: "Check that the microphone is allowed and nothing covers it, then record again and speak out loud.",
+    task: { title: "Mic check", text: "Hold the phone about 20 cm from your mouth and say one sentence at normal volume. Listen back: if you hear yourself clearly, record the level again." },
+  };
+  if (lang === "kk") return {
+    summary: "Бұл жазбадан сөйлеген дауысты ести алмадым.",
+    advice: "Микрофонға рұқсат берілгенін және оны ештеңе жауып тұрмағанын тексеріп, қайта жазып, дауыстап сөйле.",
+    task: { title: "Микрофонды тексеру", text: "Телефонды аузыңнан 20 см жерде ұстап, бір сөйлемді қалыпты дауыспен айт. Тыңдап көр: дауысың анық естілсе, деңгейді қайта жаз." },
+  };
+  return {
+    summary: "В этой записи я не услышал речи.",
+    advice: "Проверь, что микрофону разрешён доступ и его ничего не закрывает, потом запиши ещё раз и говори вслух.",
+    task: { title: "Проверка микрофона", text: "Держи телефон сантиметрах в 20 от рта и скажи одну фразу обычным голосом. Послушай запись: если себя хорошо слышно, пройди уровень ещё раз." },
+  };
+}
+
 async function writeReview(args: {
   lang: Lang; kind: OscarLevelKind; kid: boolean; gender?: string;
   clips: { label: string; text?: string; words: Word[]; stressed: boolean[]; slips: number[] }[];
@@ -530,6 +568,26 @@ export async function analyzeOscarDeep(input: {
   const countOf = (k: OscarEventKind) => events.filter((e) => e.kind === k).length;
   const counts: Partial<Record<OscarEventKind, number>> = {};
   for (const k of kinds) if (k !== "accent") counts[k] = countOf(k);
+
+  // Nothing was said (mic muted, silent take, the player never spoke): be
+  // honest instead of praising "clean, even speech" — and skip the LLM call.
+  if (words < 2 && speechSec < 1) {
+    return {
+      version: "6.7",
+      kind,
+      kinds,
+      score: 1,
+      ...notHeardText(lang),
+      clips: per.map((p) => ({
+        label: p.c.label,
+        durationSec: Math.round(p.durationSec * 100) / 100,
+        envelope: p.a.env,
+        words: [],
+      })),
+      events: [],
+      stats: { durationSec: Math.round(totalSec), words: 0, wpm: 0, counts },
+    };
+  }
 
   const review = await writeReview({
     lang, kind, kid: input.kid, gender: input.gender,

@@ -1,7 +1,7 @@
 // Oscar v6.7 — client side of the deep review (server/oscarDeep.ts).
 // Royal / Emperor only: the caller decides (useRoyalAccess) whether to run it.
 import { fetch as expoFetch } from "expo/fetch";
-import { getApiUrl } from "@/lib/query-client";
+import { postJson } from "@/lib/apiFetch";
 import { ageGroupParam } from "@/lib/audience";
 import { playerGender } from "@/lib/gender";
 import type { Lang } from "@/context/LangContext";
@@ -83,12 +83,27 @@ export async function runOscarDeep(params: { clips: OscarClip[]; lang: Lang; kin
     )
   ).filter(Boolean);
   if (!clips.length) throw new Error("no audio");
-  const url = new URL("/api/oscar/deep", getApiUrl()).toString();
-  const res = await expoFetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ clips, lang: params.lang, kind: params.kind, ageGroup: ageGroupParam(), gender: playerGender() }),
-  });
-  if (!res.ok) throw new Error(`oscar ${res.status}`);
-  return (await res.json()) as OscarReport;
+  const report = await postJson<OscarReport>(
+    "/api/oscar/deep",
+    { clips, lang: params.lang, kind: params.kind, ageGroup: ageGroupParam(), gender: playerGender() },
+    // several takes are transcribed + reviewed server-side: allow time for it
+    { timeoutMs: 120_000, retries: 1, fetchImpl: expoFetch as any },
+  );
+  if (!isReport(report)) throw new Error("oscar: malformed report");
+  return report;
+}
+
+/** The screen renders clips/events/stats directly — reject anything else. */
+function isReport(r: unknown): r is OscarReport {
+  const o = r as OscarReport | null;
+  return (
+    !!o &&
+    typeof o === "object" &&
+    Array.isArray(o.clips) &&
+    Array.isArray(o.events) &&
+    Array.isArray(o.kinds) &&
+    typeof o.score === "number" &&
+    !!o.stats &&
+    !!o.task
+  );
 }
