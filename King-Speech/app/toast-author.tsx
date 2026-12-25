@@ -18,12 +18,14 @@ import {
   Keyboard,
   ActivityIndicator,
   BackHandler,
+  Modal,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import Animated, { Easing, FadeIn, FadeInDown, FadeOut } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "@/lib/haptics";
+import { showRewarded } from "@/lib/ads";
 import { appAlert } from "@/lib/appAlert";
 import { useLang, pickLang, type Lang } from "@/context/LangContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -35,7 +37,10 @@ import { rs } from "@/lib/responsive";
 import { FREE_STUDIO_RUNS, useStudioTrials } from "@/lib/studioTrials";
 import { toastsForAge } from "@/constants/toasts";
 import {
+  ADS_PER_TOAST,
   FREE_AUTHOR_TOASTS,
+  addAdTowardsToast,
+  adsTowardsToast,
   consumeAuthorToast,
   getAuthorToast,
   newToastId,
@@ -159,6 +164,8 @@ export default function ToastAuthorScreen() {
   const [draft, setDraft] = useState("");
   const [ask, setAsk] = useState("");
   const [kbOpen, setKbOpen] = useState(false);
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [adBusy, setAdBusy] = useState(false);
   const inputRef = useRef<any>(null);
 
   const quota = useAuthorToastQuota();
@@ -189,11 +196,13 @@ export default function ToastAuthorScreen() {
 
   const catalogue = useMemo(() => toastsForAge(years).map((sc) => pickLang(lang, sc.title)), [years, lang]);
 
-  const MOODS: { id: ToastMood; icon: React.ComponentProps<typeof Ionicons>["name"]; label: string }[] = [
-    { id: "playful", icon: "happy", label: tr("С юмором", "Funny", "Әзілмен") },
-    { id: "warm", icon: "heart", label: tr("Тёплый", "Warm", "Жылы") },
-    { id: "solemn", icon: "sparkles", label: tr("Торжественный", "Solemn", "Салтанатты") },
-    { id: "reserved", icon: "briefcase", label: tr("Сдержанный", "Reserved", "Ұстамды") },
+  const MOODS: { id: ToastMood; label: string }[] = [
+    { id: "playful", label: tr("С юмором", "Funny", "Әзілмен") },
+    { id: "warm", label: tr("Тёплый", "Warm", "Жылы") },
+    { id: "touching", label: tr("Трогательный", "Touching", "Тебірентерлік") },
+    { id: "inspiring", label: tr("Вдохновляющий", "Inspiring", "Шабыттандыратын") },
+    { id: "solemn", label: tr("Торжественный", "Solemn", "Салтанатты") },
+    { id: "reserved", label: tr("Сдержанный", "Reserved", "Ұстамды") },
   ];
   const AUDIENCES: { id: ToastAudience; label: string }[] = [
     { id: "one", label: tr("Одному", "One person", "Бір адамға") },
@@ -207,17 +216,47 @@ export default function ToastAuthorScreen() {
     setNames((prev) => (a === "one" ? [prev[0] ?? ""] : a === "two" ? (prev.length >= 2 ? prev.slice(0, 3) : [prev[0] ?? "", ""]) : prev));
   };
 
+  /** two rewarded ads in a row earn one more toast; a half-way ad is kept */
+  const watchAds = async () => {
+    if (adBusy) return;
+    setAdBusy(true);
+    try {
+      let earned = false;
+      for (let left = ADS_PER_TOAST - (await adsTowardsToast()); left > 0 && !earned; left--) {
+        if (!(await showRewarded())) break;
+        earned = await addAdTowardsToast();
+      }
+      if (earned) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        appAlert(tr("Ещё один тост твой", "One more toast unlocked", "Тағы бір тост ашылды"), tr("Оскар готов писать.", "Oscar is ready to write.", "Оскар жазуға дайын."));
+      } else {
+        const done = await adsTowardsToast();
+        appAlert(
+          tr("Реклама не досмотрена", "The ad didn't finish", "Жарнама соңына дейін көрсетілмеді"),
+          tr(
+            `Просмотрено ${done} из ${ADS_PER_TOAST}. Попробуй ещё раз чуть позже.`,
+            `Watched ${done} of ${ADS_PER_TOAST}. Try again a bit later.`,
+            `${ADS_PER_TOAST} жарнаманың ${done}-і көрілді. Сәлден соң қайталаңыз.`,
+          ),
+        );
+      }
+    } finally {
+      setAdBusy(false);
+    }
+  };
+
   const outOfToasts = () =>
     appAlert(
       tr("Бесплатные тосты закончились", "Free toasts used up", "Тегін тосттар бітті"),
       tr(
-        `Без подписки Оскар пишет ${FREE_AUTHOR_TOASTS} тостов. С Королевской подпиской — без ограничений.`,
-        `Without a plan Oscar writes ${FREE_AUTHOR_TOASTS} toasts. Royal is unlimited.`,
-        `Жазылымсыз Оскар ${FREE_AUTHOR_TOASTS} тост жазады. Патша жазылымымен — шектеусіз.`,
+        `Без подписки Оскар пишет ${FREE_AUTHOR_TOASTS} тостов. Посмотри ${ADS_PER_TOAST} рекламы — и получишь ещё один тост. С Королевской подпиской — без ограничений.`,
+        `Without a plan Oscar writes ${FREE_AUTHOR_TOASTS} toasts. Watch ${ADS_PER_TOAST} ads to get one more. Royal is unlimited.`,
+        `Жазылымсыз Оскар ${FREE_AUTHOR_TOASTS} тост жазады. ${ADS_PER_TOAST} жарнама көріп, тағы бір тост алыңыз. Патша жазылымымен — шектеусіз.`,
       ),
       [
-        { text: tr("Не сейчас", "Not now", "Қазір емес"), style: "cancel" },
+        { text: tr(`Смотреть ${ADS_PER_TOAST} рекламы`, `Watch ${ADS_PER_TOAST} ads`, `${ADS_PER_TOAST} жарнама көру`), onPress: () => void watchAds() },
         { text: tr("Оформить подписку", "Get a plan", "Жазылымды рәсімдеу"), onPress: () => router.push("/subscription") },
+        { text: tr("Не сейчас", "Not now", "Қазір емес"), style: "cancel" },
       ],
     );
 
@@ -405,24 +444,30 @@ export default function ToastAuthorScreen() {
             {/* 1 · the occasion */}
             <Animated.View entering={FadeInDown.duration(380).delay(60)}>
               <Text style={[s.section, { color: c.textMuted }]}>{tr("ПРАЗДНИК", "OCCASION", "МЕРЕКЕ")}</Text>
-              <View style={[s.field, { backgroundColor: c.card, borderColor: occasion.trim() ? GOLD : stroke }]}>
+              <View style={[s.field, s.occasionField, { backgroundColor: c.card, borderColor: occasion.trim() ? c.text : stroke }]}>
                 <TextInput
                   value={occasion}
                   onChangeText={setOccasion}
                   maxLength={120}
-                  placeholder={tr("Например: юбилей бабушки, 70 лет", "E.g. grandma's 70th birthday", "Мысалы: әжемнің 70 жасқа толуы")}
+                  placeholder={tr("Свой праздник", "Your occasion", "Өз мерекеңіз")}
                   placeholderTextColor={c.textMuted}
                   selectionColor={GOLD}
                   cursorColor={GOLD}
-                  style={[s.fieldInput, { color: c.text }, Platform.OS === "web" && ({ outlineStyle: "none" } as any)]}
+                  style={[s.fieldInput, { flex: 1, color: c.text }, Platform.OS === "web" && ({ outlineStyle: "none" } as any)]}
                 />
+                <Pressable
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    Haptics.selectionAsync().catch(() => {});
+                    setCatalogOpen(true);
+                  }}
+                  style={({ pressed }) => [s.catalogBtn, { backgroundColor: soft, opacity: pressed ? 0.7 : 1 }]}
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="list" size={rs(15)} color={c.text} />
+                  <Text style={[s.catalogText, { color: c.text }]}>{tr("Каталог", "Catalogue", "Каталог")}</Text>
+                </Pressable>
               </View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={s.chipsScroll} contentContainerStyle={s.chipsRow}>
-                {catalogue.map((title) => chip(title, occasion.trim() === title, () => {
-                  Haptics.selectionAsync().catch(() => {});
-                  setOccasion(title);
-                }))}
-              </ScrollView>
             </Animated.View>
 
             {/* 2 · for whom */}
@@ -483,7 +528,7 @@ export default function ToastAuthorScreen() {
                 <Text style={[s.sectionValue, { color: c.text }]}>{minutesLabel(minutes, lang)}</Text>
               </View>
               <View style={[s.sliderCard, { backgroundColor: c.card, borderColor: stroke }]}>
-                <DurationSlider value={minutes} onChange={setMinutes} color={GOLD} track={soft} />
+                <DurationSlider value={minutes} onChange={setMinutes} color={isDark ? "#FFFFFF" : c.text} track={soft} />
                 <View style={s.sliderLabels}>
                   <Text style={[s.sliderLabel, { color: c.textMuted }]}>{tr("Коротко", "Short", "Қысқа")}</Text>
                   <Text style={[s.sliderLabel, { color: c.textMuted }]}>{tr("Целая речь", "A full speech", "Толық сөз")}</Text>
@@ -495,12 +540,14 @@ export default function ToastAuthorScreen() {
             <Animated.View entering={FadeInDown.duration(380).delay(240)}>
               <Text style={[s.section, { color: c.textMuted }]}>{tr("НАСТРОЕНИЕ", "MOOD", "КӨҢІЛ-КҮЙ")}</Text>
               <View style={s.moodGrid}>
-                {MOODS.map((m) =>
-                  chip(m.label, mood === m.id, () => {
-                    Haptics.selectionAsync().catch(() => {});
-                    setMood(m.id);
-                  }, m.icon),
-                )}
+                {MOODS.map((m) => (
+                  <View key={m.id} style={s.moodCell}>
+                    {chip(m.label, mood === m.id, () => {
+                      Haptics.selectionAsync().catch(() => {});
+                      setMood(m.id);
+                    })}
+                  </View>
+                ))}
               </View>
             </Animated.View>
 
@@ -511,13 +558,45 @@ export default function ToastAuthorScreen() {
                 style={({ pressed }) => [s.stageBtn, !canWrite && !busy && { backgroundColor: soft }, { transform: [{ translateY: pressed ? 2 : 0 }] }]}
                 accessibilityRole="button"
               >
-                {busy ? <ActivityIndicator color={INK} /> : <Ionicons name="sparkles" size={rs(18)} color={canWrite ? INK : c.textMuted} />}
+                {busy ? <ActivityIndicator color={INK} /> : null}
                 <Text style={[s.stageText, !canWrite && !busy && { color: c.textMuted }]}>{busy ? tr("Оскар пишет тост…", "Oscar is writing…", "Оскар тост жазып жатыр…") : tr("Написать тост", "Write the toast", "Тост жазу")}</Text>
               </Pressable>
               {quotaLine ? <Text style={[s.hint, { color: c.textMuted }]}>{quotaLine}</Text> : null}
             </Animated.View>
           </ScrollView>
         </KeyboardAvoidingView>
+
+        {/* the occasion catalogue */}
+        <Modal visible={catalogOpen} transparent animationType="slide" onRequestClose={() => setCatalogOpen(false)}>
+          <Pressable style={s.sheetBackdrop} onPress={() => setCatalogOpen(false)}>
+            <Pressable style={[s.sheet, { backgroundColor: c.bg, paddingBottom: bottomPad + rs(12) }]} onPress={() => {}}>
+              <View style={[s.sheetHandle, { backgroundColor: soft }]} />
+              <Text style={[s.sheetTitle, { color: c.text }]}>{tr("Каталог праздников", "Occasions", "Мерекелер каталогы")}</Text>
+              <ScrollView showsVerticalScrollIndicator={false}>
+                {catalogue.map((title, i) => {
+                  const on = occasion.trim() === title;
+                  return (
+                    <View key={title}>
+                      <Pressable
+                        onPress={() => {
+                          Haptics.selectionAsync().catch(() => {});
+                          setOccasion(title);
+                          setCatalogOpen(false);
+                        }}
+                        style={({ pressed }) => [s.sheetRow, { opacity: pressed ? 0.6 : 1 }]}
+                        accessibilityRole="button"
+                      >
+                        <Text style={[s.sheetRowText, { color: c.text }]}>{title}</Text>
+                        {on ? <Ionicons name="checkmark" size={rs(20)} color={c.text} /> : null}
+                      </Pressable>
+                      {i < catalogue.length - 1 ? <View style={{ height: 1.5, backgroundColor: stroke }} /> : null}
+                    </View>
+                  );
+                })}
+              </ScrollView>
+            </Pressable>
+          </Pressable>
+        </Modal>
       </View>
     );
   }
@@ -658,8 +737,15 @@ const s = StyleSheet.create({
   addName: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingVertical: 4 },
   addNameText: { fontSize: 14, fontFamily: "Geologica_700Bold" },
 
-  chipsScroll: { marginTop: 10, marginHorizontal: -20 },
-  chipsRow: { gap: 8, paddingHorizontal: 20 },
+  occasionField: { flexDirection: "row", alignItems: "center", gap: 8, paddingRight: 6 },
+  catalogBtn: { flexDirection: "row", alignItems: "center", gap: 5, height: 38, paddingHorizontal: 12, borderRadius: 14 },
+  catalogText: { fontSize: 13, fontFamily: "Geologica_700Bold" },
+  sheetBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
+  sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 10, paddingHorizontal: 20, maxHeight: "78%" },
+  sheetHandle: { alignSelf: "center", width: 40, height: 5, borderRadius: 3, marginBottom: 14 },
+  sheetTitle: { fontSize: 22, fontFamily: "Geologica_800ExtraBold", marginBottom: 6 },
+  sheetRow: { flexDirection: "row", alignItems: "center", paddingVertical: 15 },
+  sheetRowText: { flex: 1, fontSize: 16, fontFamily: "Geologica_700Bold" },
   chip: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 2 },
   chipText: { fontSize: 14, fontFamily: "Geologica_700Bold" },
 
@@ -671,11 +757,12 @@ const s = StyleSheet.create({
   sliderHit: { height: 40, justifyContent: "center" },
   sliderTrack: { height: 8, borderRadius: 4, overflow: "hidden" },
   sliderFill: { height: 8, borderRadius: 4 },
-  sliderThumb: { position: "absolute", width: 26, height: 26, borderRadius: 13, marginLeft: -13, top: 7, borderWidth: 4, borderColor: "#FFFFFF" },
+  sliderThumb: { position: "absolute", width: 24, height: 24, borderRadius: 12, marginLeft: -12, top: 8 },
   sliderLabels: { flexDirection: "row", justifyContent: "space-between" },
   sliderLabel: { fontSize: 12, fontFamily: "Geologica_600SemiBold" },
 
-  moodGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  moodGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8 },
+  moodCell: { width: "48.8%" },
 
   pills: { flexDirection: "row", gap: 8 },
   pill: { flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2 },

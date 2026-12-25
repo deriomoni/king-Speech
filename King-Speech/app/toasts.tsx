@@ -105,19 +105,16 @@ export default function ToastsScreen() {
               if (Platform.OS !== "web") Haptics.selectionAsync();
               router.push("/toast-author");
             }}
-            style={({ pressed }) => [s.authorBtn, { transform: [{ translateY: pressed ? 2 : 0 }] }]}
+            style={({ pressed }) => [s.authorBtn, { backgroundColor: c.card, borderColor: stroke, opacity: pressed ? 0.7 : 1 }]}
             accessibilityRole="button"
           >
-            <View style={s.authorIcon}>
-              <Ionicons name="sparkles" size={rs(20)} color="#262628" />
-            </View>
             <View style={{ flex: 1 }}>
-              <Text style={s.authorTitle}>{tr("Авторский тост", "Your own toast", "Авторлық тост")}</Text>
-              <Text style={s.authorSub} numberOfLines={2}>
+              <Text style={[s.rowTitle, { color: c.text }]}>{tr("Авторский тост", "Your own toast", "Авторлық тост")}</Text>
+              <Text style={[s.rowSub, { color: c.textMuted }]} numberOfLines={2}>
                 {tr("Любой праздник, твои имена и настроение — Оскар напишет", "Any occasion, your names and mood — Oscar writes it", "Кез келген мереке, есімдер мен көңіл-күй — Оскар жазады")}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={rs(20)} color="#262628" />
+            <Ionicons name="chevron-forward" size={rs(18)} color={c.textMuted} />
           </Pressable>
         </Animated.View>
 
@@ -135,7 +132,6 @@ export default function ToastsScreen() {
                     style={({ pressed }) => [s.row, { opacity: pressed ? 0.6 : 1 }]}
                     accessibilityRole="button"
                   >
-                    <Ionicons name="sparkles" size={rs(18)} color="#FFCF34" />
                     <View style={{ flex: 1 }}>
                       <Text style={[s.rowTitle, { color: c.text }]} numberOfLines={1}>
                         {t.title}
@@ -227,19 +223,5 @@ const s = StyleSheet.create({
   sep: { height: 1.5 },
   section: { fontSize: 11, letterSpacing: 1, fontFamily: "Geologica_800ExtraBold", marginTop: 26 },
   listTight: { marginTop: 10 },
-  authorBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginTop: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderRadius: 22,
-    backgroundColor: "#FFD857",
-    borderBottomWidth: 4,
-    borderBottomColor: "#E0A800",
-  },
-  authorIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.55)", alignItems: "center", justifyContent: "center" },
-  authorTitle: { fontSize: 17, fontFamily: "Geologica_800ExtraBold", color: "#262628" },
-  authorSub: { fontSize: 13, fontFamily: "Geologica_500Medium", color: "rgba(38,38,40,0.72)", marginTop: 2 },
+  authorBtn: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 22, paddingHorizontal: 18, paddingVertical: 14, borderRadius: 22, borderWidth: 2 },
 });

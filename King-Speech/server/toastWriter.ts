@@ -7,7 +7,7 @@
 import { chatComplete } from "./llm";
 
 type Lang = "ru" | "en" | "kk";
-export type ToastMood = "playful" | "warm" | "solemn" | "reserved";
+export type ToastMood = "playful" | "warm" | "solemn" | "reserved" | "touching" | "inspiring";
 export type ToastAudience = "one" | "two" | "many";
 
 export interface ToastRequest {
@@ -35,6 +35,8 @@ const MOOD: Record<ToastMood, string> = {
   warm: "Warm and heartfelt: sincere, personal, gentle humour at most; the listeners should feel loved.",
   solemn: "Solemn and elevated: festive, beautiful rhythm, a strong image or metaphor, a proud raised-glass ending.",
   reserved: "Reserved and formal: restrained, respectful, precise, no jokes; suitable for an official or business setting or elders.",
+  touching: "Touching and sentimental: built around one moving memory or small personal story, tender words, a lump-in-the-throat moment — but never gloomy; ends with a heartfelt wish.",
+  inspiring: "Inspiring and uplifting: energy and belief in the people being toasted and in their future, a bold image of what lies ahead, a rousing ending that makes everyone want to stand up.",
 };
 
 function clean(s: unknown, max: number): string {
@@ -49,7 +51,7 @@ export function parseToastRequest(body: any, lang: Lang): ToastRequest | null {
     ? body.names.map((n: unknown) => clean(n, 40)).filter(Boolean).slice(0, audience === "many" ? 0 : 3)
     : [];
   const minutes = Math.min(5, Math.max(0.5, Number(body?.minutes) || 1));
-  const mood: ToastMood = ["playful", "warm", "solemn", "reserved"].includes(body?.mood) ? body.mood : "warm";
+  const mood: ToastMood = ["playful", "warm", "solemn", "reserved", "touching", "inspiring"].includes(body?.mood) ? body.mood : "warm";
   const age = Number.isFinite(Number(body?.age)) ? Math.round(Number(body.age)) : null;
   const gender = body?.gender === "male" || body?.gender === "female" ? body.gender : "unspecified";
   const previous = typeof body?.previous === "string" ? body.previous.trim().slice(0, 6000) : undefined;

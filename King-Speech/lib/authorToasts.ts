@@ -1,7 +1,7 @@
 // «Авторский тост» (Тосты → Авторский тост): the toasts Oscar wrote for the
 // player, kept on the device as the player's own library, plus the free-plan
-// limit — 7 written toasts (each new text, rewrite or other version counts);
-// Royal and Emperor are unlimited.
+// limit — 7 written toasts (each new text, rewrite or other version counts),
+// then one more for every two rewarded ads; Royal and Emperor are unlimited.
 import { useCallback, useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { fetch as expoFetch } from "expo/fetch";
@@ -9,7 +9,7 @@ import { getApiUrl } from "@/lib/query-client";
 import { useRoyalAccess } from "@/lib/subscription";
 import type { Lang } from "@/context/LangContext";
 
-export type ToastMood = "playful" | "warm" | "solemn" | "reserved";
+export type ToastMood = "playful" | "warm" | "solemn" | "reserved" | "touching" | "inspiring";
 /** one person · two or three people (names can be given) · many, a general toast */
 export type ToastAudience = "one" | "two" | "many";
 
@@ -32,7 +32,10 @@ export type AuthorToast = AuthorToastParams & {
 
 const LIB_KEY = "@kingspeech_author_toasts_v1";
 const USED_KEY = "@kingspeech_author_toasts_used_v1";
+const ADS_KEY = "@kingspeech_author_toasts_ads_v1";
 export const FREE_AUTHOR_TOASTS = 7;
+/** rewarded ads that earn one more toast */
+export const ADS_PER_TOAST = 2;
 
 // ── library ─────────────────────────────────────────────────────────────────
 export async function loadAuthorToasts(): Promise<AuthorToast[]> {
@@ -84,6 +87,40 @@ export async function consumeAuthorToast(): Promise<void> {
     await AsyncStorage.setItem(USED_KEY, String(n));
   } catch {}
   listeners.forEach((l) => l(n));
+}
+
+/** Ads watched towards the next bonus toast (0..ADS_PER_TOAST-1). */
+export async function adsTowardsToast(): Promise<number> {
+  try {
+    return Math.max(0, parseInt((await AsyncStorage.getItem(ADS_KEY)) ?? "0", 10) || 0);
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Count one watched ad. Every ADS_PER_TOAST ads give one toast back (the
+ * used counter goes down by one). Returns true when this ad earned the toast.
+ * A half-way count is kept, so an ad that fails to load never wastes the
+ * one already watched.
+ */
+export async function addAdTowardsToast(): Promise<boolean> {
+  const n = (await adsTowardsToast()) + 1;
+  if (n < ADS_PER_TOAST) {
+    try {
+      await AsyncStorage.setItem(ADS_KEY, String(n));
+    } catch {}
+    return false;
+  }
+  const used = Math.max(0, (await usedCount()) - 1);
+  try {
+    await AsyncStorage.multiSet([
+      [ADS_KEY, "0"],
+      [USED_KEY, String(used)],
+    ]);
+  } catch {}
+  listeners.forEach((l) => l(used));
+  return true;
 }
 
 export function useAuthorToastQuota(): { loaded: boolean; unlimited: boolean; left: number; canWrite: boolean } {
