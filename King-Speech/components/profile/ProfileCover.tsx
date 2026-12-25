@@ -63,12 +63,12 @@ export function NeutralCrowns({ w, h, ink, opacity = 0.07 }: { w: number; h: num
   return <G>{out}</G>;
 }
 
-/** Small preview of the plain plate (catalogue thumbnail): a plain rectangle, like the plate itself. */
-export function PlainPlateThumb({ fill, ink, stroke, opacity }: { fill: string; ink: string; stroke: string; opacity?: number }) {
+/** Small preview of the plain plate (catalogue thumbnail), edge to edge: the catalogue draws the outline. */
+export function PlainPlateThumb({ fill, ink, opacity }: { fill: string; ink: string; opacity?: number }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const d = "M1 1H355V125H1Z";
+  const d = "M0 0H356V126H0Z";
   return (
-    <Svg width="100%" height="100%" viewBox="0 0 356 126">
+    <Svg width="100%" height="100%" viewBox="0 0 356 126" preserveAspectRatio="xMidYMid slice">
       <Defs>
         <ClipPath id={`plainThumb${uid}`}>
           <Path d={d} />
@@ -78,7 +78,6 @@ export function PlainPlateThumb({ fill, ink, stroke, opacity }: { fill: string; 
       <G clipPath={`url(#plainThumb${uid})`}>
         <NeutralCrowns w={356} h={126} ink={ink} opacity={opacity} />
       </G>
-      <Path d={d} stroke={stroke} strokeWidth={2} fill="none" />
     </Svg>
   );
 }

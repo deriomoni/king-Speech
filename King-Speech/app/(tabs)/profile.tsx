@@ -86,6 +86,11 @@ const PLUS_SIZE = 40;
 const strokeShape = (theme: Theme) =>
   theme.mode === "dark" ? "rgba(240,238,233,0.06)" : "rgba(38,38,40,0.08)";
 
+// Outline of the plate-background previews: they sit on the dialog card, where
+// the 6% card hairline vanishes, so the dark previews need a firmer edge.
+const strokeThumb = (theme: Theme) =>
+  theme.mode === "dark" ? "rgba(240,238,233,0.22)" : "rgba(38,38,40,0.16)";
+
 function Stat({
   theme,
   value,
@@ -590,23 +595,16 @@ export default function ProfileScreen() {
                 return (
                   <View key={id ?? "plain"} style={styles.coverCell}>
                   <PressScale onPress={() => pickCover(id)} style={{ gap: rs(6) }}>
-                    <View
-                      style={[
-                        styles.coverThumb,
-                        {
-                          backgroundColor: "transparent",
-                          borderColor: selected ? theme.text : "transparent",
-                          borderWidth: selected ? 2.5 : 1.5,
-                        },
-                      ]}
-                    >
-                      {p?.image ? (
-                        <Image source={p.image} style={styles.coverThumbImg} resizeMode="cover" />
-                      ) : p?.crown ? (
-                        <PlainPlateThumb fill={p.bg} ink={p.crown.ink} opacity={p.crown.opacity} stroke="transparent" />
-                      ) : (
-                        <PlainPlateThumb fill={theme.bg} ink={theme.text} stroke={strokeShape(theme)} />
-                      )}
+                    <View style={[styles.coverThumb, { borderColor: selected ? theme.text : "transparent" }]}>
+                      <View style={[styles.coverThumbInner, { borderColor: strokeThumb(theme) }]}>
+                        {p?.image ? (
+                          <Image source={p.image} style={styles.coverThumbImg} resizeMode="cover" />
+                        ) : p?.crown ? (
+                          <PlainPlateThumb fill={p.bg} ink={p.crown.ink} opacity={p.crown.opacity} />
+                        ) : (
+                          <PlainPlateThumb fill={theme.bg} ink={theme.text} />
+                        )}
+                      </View>
                       {selected && (
                         <View style={[styles.coverCheck, { backgroundColor: theme.text }]}>
                           <Ionicons name="checkmark" size={rs(14)} color={theme.bg} />
@@ -787,12 +785,19 @@ const styles = StyleSheet.create({
   coverThumb: {
     width: "100%",
     aspectRatio: COVER_ART_RATIO,
-    borderRadius: 8,
-    overflow: "hidden",
+    borderRadius: 10,
+    borderWidth: 2,
     padding: 2,
   },
-  // Rectangular previews, same shape as the plate (Dec 2026).
-  coverThumbImg: { width: "100%", height: "100%", borderRadius: 5 },
+  // Every preview carries the same hairline outline; the selected one adds a
+  // ring 2pt outside it, so nothing shifts when the choice changes.
+  coverThumbInner: {
+    flex: 1,
+    borderRadius: 6,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  coverThumbImg: { width: "100%", height: "100%" },
   coverCheck: {
     position: "absolute",
     top: 6,
