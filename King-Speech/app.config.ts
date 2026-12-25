@@ -44,9 +44,10 @@ const plugins: ExpoConfig["plugins"] = [
   [
     "expo-splash-screen",
     {
-      image: "./assets/images/splash-icon.png",
+      image: "./assets/images/splash-icon.png", // blank: BrandSplash draws the animated logo
       resizeMode: "contain",
-      backgroundColor: "#0B1426",
+      backgroundColor: "#18181A", // = theme bg (dark, the default)
+      dark: { backgroundColor: "#18181A" },
     },
   ],
   "expo-status-bar",

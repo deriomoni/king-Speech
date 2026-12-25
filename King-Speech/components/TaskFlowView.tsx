@@ -252,6 +252,8 @@ export default function TaskFlowView({
   const inkSoft = ink === "#FFFFFF" ? "rgba(255,255,255,0.62)" : "rgba(20,22,26,0.6)";
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>("record");
+  // A take has started: the interview hint can no longer be opened.
+  const [takeStarted, setTakeStarted] = useState(false);
 
   // "Другой вопрос" (interview): swap the shown question for a variant. Costs
   // coins, capped at 2 replacements per question slot.
@@ -737,7 +739,7 @@ export default function TaskFlowView({
           {index === challengeIndex && challengeWords.length ? <ChallengeWords words={challengeWords} lang={lang} /> : null}
           {(() => {
             const h = hintFor(index);
-            return h ? <InterviewHint key={`hint-${index}-${h.id}`} tip={h} lang={lang} question={questionAt(index)} /> : null;
+            return h ? <InterviewHint key={`hint-${index}-${h.id}`} tip={h} lang={lang} question={questionAt(index)} locked={takeStarted} /> : null;
           })()}
           </ScrollView>
         </Animated.View>
@@ -793,6 +795,7 @@ export default function TaskFlowView({
               onRecordingComplete={deferred ? handleInterviewRecorded : handleRecordingComplete}
               colors={colors}
               stopOnly={isInterview || isTongue}
+              onPhaseChange={(p) => setTakeStarted(p !== "idle")}
               startLabel={isInterview ? (pickLang(lang, { ru: "Ответить", en: "Answer", kk: "Жауап беру" })) : isTongue ? (pickLang(lang, { ru: "Начать", en: "Start", kk: "Бастау" })) : undefined}
             />
           </Animated.View>

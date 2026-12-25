@@ -28,7 +28,11 @@ function BoldCheck({ size, color }: { size: number; color: string }) {
  * while it loads or if the server is unavailable. Collapsed to its title so
  * the question stays the hero; tap to read the full advice.
  */
-export function InterviewHint({ tip, lang, question }: { tip: SpeechTip; lang: Lang; question?: string }) {
+/**
+ * `locked`: the answer is being recorded — a closed hint can no longer be
+ * opened (one already open stays, it was read before the take).
+ */
+export function InterviewHint({ tip, lang, question, locked = false }: { tip: SpeechTip; lang: Lang; question?: string; locked?: boolean }) {
   const { theme } = useTheme();
   const [open, setOpen] = useState(false);
   const [ai, setAi] = useState<AnswerHint | null>(null);
@@ -49,15 +53,16 @@ export function InterviewHint({ tip, lang, question }: { tip: SpeechTip; lang: L
     <Animated.View layout={HINT_LAYOUT} entering={FadeIn.delay(900).duration(500)} style={st.hintWrap}>
       <Pressable
         onPress={() => setOpen((v) => !v)}
+        disabled={locked && !open}
         hitSlop={8}
-        style={st.hintHead}
+        style={[st.hintHead, locked && !open && { opacity: 0.45 }]}
         accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
+        accessibilityState={{ expanded: open, disabled: locked && !open }}
       >
         <Text style={[st.hintTitle, { color: theme.accentInk }]} numberOfLines={1}>
           {pickLang(lang, { ru: "Подсказка", en: "Hint", kk: "Кеңес" })}
         </Text>
-        <Ionicons name={open ? "chevron-up" : "chevron-down"} size={rs(14)} color={theme.textMuted} />
+        <Ionicons name={locked && !open ? "lock-closed" : open ? "chevron-up" : "chevron-down"} size={rs(14)} color={theme.textMuted} />
       </Pressable>
       {open ? (
         <Animated.View entering={FadeIn.delay(180).duration(420)}>
@@ -130,7 +135,7 @@ const st = StyleSheet.create({
   hintHead: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "center", maxWidth: "100%" },
   hintTitle: { fontFamily: "Geologica_600SemiBold", fontSize: 14, flexShrink: 1 },
   hintSub: { fontFamily: "Geologica_700Bold", fontSize: 15, marginTop: 12, textAlign: "center" },
-  hintBody: { fontFamily: "Geologica_400Regular", fontSize: 14.5, lineHeight: 21, marginTop: 10 },
+  hintBody: { fontFamily: "Geologica_400Regular", fontSize: 14.5, lineHeight: 21, marginTop: 10, textAlign: "center" },
   chWrap: { marginTop: 16, alignSelf: "stretch", alignItems: "center", gap: 10 },
   chLabel: { fontFamily: "Geologica_600SemiBold", fontSize: 12.5, letterSpacing: 0.2, textAlign: "center" },
   chRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 },

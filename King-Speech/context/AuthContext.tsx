@@ -21,6 +21,7 @@ import {
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
   GoogleAuthProvider,
+  EmailAuthProvider,
   OAuthProvider,
   reauthenticateWithCredential,
   revokeAccessToken,
@@ -100,7 +101,12 @@ interface AuthContextValue {
    * «relogin» — Firebase wants a fresh sign-in first (Google / email sessions
    * older than ~5 min); «cancelled» — the user closed the Apple sheet.
    */
-  deleteAccount: () => Promise<"ok" | "relogin" | "cancelled" | "error">;
+  /**
+   * Deletes the account. Firebase only allows it right after a sign-in, so the
+   * owner is re-confirmed on the spot: the Apple or Google sheet, or — for
+   * email accounts — the password (pass it on the second call after "password").
+   */
+  deleteAccount: (password?: string) => Promise<"ok" | "password" | "wrongPassword" | "relogin" | "cancelled" | "error">;
   authError: string | null;
 }
 
@@ -193,6 +199,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     webClientId: googleClientIds.webClientId ?? googlePlaceholder,
     clientId: googleClientIds.webClientId ?? googlePlaceholder,
   });
+
+  // While set, the next Google response re-confirms the signed-in owner
+  // (account deletion) instead of signing in.
+  const googleReauthRef = useRef<{ resolve: () => void; reject: (e: unknown) => void } | null>(null);
 
   // Bootstrap: load AsyncStorage cache immediately so offline works.
   // Then subscribe to Firebase auth state if configured.
@@ -370,6 +380,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // the Google sheet.
   useEffect(() => {
     if (!googleResponse) return;
+    const reauth = googleReauthRef.current;
+    if (reauth) {
+      googleReauthRef.current = null;
+      const idToken = googleResponse.type === "success" ? googleResponse.params?.id_token : null;
+      const current = fbAuth?.currentUser;
+      if (!idToken || !current) {
+        reauth.reject({ code: googleResponse.type === "success" ? "auth/missing-id-token" : "ERR_REQUEST_CANCELED" });
+        return;
+      }
+      reauthenticateWithCredential(current, GoogleAuthProvider.credential(idToken)).then(
+        () => reauth.resolve(),
+        (e) => reauth.reject(e),
+      );
+      return;
+    }
     if (googleResponse.type !== "success") {
       if (googleResponse.type === "error") {
         setAuthError(tx({ ru: "Не удалось войти через Google. Попробуй ещё раз.", en: "Couldn't sign in with Google. Please try again.", kk: "Google арқылы кіру мүмкін болмады. Тағы байқап көріңіз." }));
@@ -517,7 +542,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       console.warn("[auth] apple sign-in failed:", e);
-      setAuthError(emailError(e?.code));
+      // Not "wrong email or password": nothing was typed. A rejected Apple
+      // token means the sign-in setup is off, not the player's fault.
+      setAuthError(
+        e?.code === "auth/invalid-credential" || e?.code === "auth/operation-not-allowed"
+          ? tx({ ru: "Вход через Apple сейчас недоступен. Войди через Google или по email.", en: "Sign in with Apple is unavailable right now. Use Google or email instead.", kk: "Apple арқылы кіру қазір қолжетімсіз. Google немесе email арқылы кіріңіз." })
+          : emailError(e?.code),
+      );
     }
   }, []);
 
@@ -761,10 +792,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await persistCache(null);
   }, []);
 
-  const deleteAccount = useCallback(async (): Promise<"ok" | "relogin" | "cancelled" | "error"> => {
+  const deleteAccount = useCallback(async (password?: string): Promise<"ok" | "password" | "wrongPassword" | "relogin" | "cancelled" | "error"> => {
     const fbUser = firebaseConfigured && fbAuth ? fbAuth.currentUser : null;
     if (fbUser && fbAuth) {
-      const isApple = fbUser.providerData.some((p) => p.providerId === "apple.com");
+      const providers = fbUser.providerData.map((p) => p.providerId);
+      const isApple = providers.includes("apple.com");
+      const isGoogle = providers.includes("google.com");
+      const isPassword = providers.includes("password");
+      // Email accounts: the password re-confirms the owner (asked by the screen).
+      if (!isApple && !isGoogle && isPassword) {
+        if (!password) return "password";
+        try {
+          await reauthenticateWithCredential(fbUser, EmailAuthProvider.credential(fbUser.email ?? "", password));
+        } catch (e: any) {
+          if (e?.code === "auth/invalid-credential" || e?.code === "auth/wrong-password") return "wrongPassword";
+          console.warn("[auth] password reauth failed:", e);
+          return "error";
+        }
+      }
+      // Google: confirm with the Google sheet first, so deleteUser never hits
+      // Firebase's "requires recent login" wall.
+      if (!isApple && isGoogle) {
+        try {
+          await new Promise<void>((resolve, reject) => {
+            googleReauthRef.current = { resolve, reject };
+            promptGoogle().catch((e) => {
+              googleReauthRef.current = null;
+              reject(e);
+            });
+          });
+        } catch (e: any) {
+          if (e?.code === "ERR_REQUEST_CANCELED") return "cancelled";
+          console.warn("[auth] google reauth failed:", e);
+          return "relogin";
+        }
+      }
       try {
         // Apple: always re-confirm — it refreshes the session for deleteUser and
         // gives the authorization code Apple requires us to revoke.
@@ -811,7 +873,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     await persistCache(null);
     return "ok";
-  }, []);
+  }, [promptGoogle]);
 
   return (
     <AuthContext.Provider

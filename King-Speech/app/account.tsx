@@ -26,6 +26,7 @@ import { useLang, pickLang } from "@/context/LangContext";
 import AppDialog, { type AppDialogButton } from "@/components/AppDialog";
 import { ageSummary } from "@/lib/ageLabels";
 import NameEditDialog from "@/components/account/NameEditDialog";
+import PasswordConfirmDialog from "@/components/account/PasswordConfirmDialog";
 import { storage as fbStorage, auth as fbAuth, firebaseConfigured } from "@/lib/firebase";
 
 type DialogState = { title: string; message?: string; buttons: AppDialogButton[] } | null;
@@ -46,6 +47,9 @@ export default function AccountScreen() {
   const { resetProgress } = useGame();
 
   const [dialog, setDialog] = useState<DialogState>(null);
+  // email accounts: password re-check before deletion
+  const [pwdAsk, setPwdAsk] = useState(false);
+  const [pwdError, setPwdError] = useState<string | null>(null);
   const [nameOpen, setNameOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
 
@@ -159,38 +163,52 @@ export default function AccountScreen() {
           variant: "danger",
           onPress: async () => {
             closeDialog();
-            const r = await deleteAccount();
-            if (r === "ok") {
-              resetProgress();
-              toWelcome();
-              return;
-            }
-            if (r === "cancelled") return;
-            const ok = { label: pickLang(lang, { ru: "Понятно", en: "Got it", kk: "Түсінікті" }), variant: "primary" as const, onPress: closeDialog };
-            if (r === "relogin")
-              setDialog({
-                title: pickLang(lang, { ru: "Нужно войти заново", en: "Please sign in again", kk: "Қайта кіру керек" }),
-                message: pickLang(lang, {
-                  ru: "Для безопасности удалить аккаунт можно только сразу после входа. Выйди, войди снова и повтори удаление.",
-                  en: "For your security, an account can only be deleted right after signing in. Sign out, sign back in and try again.",
-                  kk: "Қауіпсіздік үшін аккаунтты тек кіргеннен кейін бірден жоюға болады. Шығып, қайта кіріп, жоюды қайталаңыз.",
-                }),
-                buttons: [ok],
-              });
-            else
-              setDialog({
-                title: pickLang(lang, { ru: "Не получилось", en: "Something went wrong", kk: "Сәтсіз аяқталды" }),
-                message: pickLang(lang, {
-                  ru: "Аккаунт не удалён. Проверь интернет и попробуй ещё раз.",
-                  en: "The account wasn't deleted. Check your connection and try again.",
-                  kk: "Аккаунт жойылмады. Интернетті тексеріп, қайталап көріңіз.",
-                }),
-                buttons: [ok],
-              });
+            await runDelete();
           },
         },
       ],
     });
+
+  const runDelete = async (password?: string) => {
+    const r = await deleteAccount(password);
+    if (r === "password" || r === "wrongPassword") {
+      setPwdError(
+        r === "wrongPassword"
+          ? pickLang(lang, { ru: "Неверный пароль. Попробуй ещё раз.", en: "Wrong password. Try again.", kk: "Құпиясөз қате. Қайталап көріңіз." })
+          : null,
+      );
+      setPwdAsk(true);
+      return;
+    }
+    setPwdAsk(false);
+    if (r === "ok") {
+      resetProgress();
+      toWelcome();
+      return;
+    }
+    if (r === "cancelled") return;
+    const ok = { label: pickLang(lang, { ru: "Понятно", en: "Got it", kk: "Түсінікті" }), variant: "primary" as const, onPress: closeDialog };
+    if (r === "relogin")
+      setDialog({
+        title: pickLang(lang, { ru: "Не получилось подтвердить", en: "Couldn't confirm", kk: "Растау мүмкін болмады" }),
+        message: pickLang(lang, {
+          ru: "Не удалось подтвердить, что это твой аккаунт. Проверь интернет и попробуй ещё раз.",
+          en: "We couldn't confirm it's your account. Check your connection and try again.",
+          kk: "Бұл сіздің аккаунтыңыз екенін растау мүмкін болмады. Интернетті тексеріп, қайталап көріңіз.",
+        }),
+        buttons: [ok],
+      });
+    else
+      setDialog({
+        title: pickLang(lang, { ru: "Не получилось", en: "Something went wrong", kk: "Сәтсіз аяқталды" }),
+        message: pickLang(lang, {
+          ru: "Аккаунт не удалён. Проверь интернет и попробуй ещё раз.",
+          en: "The account wasn't deleted. Check your connection and try again.",
+          kk: "Аккаунт жойылмады. Интернетті тексеріп, қайталап көріңіз.",
+        }),
+        buttons: [ok],
+      });
+  };
 
   const Chevron = () => <Ionicons name="chevron-forward" size={rs(17)} color={ink(0.5)} />;
 
@@ -342,6 +360,12 @@ export default function AccountScreen() {
         message={dialog?.message}
         buttons={dialog?.buttons ?? []}
         onRequestClose={closeDialog}
+      />
+      <PasswordConfirmDialog
+        visible={pwdAsk}
+        error={pwdError}
+        onCancel={() => setPwdAsk(false)}
+        onConfirm={(p) => void runDelete(p)}
       />
       <NameEditDialog
         visible={nameOpen}

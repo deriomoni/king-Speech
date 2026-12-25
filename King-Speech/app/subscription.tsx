@@ -16,7 +16,8 @@ import type { PurchasesStoreProduct } from "react-native-purchases";
 
 import { SUB_PRODUCTS, buy, loadProducts, redeemCode, restore, type BuyResult } from "@/lib/purchases";
 import { usePlan, setPlan, type Plan } from "@/lib/subscription";
-import { MANAGE_SUBSCRIPTIONS_URL, PRIVACY_URL, TERMS_URL } from "@/lib/legal";
+import { MANAGE_SUBSCRIPTIONS_URL, TERMS_URL } from "@/lib/legal";
+import * as WebBrowser from "expo-web-browser";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -591,14 +592,14 @@ export default function SubscriptionScreen() {
         <Text style={[styles.legal, { color: ink(0.4) }]}>
           {tr(STR.legal)}
           {"\n"}
-          <Text style={{ textDecorationLine: "underline" }} onPress={() => Linking.openURL(TERMS_URL).catch(() => {})}>
+          <Text style={{ textDecorationLine: "underline" }} onPress={() => WebBrowser.openBrowserAsync(TERMS_URL).catch(() => {})}>
             {tr(STR.terms)}
           </Text>
           {" · "}
-          {/* The policy lives in the app (app/privacy.tsx); a web copy wins if set. */}
+          {/* Inside the app: terms in a sheet over the paywall, the policy as its own screen. */}
           <Text
             style={{ textDecorationLine: "underline" }}
-            onPress={() => (PRIVACY_URL ? Linking.openURL(PRIVACY_URL).catch(() => {}) : router.push("/privacy"))}
+            onPress={() => router.push("/privacy")}
           >
             {tr(STR.privacy)}
           </Text>

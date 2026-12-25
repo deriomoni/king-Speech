@@ -56,6 +56,8 @@ interface Props {
   startLabel?: string;
   /** Only a «Стоп» button while recording (no restart / pause). */
   stopOnly?: boolean;
+  /** Every phase change (idle → recording → …), e.g. to lock hints once a take starts. */
+  onPhaseChange?: (phase: RecordingPhase) => void;
 }
 
 export default function WaveformVoiceRecorder({
@@ -63,10 +65,15 @@ export default function WaveformVoiceRecorder({
   colors: _colors,
   startLabel,
   stopOnly,
+  onPhaseChange,
 }: Props) {
   const { lang } = useLang();
   const { theme } = useTheme();
   const [phase, setPhase] = useState<RecordingPhase>("idle");
+  useEffect(() => {
+    onPhaseChange?.(phase);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- report phase changes only
+  }, [phase]);
 
   const [webStream, setWebStream] = useState<MediaStream | null>(null);
   const [nativeRecording, setNativeRecording] = useState<any | null>(null);
