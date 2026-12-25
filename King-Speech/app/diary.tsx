@@ -36,7 +36,7 @@ import AppDialog from "@/components/AppDialog";
 import Cassette, { useDiaryFonts } from "@/components/diary/Cassette";
 import { type DiaryEntry, loadDiary, deleteDiaryEntry, fmtClock } from "@/lib/diaryStorage";
 import { rs } from "@/lib/responsive";
-import { DIARY_QUESTIONS, DAILY_PROMPTS, todayPrompts } from "@/lib/diaryPrompts";
+import { DAILY_PROMPTS, diaryQuestionText, todayPrompts } from "@/lib/diaryPrompts";
 import Svg, { Path } from "react-native-svg";
 
 let Audio: any = null;
@@ -365,7 +365,7 @@ export default function DiaryScreen() {
             {prompts.map((p, i) => (
               <PromptRow
                 key={p.id}
-                text={pickLang(lang, DIARY_QUESTIONS[p.id])}
+                text={diaryQuestionText(p.id, lang)}
                 done={p.done}
                 last={i === prompts.length - 1}
                 color={c.text}

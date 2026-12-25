@@ -24,7 +24,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
-import { DIARY_QUESTIONS } from "@/lib/diaryPrompts";
+import { DIARY_QUESTIONS, diaryQuestionText, randomQuestionId } from "@/lib/diaryPrompts";
 import Animated, {
   Easing,
   FadeIn,
@@ -60,11 +60,7 @@ const TOP_ROW = 44; // room for the corner back / close button
 
 
 
-function pickQuestion(prev: number) {
-  let i = Math.floor(Math.random() * DIARY_QUESTIONS.length);
-  if (i === prev) i = (i + 1) % DIARY_QUESTIONS.length;
-  return i;
-}
+const pickQuestion = randomQuestionId;
 
 type Phase = "ready" | "starting" | "recording" | "denied" | "sign";
 
@@ -308,8 +304,6 @@ export default function DiaryRecordScreen() {
     }
   };
 
-  const q = DIARY_QUESTIONS[qIdx];
-
   return (
     <View style={[s.container, { backgroundColor: c.bg }]}>
       {phase === "sign" ? (
@@ -409,7 +403,7 @@ export default function DiaryRecordScreen() {
             </View>
           ) : (
             <View style={[s.question, { backgroundColor: cardBg }]}>
-              <Text style={[s.questionText, { color: c.text }]}>{pickLang(lang, q)}</Text>
+              <Text style={[s.questionText, { color: c.text }]}>{diaryQuestionText(qIdx, lang)}</Text>
               {!fixedQ && (
               <Pressable
                 onPress={() => setQIdx((i) => pickQuestion(i))}
