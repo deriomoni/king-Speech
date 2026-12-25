@@ -363,7 +363,7 @@ function setupWebProxy(app: express.Application, server: Server) {
             "Retry-After": "4",
           });
           res.end(
-            `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="4"></head><body style="font-family:-apple-system,system-ui,sans-serif;background:#0B1426;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0"><div style="text-align:center"><h2 style="margin:0 0 8px">King Speech</h2><p style="opacity:.7;margin:0">Запускаем веб-версию… первая сборка может занять минуту.</p></div></body></html>`,
+            `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="4"></head><body style="font-family:-apple-system,system-ui,sans-serif;background:#18181A;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0"><div style="text-align:center"><h2 style="margin:0 0 8px">King Speech</h2><p style="opacity:.7;margin:0">Запускаем веб-версию… первая сборка может занять минуту.</p></div></body></html>`,
           );
         }
       },
