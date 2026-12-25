@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, Platform, Linking, Image } from "react-native";
 import OverscrollFill from "@/components/OverscrollFill";
 import { EdgeScale, EdgeScaleProvider, useEdgeScroll } from "@/components/EdgeScale";
@@ -36,6 +36,7 @@ import { allkeyLogoXml } from "@/assets/figma/settings/allkey";
 import RoundStar from "@/components/RoundStar";
 import { rs } from "@/lib/responsive";
 import { usePlan, setPlan } from "@/lib/subscription";
+import { getTesterFree, hasSandboxSubscription, onSandboxSubscription, setTesterFree } from "@/lib/purchases";
 import * as Haptics from "@/lib/haptics";
 import { MEMES } from "@/lib/memes";
 import { CROWN_ICON_SVG } from "@/assets/figma/new/svgs";
@@ -110,6 +111,13 @@ export default function SettingsScreen() {
   // Royal / Emperor can switch off the quote corridors before levels.
   const plan = usePlan();
   const hasRoyal = plan === "royal" || plan === "emperor";
+  // TestFlight only: a sandbox subscription can be paused to test the free plan.
+  const [sandbox, setSandbox] = useState(hasSandboxSubscription);
+  const [testerFree, setTesterFreeState] = useState(false);
+  useEffect(() => {
+    getTesterFree().then(setTesterFreeState);
+    return onSandboxSubscription(setSandbox);
+  }, []);
   const [showLangs, setShowLangs] = useState(false);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -203,6 +211,7 @@ export default function SettingsScreen() {
               <ListRow
                 theme={theme}
                 icon={<ThemedSvg xml={CROWN_ICON} width={rs(24)} height={rs(18.5)} fg={theme.text} />}
+                divider={sandbox}
                 label={pickLang(
                   appLang,
                   plan === "emperor"
@@ -229,6 +238,17 @@ export default function SettingsScreen() {
                   )
                 }
               />
+              {sandbox ? (
+                <ListRow
+                  theme={theme}
+                  icon={icon("flask-outline")}
+                  label={pickLang(appLang, { ru: "Тест: как без подписки", en: "Test: play as free", kk: "Тест: жазылымсыз" })}
+                  right={sw(testerFree, (v) => {
+                    setTesterFreeState(v);
+                    setTesterFree(v);
+                  })}
+                />
+              ) : null}
             </Card>
           </EdgeScale>
 

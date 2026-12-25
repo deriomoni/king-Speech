@@ -19,6 +19,8 @@ export type AuthorToastParams = {
   names: string[];
   minutes: number;
   mood: ToastMood;
+  /** the player's own story / context to weave in, or their own draft for Oscar to polish */
+  story?: string;
 };
 
 export type AuthorToast = AuthorToastParams & {

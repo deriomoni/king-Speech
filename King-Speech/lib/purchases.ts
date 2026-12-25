@@ -55,14 +55,58 @@ export function purchasesAvailable(): boolean {
   return configured;
 }
 
+// TestFlight testers: a sandbox subscription can be switched off in Settings
+// to see the app as a free player (ads, limits). Real App Store purchases are
+// never sandbox, so paying users can't reach this.
+const TESTER_FREE_KEY = "@kingspeech_tester_free_v1";
+let lastInfo: CustomerInfo | null = null;
+let testerFree = false;
+let testerLoaded: Promise<void> | null = null;
+const sandboxListeners = new Set<(on: boolean) => void>();
+
+function loadTesterFree() {
+  if (!testerLoaded) testerLoaded = AsyncStorage.getItem(TESTER_FREE_KEY).then((v) => { testerFree = v === "1"; }).catch(() => {});
+  return testerLoaded;
+}
+
+function sandboxSub(info: CustomerInfo | null): boolean {
+  return !!info && Object.values(info.entitlements.active).some((e) => e.isSandbox);
+}
+
+/** True when the active subscription is a TestFlight / sandbox one. */
+export function hasSandboxSubscription(): boolean {
+  return sandboxSub(lastInfo);
+}
+
+export function onSandboxSubscription(cb: (on: boolean) => void): () => void {
+  sandboxListeners.add(cb);
+  return () => sandboxListeners.delete(cb);
+}
+
+export async function getTesterFree(): Promise<boolean> {
+  await loadTesterFree();
+  return testerFree;
+}
+
+/** Tester switch: play as a free user while a sandbox subscription is active. */
+export async function setTesterFree(on: boolean): Promise<void> {
+  testerFree = on;
+  await AsyncStorage.setItem(TESTER_FREE_KEY, on ? "1" : "0").catch(() => {});
+  if (lastInfo) await setPlan(planFrom(lastInfo));
+}
+
 function planFrom(info: CustomerInfo): Plan {
   const active = info.entitlements.active;
+  if (testerFree && sandboxSub(info)) return "free";
   if (active[ENT_EMPEROR]) return "emperor";
   if (active[ENT_ROYAL]) return "royal";
   return "free";
 }
 
 async function applyCustomerInfo(info: CustomerInfo): Promise<Plan> {
+  await loadTesterFree();
+  lastInfo = info;
+  sandboxListeners.forEach((l) => l(sandboxSub(info)));
   const plan = planFrom(info);
   await setPlan(plan);
   await creditCoins(info);

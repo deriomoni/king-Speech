@@ -116,21 +116,28 @@ function CatalogIcon({ color, size = 14 }: { color: string; size?: number }) {
  * Android back button can't break the request) with a progress bar that
  * eases towards the end over a typical writing time.
  */
-function WritingOverlay({ visible, title, note, bg, text, muted, track }: { visible: boolean; title: string; note: string; bg: string; text: string; muted: string; track: string }) {
+/** Progress that eases towards the end over a typical writing time. */
+function WritingProgress({ active, fill: fillColor, track }: { active: boolean; fill: string; track: string }) {
   const p = useSharedValue(0);
   useEffect(() => {
-    if (!visible) return;
+    if (!active) return;
     p.value = 0;
     p.value = withTiming(0.92, { duration: 22000, easing: Easing.out(Easing.cubic) });
-  }, [visible, p]);
+  }, [active, p]);
   const fill = useAnimatedStyle(() => ({ width: `${p.value * 100}%` }));
+  return (
+    <View style={[s.progressTrack, { backgroundColor: track }]}>
+      <Animated.View style={[s.progressFill, { backgroundColor: fillColor }, fill]} />
+    </View>
+  );
+}
+
+function WritingOverlay({ visible, title, note, bg, text, muted, track }: { visible: boolean; title: string; note: string; bg: string; text: string; muted: string; track: string }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => {}} statusBarTranslucent>
       <View style={[s.overlay, { backgroundColor: bg }]}>
         <Text style={[s.overlayTitle, { color: text }]}>{title}</Text>
-        <View style={[s.progressTrack, { backgroundColor: track }]}>
-          <Animated.View style={[s.progressFill, { backgroundColor: text }, fill]} />
-        </View>
+        <WritingProgress active={visible} fill={text} track={track} />
         <Text style={[s.overlayNote, { color: muted }]}>{note}</Text>
       </View>
     </Modal>
@@ -195,6 +202,7 @@ export default function ToastAuthorScreen() {
   const [occasion, setOccasion] = useState("");
   const [audience, setAudience] = useState<ToastAudience>("one");
   const [names, setNames] = useState<string[]>([""]);
+  const [story, setStory] = useState("");
   const [minutes, setMinutes] = useState(1);
   const [mood, setMood] = useState<ToastMood>("warm");
 
@@ -223,6 +231,7 @@ export default function ToastAuthorScreen() {
       setNames(t.names.length ? t.names : [""]);
       setMinutes(t.minutes);
       setMood(t.mood);
+      setStory(t.story ?? "");
     });
   }, [openId]);
 
@@ -313,7 +322,7 @@ export default function ToastAuthorScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     setBusy(kind);
     const cleanNames = audience === "many" ? [] : names.map((n) => n.trim()).filter(Boolean);
-    const params = { occasion: occ, audience, names: cleanNames, minutes, mood };
+    const params = { occasion: occ, audience, names: cleanNames, minutes, mood, ...(story.trim() ? { story: story.trim() } : {}) };
     try {
       const current = editing ? draft : toast?.text;
       const out = await requestToast({
@@ -432,8 +441,8 @@ export default function ToastAuthorScreen() {
 
   const overlay = (
     <WritingOverlay
-      visible={!!busy}
-      title={busy === "write" ? tr("Оскар пишет тост…", "Oscar is writing…", "Оскар тост жазып жатыр…") : tr("Оскар переписывает тост…", "Oscar is rewriting…", "Оскар тостты қайта жазып жатыр…")}
+      visible={busy === "write"}
+      title={tr("Оскар пишет тост…", "Oscar is writing…", "Оскар тост жазып жатыр…")}
       note={tr("Это займёт до полуминуты. Не закрывай приложение.", "This takes up to half a minute. Keep the app open.", "Бұл жарты минутқа дейін созылады. Қолданбаны жаппаңыз.")}
       bg={c.bg}
       text={c.text}
@@ -576,6 +585,29 @@ export default function ToastAuthorScreen() {
               )}
             </Animated.View>
 
+            {/* 2½ · their story, or their own toast to polish */}
+            <Animated.View entering={FadeInDown.duration(380).delay(150)}>
+              <Text style={[s.section, { color: c.textMuted }]}>{tr("ИСТОРИЯ ИЛИ СВОЙ ТОСТ · НЕОБЯЗАТЕЛЬНО", "STORY OR YOUR OWN TOAST · OPTIONAL", "ОҚИҒА НЕ ӨЗ ТОСТЫҢЫЗ · МІНДЕТТІ ЕМЕС")}</Text>
+              <View style={[s.field, s.storyField, { backgroundColor: c.card, borderColor: story.trim() ? c.text : stroke }]}>
+                <TextInput
+                  value={story}
+                  onChangeText={setStory}
+                  maxLength={2000}
+                  multiline
+                  textAlignVertical="top"
+                  placeholder={tr(
+                    "Общая история, деталь, шутка — или твой готовый тост. Оскар вплетёт или доработает",
+                    "A shared story, a detail, a joke — or your own toast. Oscar weaves it in or polishes it",
+                    "Ортақ оқиға, деталь, әзіл — не өз тостыңыз. Оскар оны қосады не жетілдіреді",
+                  )}
+                  placeholderTextColor={c.textMuted}
+                  selectionColor={GOLD}
+                  cursorColor={GOLD}
+                  style={[s.storyInput, { color: c.text }, Platform.OS === "web" && ({ outlineStyle: "none" } as any)]}
+                />
+              </View>
+            </Animated.View>
+
             {/* 3 · how long */}
             <Animated.View entering={FadeInDown.duration(380).delay(180)}>
               <View style={s.sectionRow}>
@@ -707,10 +739,13 @@ export default function ToastAuthorScreen() {
                   style={[s.textInput, { color: c.text }, Platform.OS === "web" && ({ outlineStyle: "none" } as any)]}
                 />
               ) : busy ? (
-                <View style={s.writing}>
-                  <ActivityIndicator color={c.text} />
-                  <Text style={[s.note, { color: c.textMuted, marginTop: rs(10) }]}>{tr("Оскар переписывает тост…", "Oscar is rewriting the toast…", "Оскар тостты қайта жазып жатыр…")}</Text>
-                </View>
+                <Animated.View entering={FadeIn.duration(200)} style={s.writing}>
+                  <Text style={[s.writingTitle, { color: c.text }]}>
+                    {busy === "other" ? tr("Оскар пишет другой вариант…", "Oscar is writing another one…", "Оскар басқа нұсқа жазып жатыр…") : tr("Оскар вносит правки…", "Oscar is making the changes…", "Оскар түзетулер енгізіп жатыр…")}
+                  </Text>
+                  <WritingProgress active={!!busy} fill={c.text} track={soft} />
+                  <Text style={[s.note, { color: c.textMuted, marginTop: rs(12), textAlign: "center" }]}>{tr("Это займёт до полуминуты", "This takes up to half a minute", "Бұл жарты минутқа дейін созылады")}</Text>
+                </Animated.View>
               ) : (
                 <ScrollView style={{ flex: 1, marginTop: 8 }} showsVerticalScrollIndicator={false}>
                   <Animated.Text key={toast.updatedAt} entering={FadeIn.duration(320)} style={[s.textRead, { color: c.text }]}>
@@ -723,7 +758,7 @@ export default function ToastAuthorScreen() {
             {!editing && (
               <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)}>
                 {/* ask Oscar to change something specific */}
-                <View style={[s.askRow, { backgroundColor: c.card, borderColor: ask.trim() ? GOLD : stroke }]}>
+                <View pointerEvents={busy ? "none" : "auto"} style={[s.askRow, { backgroundColor: c.card, borderColor: ask.trim() && !busy ? GOLD : stroke, opacity: busy ? 0.4 : 1 }]}>
                   <TextInput
                     value={ask}
                     onChangeText={setAsk}
@@ -744,7 +779,7 @@ export default function ToastAuthorScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={tr("Попросить Оскара", "Ask Oscar", "Оскардан сұрау")}
                   >
-                    {busy === "fix" ? <ActivityIndicator size="small" color={INK} /> : <Ionicons name="arrow-up" size={rs(18)} color={ask.trim() ? INK : c.textMuted} />}
+                    <Ionicons name="arrow-up" size={rs(18)} color={ask.trim() ? INK : c.textMuted} />
                   </Pressable>
                 </View>
 
@@ -790,6 +825,8 @@ const s = StyleSheet.create({
 
   field: { borderRadius: 18, borderWidth: 2, paddingHorizontal: 16, minHeight: 52, justifyContent: "center" },
   nameField: { flexDirection: "row", alignItems: "center", gap: 10 },
+  storyField: { marginTop: 10, paddingVertical: 4 },
+  storyInput: { fontSize: 15, lineHeight: 21, fontFamily: "Geologica_500Medium", minHeight: 96, maxHeight: 200, paddingVertical: 10 },
   fieldInput: { fontSize: 16, fontFamily: "Geologica_600SemiBold", paddingVertical: 12 },
   addName: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingVertical: 4 },
   addNameText: { fontSize: 14, fontFamily: "Geologica_700Bold" },
@@ -837,7 +874,8 @@ const s = StyleSheet.create({
   fieldLabel: { fontSize: 10, letterSpacing: 1, fontFamily: "Geologica_800ExtraBold" },
   textRead: { fontSize: 16, lineHeight: 24, fontFamily: "Geologica_500Medium" },
   textInput: { flex: 1, fontSize: 16, lineHeight: 24, fontFamily: "Geologica_500Medium", marginTop: 8, padding: 0 },
-  writing: { flex: 1, alignItems: "center", justifyContent: "center" },
+  writing: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 },
+  writingTitle: { fontSize: 16, fontFamily: "Geologica_700Bold", textAlign: "center" },
 
   askRow: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 26, borderWidth: 2, paddingLeft: 16, paddingRight: 6, marginTop: 12, minHeight: 52 },
   askInput: { flex: 1, fontSize: 14, fontFamily: "Geologica_500Medium", paddingVertical: 10 },

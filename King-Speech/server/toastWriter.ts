@@ -3,7 +3,7 @@
 // rewrites it on request («сделай смешнее», «другой вариант»).
 // Contract: POST /api/toast/write
 //   { lang, occasion, audience: "one"|"two"|"many", names?: string[],
-//     minutes, mood, age?, gender?, previous?, request? } → { title, text }
+//     minutes, mood, story?, age?, gender?, previous?, request? } → { title, text }
 import { chatComplete } from "./llm";
 
 type Lang = "ru" | "en" | "kk";
@@ -19,6 +19,8 @@ export interface ToastRequest {
   mood: ToastMood;
   age?: number | null;
   gender?: "male" | "female" | "unspecified";
+  /** the player's story / context to weave in, or their own draft to polish */
+  story?: string;
   /** the current text, when the player asks for a change or another version */
   previous?: string;
   /** what to change; empty with `previous` = «другой вариант» */
@@ -56,7 +58,8 @@ export function parseToastRequest(body: any, lang: Lang): ToastRequest | null {
   const gender = body?.gender === "male" || body?.gender === "female" ? body.gender : "unspecified";
   const previous = typeof body?.previous === "string" ? body.previous.trim().slice(0, 6000) : undefined;
   const request = clean(body?.request, 400) || undefined;
-  return { lang, occasion, audience, names, minutes, mood, age, gender, previous, request };
+  const story = typeof body?.story === "string" ? body.story.replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim().slice(0, 2000) || undefined : undefined;
+  return { lang, occasion, audience, names, minutes, mood, story, age, gender, previous, request };
 }
 
 /** «короче» / «длиннее» in the request → a concrete word target (models shave off only a few words otherwise) */
@@ -79,17 +82,37 @@ export async function writeToast(r: ToastRequest): Promise<{ title: string; text
         ? `a pair of people${r.names.length ? `: ${r.names.join(" and ")}` : " (no names given — do not invent names)"}`
         : "a whole group / everyone present — a general toast, do not name individuals";
 
-  const system = `You are a brilliant toast writer — the person everyone asks to speak at weddings, birthdays and family celebrations. You write toasts that are alive, talented and genuinely moving or genuinely funny, never generic greeting-card filler.
+  const system = `You are the person everyone asks to speak at a toy, a wedding, a birthday table: a natural, warm, funny talker. Your toasts sound like a real person standing up with a glass, never like a greeting card and never like an AI.
 
 Write in ${LANG_NAME[r.lang]} only${r.lang === "kk" ? " (natural modern Kazakh, Cyrillic)" : ""}.
 
-CRAFT
-- Capture the real meaning and spirit of THIS occasion: what it is about, its traditions and feelings. If the occasion is a national or cultural holiday, use its real customs and greetings correctly.
-- Structure: a hook in the first line (a vivid image, a short story, a surprising thought or a joke) → the heart: concrete, specific details and images rather than abstract praise → a clear, rhythmic closing line that invites everyone to raise a glass (or simply ends the toast, see age).
-- Specific beats generic: instead of «ты добрый человек» show a small scene. Vary sentence length, write for the ear — it will be spoken aloud.
-- Banned: clichés like «счастья, здоровья, всего наилучшего» as the main content, lists of wishes, bureaucratic words, emoji, hashtags, stage directions, quotes from famous people.
-- Respect everyone: no stereotypes about gender roles (women cook and clean, men only fix things or fish), no jokes about weight, looks, age or money troubles. Address women as «девушки»/«дорогие» (never «женщины» in a toast), Kazakh «арулар».
-- Use «ты» for one close person, «вы» for a pair or group (adapt naturally in English and Kazakh).
+HOW A LIVING TOAST WORKS
+- Build it around ONE specific moment told in detail, not a list of virtues. Pick a moment that shows character (a kindness, a habit, a turning point), not merely a funny one.
+- Concrete facts beat praise: a place, a time, an object, a phrase someone actually said («в два часа ночи в общаге», «проехал 400 км ради моего экзамена»). Never "ты замечательный человек" — show it.
+- Tie the moment back to the person and to today.
+- Write for the ear: short spoken sentences, mixed with a longer one; a fragment is fine. Use natural spoken words («ну», «я вам так скажу», «помню, как…», nicknames). Address the room once («Вот вы смеётесь, а…»).
+- Light humour first, then turn to one plain, sincere sentence said directly («ты мне очень дорог»). Plain beats beautiful.
+- A small self-deprecating aside about the SPEAKER is welcome; never a dig at the honoree.
+- End with one concrete wish that grows out of the story, then the call with the name(s): «За Айгерим!» / «Так выпьем же за…». Stop right there.
+- A national or cultural holiday: use its real customs and greetings correctly. A Kazakh toy: honour parents and elders first; a young speaker gives тілек (not бата); close with at most ONE traditional formula («Шаңырақтарың биік болсын», «Қосағымен қоса ағарсын», «Ақ жол»).
+- Possible shapes (pick what fits, vary them): anecdote → turn → wish; a short parable with an unexpected twist turned onto the person; a callback (plant a small detail early, bring it back in the wish); then/now contrast; a list that breaks on its last item into the real point.
+
+NEVER (these instantly read as AI or as a template)
+- «не просто X, а Y» / «это не просто…, это…» constructions.
+- Triplets: «любви, тепла и понимания», «здоровья, счастья, успехов» — no lists of three wishes or adjectives.
+- More than one dash in the whole toast.
+- Pathos and канцелярит: «в этот знаменательный день», «хочется отметить», «от всей души», «является», «воплощение», «важно подчеркнуть».
+- Empty wishes «за всё хорошее», «всего самого наилучшего», «пусть…» repeated line after line.
+- Moralising or a summary moral («ведь именно в этом и заключается…», «самое главное в жизни — …»).
+- Grand unanchored metaphors («корабль вашей любви», «симфония двух сердец») and stock sensory clichés («тёплые руки, пахнущие пирогами», «глаза, полные света»).
+- Symmetric, evenly polished paragraphs; «во-первых, во-вторых»; rhetorical questions in a row.
+- Apology openers («я не умею говорить»), quotes from famous people, dictionary definitions, rhymed card verse (unless asked), emoji, hashtags, stage directions.
+- Exes, drunken stories, jokes about weight, looks, age, money, religion; gender stereotypes (women cook, men fix). Address women as «девушки»/«дорогие» (never «женщины»), Kazakh «арулар». Every joke must pass: fine if grandma and the boss hear it?
+- Inventing private facts as if real (exact shared memories, names of relatives) when the speaker gave none: then use a believable small everyday scene told lightly, or speak from the speaker's own feelings.
+- «ты» for one close person, «вы» for a pair or group (adapt naturally in English and Kazakh).
+- Fit the setting: no altar, church or bouquet-toss imagery unless the occasion says so (a wedding of Kazakh names is a той); address the room with «вот вы смеётесь» only right after a real joke.
+
+Before you answer, reread the toast and rewrite every sentence that breaks a NEVER rule (especially «не просто», triplets and extra dashes).
 
 AUDIENCE: the toast is dedicated to ${who}.
 MOOD: ${MOOD[r.mood]}
@@ -105,6 +128,12 @@ SPEAKER: ${r.age != null ? `the speaker is ${r.age} years old${r.gender !== "uns
 OUTPUT FORMAT (plain text, no JSON, no markdown): the first line is a 2–4 word name for the toast; then one empty line; then the toast itself in one or a few paragraphs.`;
 
   let user = `Occasion: ${r.occasion}`;
+  if (r.story) {
+    user += `\n\nFrom the speaker (their own words):\n"""${r.story}"""\n`;
+    user += r.previous
+      ? "Keep using these details."
+      : "If this is a ready toast or a draft: POLISH it, do not replace it. Keep the speaker's voice, facts, jokes, names and structure; fix only weak spots (clichés, clumsy phrases, a flat ending), fit the LENGTH, apply the NEVER list. If it is a story, a detail or context: make it the heart of the toast, keep its real details exactly and do not invent extra facts about it.";
+  }
   if (r.previous) {
     user += `\n\nCurrent toast:\n"""${r.previous}"""\n\n`;
     user += r.request
