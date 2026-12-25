@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { useRoyalAccess, FREE_PATH_MODULES } from "@/lib/subscription";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { getLevelsData } from "@/constants/gameContent";
 import { leaveTo } from "@/lib/nav";
@@ -432,8 +432,13 @@ function ReelRow({
     };
   });
 
+  // Long words get a smaller size so they fit the width. Computed here, not
+  // with adjustsFontSizeToFit: on iOS that, with the fixed line height,
+  // shrank the words to nothing and the drum showed empty.
+  const { width } = useWindowDimensions();
+  const fontSize = Math.max(16, Math.min(36, Math.floor((width - 48) / (Math.max(1, word.length) * 0.66))));
   return (
-    <Animated.Text style={[styles.reelRow, { color }, style]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.45}>
+    <Animated.Text style={[styles.reelRow, { color, fontSize }, style]} numberOfLines={1}>
       {word.charAt(0).toUpperCase() + word.slice(1)}
     </Animated.Text>
   );

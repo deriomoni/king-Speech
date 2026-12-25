@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, Pressable } from "react-native";
+import { View, Text, StyleSheet, Pressable, useWindowDimensions } from "react-native";
 import Animated, { FadeIn, FadeInDown, FadeOut, ZoomIn } from "react-native-reanimated";
 import * as Haptics from "@/lib/haptics";
 import { useTheme } from "@/context/ThemeContext";
@@ -35,9 +35,15 @@ export function SpecialTaskCard({ lang, name, how, tint }: { lang: Lang; name: s
  * the level shows the text preview with «Начать».
  */
 export function SpecialTaskIntro({
-  lang, name, how, tint, bgColor, topPad, bottomPad, onDone,
+  lang, name, how, bgColor, topPad, bottomPad, onDone,
 }: { lang: Lang; name: string; how: string; tint: string; bgColor: string; topPad: number; bottomPad: number; onDone: () => void }) {
-  const { theme } = useTheme();
+  const { theme, themeMode } = useTheme();
+  const isDark = themeMode === "dark";
+  const { width } = useWindowDimensions();
+  // the name on one line, centred: long names get a smaller size
+  const nameSize = Math.min(rs(40), Math.floor((width - rs(56)) / (Math.max(1, name.length) * 0.62)));
+  const card = isDark ? "rgba(240,238,233,0.07)" : "rgba(38,38,40,0.05)";
+  const cardBorder = isDark ? "rgba(240,238,233,0.16)" : "rgba(38,38,40,0.12)";
   const rules = (how.match(/[^.!?]+[.!?]*/g) ?? [how]).map((x) => x.trim()).filter(Boolean);
   return (
     <Animated.View
@@ -45,24 +51,21 @@ export function SpecialTaskIntro({
       style={[StyleSheet.absoluteFill, st.intro, { backgroundColor: bgColor, paddingTop: topPad + rs(64), paddingBottom: bottomPad + rs(28) }]}
     >
       <Animated.View entering={FadeInDown.duration(420)} style={{ gap: rs(14) }}>
-        <View style={[st.pill, { backgroundColor: theme.accent, alignSelf: "flex-start" }]}>
-          <Text style={[st.pillText, { color: theme.accentText }]}>
-            {pickLang(lang, { ru: "ОСОБОЕ ЗАДАНИЕ", en: "SPECIAL TASK", kk: "ЕРЕКШЕ ТАПСЫРМА" })}
-          </Text>
-        </View>
-        <Text style={[st.introKicker, { color: theme.textMuted }]}>
+        <Text style={[st.introKicker, { color: theme.textMuted, textAlign: "center" }]}>
           {pickLang(lang, { ru: "Уровень с особым заданием", en: "A level with a special task", kk: "Ерекше тапсырмасы бар деңгей" })}
         </Text>
-        <Text style={[st.introName, { color: theme.text }]}>{name}</Text>
+        <Text style={[st.introName, { color: theme.text, fontSize: nameSize, lineHeight: nameSize * 1.12, textAlign: "center" }]} numberOfLines={1}>
+          {name}
+        </Text>
       </Animated.View>
 
       <View style={{ flex: 1 }} />
 
-      <Animated.View entering={FadeInDown.delay(180).duration(420)} style={[st.rulesCard, { backgroundColor: tint + "1A", borderColor: tint + "55" }]}>
-        <Text style={[st.rulesLabel, { color: tint }]}>{pickLang(lang, { ru: "УСЛОВИЯ", en: "THE RULES", kk: "ШАРТТАРЫ" })}</Text>
+      <Animated.View entering={FadeInDown.delay(180).duration(420)} style={[st.rulesCard, { backgroundColor: card, borderColor: cardBorder }]}>
+        <Text style={[st.rulesLabel, { color: theme.text }]}>{pickLang(lang, { ru: "УСЛОВИЯ", en: "THE RULES", kk: "ШАРТТАРЫ" })}</Text>
         {rules.map((r, i) => (
           <View key={i} style={st.ruleRow}>
-            <View style={[st.ruleDot, { backgroundColor: tint }]} />
+            <View style={[st.ruleDot, { backgroundColor: theme.text }]} />
             <Text style={[st.ruleText, { color: theme.text }]}>{r}</Text>
           </View>
         ))}
