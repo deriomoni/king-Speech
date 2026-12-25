@@ -8,8 +8,8 @@
     "test:watch": "jest --watch",
     "server:dev": "NODE_ENV=development tsx server/index.ts",
     "server": "tsx server/index.ts",
-    "server:build": "esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --outdir=server_dist",
-    "server:prod": "NODE_ENV=production node server_dist/index.js",
+    "server:build": "esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --target=node22 --outfile=server_dist/index.mjs",
+    "server:prod": "NODE_ENV=production node server_dist/index.mjs",
     "start": "npx expo start",
     "dev:web": "expo start --web",
     "web:metro": "expo start --web --port 8081",
@@ -124,5 +124,8 @@
   },
   "overrides": {
     "zod-validation-error": "^4.0.2"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }
