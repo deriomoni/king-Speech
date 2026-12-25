@@ -48,7 +48,16 @@ import {
   getModuleFromShowtimeId,
 } from "@/constants/showtimeLoader";
 import { playSfx, preloadSfx, unloadSfx } from "@/lib/sfx";
-import { playHall } from "@/lib/hallSound";
+import { playHall, type HallHandle } from "@/lib/hallSound";
+
+// Walk-out sound timeline (ms from the speaker stepping out). The entrance
+// applause lasts ~2.6 s; the murmur swells in under its tail and the applause
+// fades out over it, so the room "settles" instead of cutting over.
+const HALL_MURMUR_START = 900;
+const HALL_MURMUR_FADE_IN_MS = 1100;
+const HALL_APPLAUSE_FADE_AT = 1500;
+const HALL_APPLAUSE_FADE_MS = 1000;
+const HALL_MURMUR_FADE_OUT_MS = 1100;
 import { maybeShowInterstitial, preloadInterstitial } from "@/lib/ads";
 import { AUTHOR_READ_RESULT_KEY, splitAuthorText } from "@/lib/authorStage";
 import DevSkipButton from "@/components/DevSkipButton";
@@ -5058,6 +5067,10 @@ export default function ShowtimeStageScreen() {
   const autoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const introTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recordDelayRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hallSoundsRef = useRef<{ timers: ReturnType<typeof setTimeout>[]; handles: HallHandle[] }>({
+    timers: [],
+    handles: [],
+  });
   const [noiseBubbles, setNoiseBubbles] = useState<NoiseBubble[]>([]);
   const bubbleIdRef = useRef(0);
   const noiseTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -5291,15 +5304,28 @@ export default function ShowtimeStageScreen() {
     setStarted(true);
     // free plan: get the post-performance ad ready while the speaker talks
     if (!studioUnlimited) preloadInterstitial();
-    void playHall("enter");
-    // The hall's soft murmur only starts once the three tips are done and the
-    // speaker walks out; it fades away before the mic opens at INTRO_END.
-    playHall("murmur").then((h) => { setTimeout(() => h.stop(900), Math.max(0, INTRO_END - 900)); }).catch(() => {});
-    // The mic opens when the title intro ends: the entrance applause has died
-    // down by then, so it isn't recorded (and on iOS opening the record
-    // session earlier would move the applause to the earpiece). The speech
-    // text only appears at INTRO_END anyway.
-    await new Promise<void>((resolve) => { recordDelayRef.current = setTimeout(resolve, INTRO_END); });
+    // Hall sound as the speaker walks out: the applause swells into the room's
+    // murmur (crossfade), the murmur settles and dies away just before the
+    // mic opens, so neither ends up in the recording (and on iOS opening the
+    // record session earlier would move the sound to the earpiece).
+    const MIC_OPEN = INTRO_END + 600; // the speech text has glided in by now
+    const hall = hallSoundsRef.current;
+    playHall("enter")
+      .then((h) => {
+        hall.handles.push(h);
+        hall.timers.push(setTimeout(() => h.stop(HALL_APPLAUSE_FADE_MS), HALL_APPLAUSE_FADE_AT));
+      })
+      .catch(() => {});
+    hall.timers.push(setTimeout(() => {
+      playHall("murmur", { fadeInMs: HALL_MURMUR_FADE_IN_MS })
+        .then((h) => {
+          hall.handles.push(h);
+          const fadeOutAt = MIC_OPEN - HALL_MURMUR_FADE_OUT_MS - HALL_MURMUR_START;
+          hall.timers.push(setTimeout(() => h.stop(HALL_MURMUR_FADE_OUT_MS), Math.max(0, fadeOutAt)));
+        })
+        .catch(() => {});
+    }, HALL_MURMUR_START));
+    await new Promise<void>((resolve) => { recordDelayRef.current = setTimeout(resolve, MIC_OPEN); });
     recordDelayRef.current = null;
     if (isFinishingRef.current) return;
     await startRecording();
@@ -5321,10 +5347,16 @@ export default function ShowtimeStageScreen() {
   };
 
   useEffect(() => {
+    const hall = hallSoundsRef.current;
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
       if (introTimerRef.current) clearTimeout(introTimerRef.current);
       if (recordDelayRef.current) clearTimeout(recordDelayRef.current);
+      // Leaving mid-intro: silence the hall instead of letting it play on.
+      hall.timers.forEach(clearTimeout);
+      hall.handles.forEach((h) => h.stop(250));
+      hall.timers = [];
+      hall.handles = [];
     };
   }, []);
 

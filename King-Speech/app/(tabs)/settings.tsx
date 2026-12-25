@@ -333,15 +333,6 @@ export default function SettingsScreen() {
             <Card theme={theme} themeMode={themeMode}>
               <ListRow
                 theme={theme}
-                icon={icon("logo-instagram")}
-                label="Instagram"
-                divider
-                onPress={() => {
-                  Linking.openURL("https://www.instagram.com/kingspeech.app/").catch(() => {});
-                }}
-              />
-              <ListRow
-                theme={theme}
                 icon={<RoundStar size={rs(21)} color={theme.text} />}
                 label={pickLang(appLang, { ru: "Оценить приложение", en: "Rate the app", kk: "Қосымшаны бағалау" })}
                 divider
