@@ -1,6 +1,6 @@
 import React from "react";
 import { Platform, Pressable, StyleSheet, Text } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { leaveTo } from "@/lib/nav";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

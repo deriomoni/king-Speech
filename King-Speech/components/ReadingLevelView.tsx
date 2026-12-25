@@ -24,7 +24,7 @@ import Animated, {
   FadeInDown,
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Haptics from "@/lib/haptics";
 import { useLang, pickLang } from "@/context/LangContext";
 import { reading as R } from "@/theme/tokens";
@@ -35,7 +35,8 @@ import { getAuthorBio } from "@/constants/authorBios";
 import OscarMascot from "@/components/OscarMascot";
 import type { AppColors } from "@/constants/colors";
 import { useTheme } from "@/context/ThemeContext";
-import { useFonts, Literata_600SemiBold } from "@expo-google-fonts/literata";
+import { useFonts } from "expo-font";
+import { Literata_600SemiBold } from "@expo-google-fonts/literata/600SemiBold";
 import {
   ReadingGlassCard,
   readingInk,

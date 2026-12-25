@@ -22,7 +22,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 import * as Haptics from "@/lib/haptics";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { fonts } from "@/constants/colors";
 import { tx, type CheatRoute } from "@/constants/cheatsheetData";
 import { pickLang, type Lang } from "@/context/LangContext";

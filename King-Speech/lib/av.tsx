@@ -3,8 +3,8 @@
  *
  * `expo-av` was removed in Expo SDK 57. This module re-implements the small
  * slice of the old `expo-av` API that King Speech actually uses, on top of the
- * new `expo-audio` and `expo-video` packages, so existing call sites keep
- * working unchanged. Import `{ Audio }`, `{ Video }`, `{ ResizeMode }` from
+ * new `expo-audio` package, so existing call sites keep
+ * working unchanged. Import `{ Audio }` from
  * here (`@/lib/av`) instead of from `"expo-av"`.
  *
  * Covered surface (see the migration audit):
@@ -15,9 +15,7 @@
  *     setProgressUpdateInterval / setOnRecordingStatusUpdate (metering)
  *   Audio.Sound.createAsync + play/pause/stop/replay/setPosition/unload +
  *     setOnPlaybackStatusUpdate / getStatusAsync
- *   Video + ResizeMode  (looping muted mascot clip)
  */
-import React from "react";
 import { Platform } from "react-native";
 import { requireNativeModule } from "expo-modules-core";
 import {
@@ -27,7 +25,6 @@ import {
   getRecordingPermissionsAsync,
   RecordingPresets,
 } from "expo-audio";
-import { useVideoPlayer, VideoView } from "expo-video";
 import { resolveRecordingUri } from "@/lib/recordingFiles";
 
 // The native ExpoAudio module — accessed lazily. `requireNativeModule` throws
@@ -386,64 +383,5 @@ export const Audio = {
   getPermissionsAsync: getRecordingPermissionsAsync,
   RecordingOptionsPresets: RecordingPresets,
 };
-
-// ---------------------------------------------------------------------------
-// Video  (only the looping mascot clip in OreoMascot)
-// ---------------------------------------------------------------------------
-export enum ResizeMode {
-  CONTAIN = "contain",
-  COVER = "cover",
-  STRETCH = "stretch",
-}
-
-interface VideoProps {
-  source: any;
-  style?: any;
-  resizeMode?: ResizeMode | string;
-  isLooping?: boolean;
-  shouldPlay?: boolean;
-  isMuted?: boolean;
-  [key: string]: any;
-}
-
-export function Video({
-  source,
-  style,
-  resizeMode,
-  isLooping,
-  shouldPlay,
-  isMuted,
-}: VideoProps) {
-  const player = useVideoPlayer(source, (p: any) => {
-    try {
-      p.loop = !!isLooping;
-      p.muted = !!isMuted;
-      if (shouldPlay) p.play();
-    } catch {}
-  });
-
-  React.useEffect(() => {
-    try {
-      if (shouldPlay) player.play();
-      else player.pause();
-    } catch {}
-  }, [shouldPlay, player]);
-
-  const contentFit =
-    resizeMode === ResizeMode.COVER
-      ? "cover"
-      : resizeMode === ResizeMode.STRETCH
-        ? "fill"
-        : "contain";
-
-  return (
-    <VideoView
-      player={player}
-      style={style}
-      contentFit={contentFit as any}
-      nativeControls={false}
-    />
-  );
-}
 
 export default Audio;

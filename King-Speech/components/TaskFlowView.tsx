@@ -11,7 +11,7 @@ import Animated, {
   Keyframe,
   Easing,
 } from "react-native-reanimated";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import NextChevron from "@/components/NextChevron";
 import * as Haptics from "@/lib/haptics";
 import WaveformVoiceRecorder from "@/components/WaveformVoiceRecorder";
@@ -104,6 +104,8 @@ interface Props {
     durationSec: number;
   }) => void;
   onExit: () => void;
+  /** the final score screen is up — the parent pays the level's coins here */
+  onResultsReady?: (scores: number[]) => void;
 }
 
 type Phase = "record" | "analyzing" | "scored";
@@ -243,6 +245,7 @@ export default function TaskFlowView({
   onTaskScored,
   onAllComplete,
   onExit,
+  onResultsReady,
 }: Props) {
   // Interview and tongue-twister levels share the same clean/deferred UI.
   const deferred = isInterview || isTongue;
@@ -592,6 +595,7 @@ export default function TaskFlowView({
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     }
     setDevRows(rows);
+    onResultsReady?.(scoresRef.current.slice());
   };
 
   const handleInterviewRecorded = (

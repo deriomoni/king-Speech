@@ -4,7 +4,7 @@
 //
 // Copy is RU + EN + KK.
 import type { ComponentProps } from "react";
-import type { Ionicons } from "@expo/vector-icons";
+import type Ionicons from "@expo/vector-icons/Ionicons";
 import { pickLang, type Lang } from "@/context/LangContext";
 import { gx } from "@/lib/gender";
 import { audienceScore, currentAudience, currentAudienceKey, fitsAudience, type AudienceTag } from "@/lib/audience";

@@ -18,9 +18,8 @@ import Animated, { FadeIn, FadeInDown, ZoomIn } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import OscarMascot from "@/components/OscarMascot";
 import NextChevron from "@/components/NextChevron";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import SpeechAnalyzingLoader from "@/components/SpeechAnalyzingLoader";
-import { MEMES, MEME_ASPECT } from "@/lib/memes";
 import * as Haptics from "@/lib/haptics";
 import { useTheme } from "@/context/ThemeContext";
 import { pickLang, type Lang } from "@/context/LangContext";
@@ -505,7 +504,7 @@ export default function OscarDeepReport({ clips, lang, kind, topPad, bottomPad, 
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.bg, zIndex: 300, elevation: 300 }]}>
-      {!report && !error ? <SpeechAnalyzingLoader visible lang={lang} phrases={steps} footer="Oscar v6.7" checklist art={{ source: MEMES.scientist, aspect: MEME_ASPECT.scientist }} /> : null}
+      {!report && !error ? <SpeechAnalyzingLoader visible lang={lang} phrases={steps} footer="Oscar v6.7" checklist /> : null}
 
       {error ? (
         <View style={[st.center, { paddingTop: topPad, paddingHorizontal: rs(32) }]}>

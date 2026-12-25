@@ -4,7 +4,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { leaveTo } from "@/lib/nav";
 import LevelCorridor, { useCorridor } from "@/components/LevelCorridor";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Haptics from "@/lib/haptics";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
@@ -40,6 +40,7 @@ import { rs } from "@/lib/responsive";
 import { useLang, pickLang, LANG_LOCALE } from "@/context/LangContext";
 import { useWaveformBars } from "@/hooks/useWaveformBars";
 import type { HeardWord } from "@/components/vocabulary/VocabPlayView";
+import { LevelHint } from "@/components/LevelHint";
 import VocabPlayView, {
   EXTRA_TIME_COST,
   HINT_COST,
@@ -48,7 +49,6 @@ import VocabPlayView, {
   type VocabModal,
 } from "@/components/vocabulary/VocabPlayView";
 import VocabResultView from "@/components/vocabulary/VocabResultView";
-import LevelCompleteModal from "@/components/LevelCompleteModal";
 import { showRewarded } from "@/lib/ads";
 import type { TimerState } from "@/components/vocabulary/Timer";
 
@@ -120,7 +120,6 @@ export default function VocabularyLevelScreen() {
   const { addXP, markLevelComplete, getLevelById, claimLevelReward } = useGame();
   const { t: tr, lang: uiLang } = useLang();
   // First clear → trophy + coins, then the module transition.
-  const [victory, setVictory] = useState<{ coins: number; score: number; dur: number } | null>(null);
   const startedAtRef = React.useRef(Date.now());
   // coins and the module-passed celebration are for the first clear only
   const clearedBefore = React.useRef<boolean | null>(null);
@@ -295,7 +294,6 @@ export default function VocabularyLevelScreen() {
           }
           onNext={() => {
             const first = !clearedBefore.current;
-            if (victory) return;
             if (first) addXP(Math.min(50, foundSynonyms.length * 6));
             markLevelComplete(levelId);
             // First clear → coins (paid once, from found / total). No trophy
@@ -304,28 +302,15 @@ export default function VocabularyLevelScreen() {
               const total = selectedWord.synonyms.length || 1;
               const score10 = Math.min(10, (foundSynonyms.length / total) * 10);
               claimLevelReward(levelId, score10);
+              // the coins rise over this score screen before we move on
+              setTimeout(() => continueAfterLevel(first), 1600);
+              return;
             }
             continueAfterLevel(first);
           }}
         />
       )}
 
-      {victory ? (
-        <LevelCompleteModal
-          visible
-          levelTitle=""
-          xpEarned={victory.coins}
-          avgScore={victory.score}
-          bestScore={victory.score}
-          durationSec={victory.dur}
-          hasNext
-          onNext={() => continueAfterLevel(true)}
-          onMap={() => continueAfterLevel(true)}
-          onClose={() => continueAfterLevel(true)}
-          t={tr}
-          lang={uiLang}
-        />
-      ) : null}
 
       <DevSkipButton levelId={levelId} />
 
@@ -362,79 +347,13 @@ function TutorialPhase({
   onDone: () => void;
   onClose: () => void;
 }) {
-  const { theme, ink, lang } = useInk();
   const pads = usePads();
-  const rules = pickLang(lang, {
-    ru: [
-      "Нажми «Стоп» - получишь слово",
-      "Нажми «Старт» и говори синонимы",
-      "За каждый синоним +3 очка",
-      "Чем больше слов - тем выше балл",
-    ],
-    en: [
-      "Tap «Stop» - you'll get a word",
-      "Tap «Start» and say synonyms",
-      "+3 points for each synonym",
-      "The more words - the higher the score",
-    ],
-    kk: [
-      "«Стоп» батырмасын басыңыз - сөз аласыз",
-      "«Старт» батырмасын басып, синонимдерді айтыңыз",
-      "Әр синоним үшін +3 ұпай",
-      "Сөз неғұрлым көп болса - ұпай соғұрлым жоғары",
-    ],
-  });
-
   return (
-    <View
-      style={[
-        styles.tutorialRoot,
-        { paddingTop: pads.top + rs(8), paddingBottom: Platform.OS === "web" ? rs(48) : pads.insetBottom + rs(14) },
-      ]}
-    >
+    <View style={[styles.tutorialRoot, { paddingTop: pads.top + rs(8) }]}>
       <View style={styles.topBar}>
         <CloseButton onPress={onClose} />
       </View>
-
-      <View style={{ flex: 1 }} />
-
-      <Text style={[styles.tutTitle, { color: theme.text }]}>{pickLang(lang, { ru: "Словарный запас", en: "Vocabulary", kk: "Сөздік қор" })}</Text>
-      <Text style={[styles.tutSub, { color: ink(0.6) }]}>{pickLang(lang, { ru: "Синонимы на скорость", en: "Synonyms against the clock", kk: "Жылдамдыққа синонимдер" })}</Text>
-
-      <View style={[styles.steps, { backgroundColor: ink(0.06), borderColor: ink(0.1) }]}>
-        {rules.map((text, i) => (
-          <View key={i}>
-            {i > 0 ? <View style={[styles.stepSep, { backgroundColor: ink(0.08) }]} /> : null}
-            <View style={styles.stepRow}>
-              <View style={[styles.stepNum, { backgroundColor: "rgba(255,216,87,0.16)" }]}>
-                <Text style={[styles.stepNumText, { color: theme.accentInk }]}>{i + 1}</Text>
-              </View>
-              <Text style={[styles.stepText, { color: theme.text }]}>{text}</Text>
-            </View>
-          </View>
-        ))}
-      </View>
-
-      <View style={styles.tip}>
-        <View style={[styles.tipDot, { backgroundColor: theme.accent }]} />
-        <Text style={[styles.tipText, { color: ink(0.5) }]}>
-          {pickLang(lang, { ru: "Говори вслух - микрофон засчитает каждое слово", en: "Speak out loud - the mic will count every word", kk: "Дауыстап айтыңыз - микрофон әр сөзді есептейді" })}
-        </Text>
-      </View>
-
-      <View style={{ flex: 1 }} />
-
-      <Pressable
-        onPress={onDone}
-        style={({ pressed }) => [
-          styles.primaryBtn,
-          { backgroundColor: theme.accent, borderColor: theme.ctaStroke, opacity: pressed ? 0.85 : 1 },
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel={pickLang(lang, { ru: "Понятно, начать", en: "Got it, let's start", kk: "Түсінікті, бастайық" })}
-      >
-        <Text style={[styles.primaryBtnText, { color: theme.accentText }]}>{pickLang(lang, { ru: "Понятно, начать", en: "Got it, let's start", kk: "Түсінікті, бастайық" })}</Text>
-      </Pressable>
+      <LevelHint kind="vocabulary" visible onDone={onDone} />
     </View>
   );
 }
@@ -497,7 +416,7 @@ function ReelRow({
   });
 
   return (
-    <Animated.Text style={[styles.reelRow, { color }, style]} numberOfLines={1}>
+    <Animated.Text style={[styles.reelRow, { color }, style]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.45}>
       {word.charAt(0).toUpperCase() + word.slice(1)}
     </Animated.Text>
   );
@@ -768,6 +687,8 @@ function PlayPhase({
   const [heard, setHeard] = useState<HeardWord[]>([]);
   const heardClearRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const heardSeqRef = useRef(0);
+  // words of the current utterance already shown, so only the new ones appear
+  const heardShownRef = useRef(0);
   useEffect(() => () => {
     if (heardClearRef.current) clearTimeout(heardClearRef.current);
   }, []);
@@ -931,13 +852,21 @@ function PlayPhase({
           }
         }
       }
-      // Ghost words: the last few tokens of what was just heard.
-      if (tokens.length > 0) {
-        const from = Math.max(0, tokens.length - 4);
+      // Ghost words: only what was said just now — the words of the best
+      // transcript that weren't on screen yet (the recogniser re-sends the
+      // whole utterance each time).
+      const best = (event.results?.[0]?.transcript ?? "").split(/[\s,.!?;:]+/).map((w) => w.trim()).filter((w) => w.length > 1);
+      if (best.length > 0) {
+        let from = heardShownRef.current < best.length ? heardShownRef.current : best.length - 1;
+        from = Math.max(from, best.length - 3);
+        heardShownRef.current = event.isFinal ? 0 : best.length;
+        const okOf = (w: string) => tokenOk[tokens.indexOf(w)] ?? false;
         const seq = ++heardSeqRef.current;
-        setHeard(tokens.slice(from).map((w, i) => ({ id: `${seq}_${i}_${w}`, word: w, ok: tokenOk[from + i] })));
+        setHeard(best.slice(from).map((w, i) => ({ id: `${seq}_${i}_${w}`, word: w, ok: okOf(w) })));
         if (heardClearRef.current) clearTimeout(heardClearRef.current);
-        heardClearRef.current = setTimeout(() => setHeard([]), event.isFinal ? 1800 : 3500);
+        heardClearRef.current = setTimeout(() => setHeard([]), event.isFinal ? 1500 : 2500);
+      } else if (event.isFinal) {
+        heardShownRef.current = 0;
       }
       // One "wrong" card per FINAL result that produced no match.
       if (
@@ -1382,7 +1311,7 @@ const styles = StyleSheet.create({
     fontSize: 36,
     letterSpacing: -0.72,
     textAlign: "center",
-    paddingHorizontal: 40,
+    paddingHorizontal: 20,
     fontFamily: "Geologica_900Black",
   },
   fadeTop: { position: "absolute", left: 0, right: 0, top: 0, height: 176 },

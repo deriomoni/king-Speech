@@ -3,7 +3,7 @@
  * through the rank. Only real achievements make the list — a short streak or
  * a thin log is simply left out, never shown as a weak number.
  */
-import type { Ionicons } from "@expo/vector-icons";
+import type Ionicons from "@expo/vector-icons/Ionicons";
 import { getBaseType, type ActivityEntry, type Level } from "@/context/GameContext";
 import { pickLang, type Lang } from "@/context/LangContext";
 

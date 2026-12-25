@@ -25,7 +25,7 @@ import Animated, {
   FadeInDown,
   ZoomIn,
 } from "react-native-reanimated";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import NextChevron from "@/components/NextChevron";
 import * as Haptics from "@/lib/haptics";
 import { SvgXml } from "react-native-svg";
@@ -38,7 +38,6 @@ import { useAudioWaveform } from "@/hooks/useAudioWaveform";
 import { getLevelsData } from "@/constants/gameContent";
 import SpeechAnalyzingLoader from "@/components/SpeechAnalyzingLoader";
 import StageGlassDialog from "@/components/showtime/StageGlassDialog";
-import LevelCompleteModal from "@/components/LevelCompleteModal";
 import OscarMascot from "@/components/OscarMascot";
 import CoinIcon from "@/components/CoinIcon";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -334,7 +333,6 @@ export default function ShowtimePlaybackScreen() {
 
   const { completeTask, getLevelById, addShowTimeRecording, recordMetricScores, logActivity, claimLevelReward, addCoins } = useGame();
   // First clear of a Path Show Time level → trophy + coins, then move on.
-  const [victory, setVictory] = useState<{ coins: number; score: number; dur: number } | null>(null);
   // Length of the take, read from the file — the trophy screen falls back to
   // it when the analysis didn't report a duration (it used to show 0:00).
   const recDurRef = React.useRef(0);
@@ -599,6 +597,7 @@ export default function ShowtimePlaybackScreen() {
 
     // Coins for this run (ladder above). Path first clear goes through
     // claimLevelReward so the level is marked as rewarded too.
+    let coinsPaid = 0;
     if (!isDemo && runPlan) {
       const sc = analysisResult ? summarize(analysisResult).overall10 : 7;
       let paid = 0;
@@ -607,6 +606,7 @@ export default function ShowtimePlaybackScreen() {
         if (runPlan.isPath && runPlan.runs === 0) paid = claimLevelReward(levelId, sc) || amount;
         else { addCoins(amount); paid = amount; }
       }
+      coinsPaid = paid;
       AsyncStorage.getItem(RUNS_KEY)
         .then((raw) => {
           const all = raw ? JSON.parse(raw) : {};
@@ -666,8 +666,9 @@ export default function ShowtimePlaybackScreen() {
     }
 
     // Coins are paid above; Show Time has no separate trophy screen — its own
-    // score screen is the finale.
-    goAfterShowTime();
+    // score screen is the finale, so the coins rise there before we move on.
+    if (coinsPaid > 0) setTimeout(goAfterShowTime, 1600);
+    else goAfterShowTime();
   };
 
   // Royal: Oscar v6.7 is the whole review — it opens straight after the stage
@@ -1042,22 +1043,6 @@ export default function ShowtimePlaybackScreen() {
 
       <SpeechAnalyzingLoader visible={showOscar && !royalFlow} lang={lang} />
 
-      {victory ? (
-        <LevelCompleteModal
-          visible
-          levelTitle=""
-          xpEarned={victory.coins}
-          avgScore={victory.score}
-          bestScore={victory.score}
-          durationSec={victory.dur}
-          hasNext
-          onNext={goAfterShowTime}
-          onMap={() => router.dismissAll()}
-          onClose={() => router.dismissAll()}
-          t={t}
-          lang={lang}
-        />
-      ) : null}
 
       <StageGlassDialog
         visible={paywallOpen}

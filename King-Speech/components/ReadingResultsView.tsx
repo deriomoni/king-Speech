@@ -17,10 +17,11 @@ import Animated, {
   cancelAnimation,
   Easing,
 } from "react-native-reanimated";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import Svg, { Path, SvgXml } from "react-native-svg";
 import * as Haptics from "@/lib/haptics";
-import { useFonts, Literata_600SemiBold } from "@expo-google-fonts/literata";
+import { useFonts } from "expo-font";
+import { Literata_600SemiBold } from "@expo-google-fonts/literata/600SemiBold";
 import { useTheme } from "@/context/ThemeContext";
 import { tokenizeReading } from "@/components/ReadingText";
 import { readingLines } from "@/src/speech-engine/core/text/reading";

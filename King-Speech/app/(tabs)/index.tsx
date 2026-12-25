@@ -29,7 +29,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { LinearGradient as ExpoLinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Haptics from "@/lib/haptics";
 import { playUi } from "@/lib/uiSound";
 import Colors from "@/constants/colors";

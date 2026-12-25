@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import type { OscarEmotion } from "@/components/OscarMascot";
 import type { OscarPose } from "@/constants/oscarPoses";
 import { pickLang, type Lang } from "@/context/LangContext";

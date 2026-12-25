@@ -2,18 +2,17 @@ import AppAlertHost from "@/components/AppAlertHost";
 // Type families (per the Figma design system):
 //  · Geologica = every UI string (titles, body, labels, buttons)
 //  · Literata  = reading / in-level literary content
-import {
-  useFonts,
-  Geologica_300Light,
-  Geologica_400Regular,
-  Geologica_500Medium,
-  Geologica_600SemiBold,
-  Geologica_700Bold,
-  Geologica_800ExtraBold,
-  Geologica_900Black,
-} from "@expo-google-fonts/geologica";
-import { Literata_400Regular } from "@expo-google-fonts/literata";
-import { InterTight_500Medium, InterTight_700Bold } from "@expo-google-fonts/inter-tight";
+import { useFonts } from "expo-font";
+import { Geologica_300Light } from "@expo-google-fonts/geologica/300Light";
+import { Geologica_400Regular } from "@expo-google-fonts/geologica/400Regular";
+import { Geologica_500Medium } from "@expo-google-fonts/geologica/500Medium";
+import { Geologica_600SemiBold } from "@expo-google-fonts/geologica/600SemiBold";
+import { Geologica_700Bold } from "@expo-google-fonts/geologica/700Bold";
+import { Geologica_800ExtraBold } from "@expo-google-fonts/geologica/800ExtraBold";
+import { Geologica_900Black } from "@expo-google-fonts/geologica/900Black";
+import { Literata_400Regular } from "@expo-google-fonts/literata/400Regular";
+import { InterTight_500Medium } from "@expo-google-fonts/inter-tight/500Medium";
+import { InterTight_700Bold } from "@expo-google-fonts/inter-tight/700Bold";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
   Stack,
@@ -43,6 +42,7 @@ import { initPurchases } from "@/lib/purchases";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { queryClient } from "@/lib/query-client";
 import { GameProvider, useGame } from "@/context/GameContext";
+import CoinRiseHost from "@/components/CoinRiseHost";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 import { LangProvider, useLang } from "@/context/LangContext";
 import { DevToolsProvider, useDevTools } from "@/context/DevToolsContext";
@@ -165,6 +165,7 @@ function RootLayoutNav() {
       />
       </Stack>
       <AppAlertHost />
+      <CoinRiseHost />
     </NavThemeProvider>
   );
 }

@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
 import Animated, { FadeIn, FadeInDown, FadeInUp, ZoomIn } from "react-native-reanimated";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Haptics from "@/lib/haptics";
 import { useTheme } from "@/context/ThemeContext";
 import { pickLang, type Lang } from "@/context/LangContext";
@@ -172,10 +172,10 @@ export default function ReadingScoreStage({ analysis, analyzing, coins, lang, to
           </Animated.View>
         ) : null}
 
-        {/* what matters most in reading */}
+        {/* delivery: the two main scores, then text accuracy and the rest */}
         {ready ? (
           <Animated.View entering={FadeInDown.delay(400).duration(400)}>
-            <Text style={[st.label, st.section, { color: label }]}>{t("ГЛАВНОЕ В ЧТЕНИИ", "WHAT MATTERS MOST", "ОҚУДАҒЫ ЕҢ БАСТЫСЫ")}</Text>
+            <Text style={[st.label, st.section, { color: label }]}>{t("ПОДАЧА", "DELIVERY", "ЖЕТКІЗУ")}</Text>
             <View style={st.mainRow}>
               {main.map((m) => (
                 <View key={m.k} style={[st.mainCard, card]}>
@@ -189,22 +189,16 @@ export default function ReadingScoreStage({ analysis, analyzing, coins, lang, to
               ))}
             </View>
 
-            {accuracy != null ? (
-              <View style={[st.card, card, { marginTop: rs(12), gap: rs(10) }]}>
-                <View style={st.rowBetween}>
-                  <Text style={[st.label, { color: label }]}>{t("ТОЧНОСТЬ ТЕКСТА", "TEXT ACCURACY", "МӘТІН ДӘЛДІГІ")}</Text>
-                  {accuracy >= 0.85 ? (
-                    <Ionicons name="checkmark-circle" size={rs(24)} color={theme.accent} />
-                  ) : (
-                    <Text style={[st.pct, { color: theme.text }]}>{Math.round(accuracy * 100)}%</Text>
-                  )}
+            <View style={[st.card, card, { gap: rs(14), marginTop: rs(12) }]}>
+              {accuracy != null ? (
+                <View style={st.metricRow}>
+                  <Text style={[st.metricName, { color: theme.text }]} numberOfLines={1}>{t("Точность текста", "Text accuracy", "Мәтін дәлдігі")}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Bar value={accuracy} color={theme.text} track={track} height={rs(6)} />
+                  </View>
+                  <Text style={[st.metricVal, { color: theme.text }]}>{Math.round(accuracy * 100)}%</Text>
                 </View>
-                {accuracy >= 0.85 ? null : <Bar value={accuracy} color={theme.text} track={track} height={rs(6)} />}
-              </View>
-            ) : null}
-
-            <Text style={[st.label, st.section, { color: label }]}>{t("ПОДАЧА", "DELIVERY", "ЖЕТКІЗУ")}</Text>
-            <View style={[st.card, card, { gap: rs(14) }]}>
+              ) : null}
               {rest.map((m) => (
                 <View key={m.k} style={st.metricRow}>
                   <Text style={[st.metricName, { color: theme.text }]} numberOfLines={1}>{m.k}</Text>
@@ -272,8 +266,8 @@ const st = StyleSheet.create({
   pct: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(20) },
   caption: { fontFamily: "Geologica_500Medium", fontSize: rs(13), lineHeight: rs(18) },
   metricRow: { flexDirection: "row", alignItems: "center", gap: rs(12) },
-  metricName: { width: rs(110), fontFamily: "Geologica_500Medium", fontSize: rs(14) },
-  metricVal: { width: rs(32), textAlign: "right", fontFamily: "Geologica_700Bold", fontSize: rs(14) },
+  metricName: { width: rs(124), fontFamily: "Geologica_500Medium", fontSize: rs(14) },
+  metricVal: { width: rs(42), textAlign: "right", fontFamily: "Geologica_700Bold", fontSize: rs(14) },
   footer: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: rs(20), paddingTop: rs(12) },
   cta: { height: rs(56), borderRadius: rs(28), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: rs(10) },
   ctaText: { fontFamily: "Geologica_800ExtraBold", fontSize: rs(17) },

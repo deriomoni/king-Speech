@@ -2,7 +2,7 @@ import React from "react";
 import NextChevron from "@/components/NextChevron";
 import { View, Text, StyleSheet, Pressable, useWindowDimensions } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTheme } from "@/context/ThemeContext";
 import { useLang, pickLang } from "@/context/LangContext";
 import { warmupFonts } from "@/components/warmup/warmupTheme";

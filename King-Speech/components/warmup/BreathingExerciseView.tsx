@@ -12,7 +12,7 @@ import Animated, {
   FadeOut,
   FadeInDown,
 } from "react-native-reanimated";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import Svg, { Path } from "react-native-svg";
 import * as Haptics from "@/lib/haptics";
 import { warmupTheme, warmupFonts } from "@/components/warmup/warmupTheme";

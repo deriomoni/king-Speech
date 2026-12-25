@@ -29,15 +29,14 @@ import Animated, {
   SlideInUp,
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
-import LevelCompleteModal from "@/components/LevelCompleteModal";
 import { saveFirstReadingTake } from "@/lib/firstTake";
 import AppDialog from "@/components/AppDialog";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import NextChevron from "@/components/NextChevron";
 import * as Haptics from "@/lib/haptics";
 import Colors from "@/constants/colors";
 import { useAppColors } from "@/hooks/useAppColors";
-import { useGame, LevelType, Task, getBaseType, coinsForLevel, hasVictoryScreen, READING_COINS } from "@/context/GameContext";
+import { useGame, LevelType, Task, getBaseType, coinsForLevel, READING_COINS } from "@/context/GameContext";
 import { useLang, pickLang, type Lang } from "@/context/LangContext";
 import { useDevTools } from "@/context/DevToolsContext";
 import VoiceRecorder from "@/components/WaveformVoiceRecorder";
@@ -56,6 +55,7 @@ import OscarDeepReport from "@/components/oscar/OscarDeepReport";
 import { useRoyalAccess } from "@/lib/subscription";
 import { maybeShowInterstitial, preloadInterstitial } from "@/lib/ads";
 import WarmupLevelView from "@/components/warmup/WarmupLevelView";
+import { FirstTimeHint } from "@/components/LevelHint";
 import DevSkipButton from "@/components/DevSkipButton";
 import { getModuleFromLevelId, getInterviewVariantsForLevel } from "@/constants/contentLoader";
 import { ageGroupParam } from "@/lib/audience";
@@ -297,7 +297,6 @@ function EmptyRecordingSheet({
 }
 
 
-// Level complete window → components/LevelCompleteModal.tsx (Figma 37:5107).
 
 // ---- Main Level Screen ----
 export default function LevelScreen() {
@@ -356,10 +355,14 @@ export default function LevelScreen() {
   // same moment the trophy screen shows them flying into the wallet.
   const levelScore = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
   const levelCoins = coinsForLevel(levelId, levelScore);
-  // Trophy screen only for interview / tongue twisters / reading; the other
-  // levels pay their coins and go straight back to the map.
-  const victoryEligible = hasVictoryScreen(levelId);
+  // No trophy screen any more: the coins rise over the score screen the moment
+  // the results are in (first clear only), and finishing goes back to the map.
   const rewardPaidRef = React.useRef(false);
+  const payLevelReward = (score10: number) => {
+    if (clearedBefore.current || rewardPaidRef.current) return;
+    rewardPaidRef.current = true;
+    claimLevelReward(levelId, score10);
+  };
   const [readingResetSignal, setReadingResetSignal] = useState(0);
   const [readingRestartSignal, setReadingRestartSignal] = useState(0);
   const [readingExitConfirm, setReadingExitConfirm] = useState(false);
@@ -440,23 +443,22 @@ export default function LevelScreen() {
     setShowLevelComplete(false);
   }, [levelId]);
 
-  // Replay of a passed level, or a level without a trophy screen: back to the map.
-  // Warm-up ends on its own «Голос разогрет» screen and goes straight on to
-  // the next level (the interview), not back to the map.
+  // Level finished: back to the map. Warm-up ends on its own «Голос разогрет»
+  // screen and goes straight on to the next level (the interview).
   useEffect(() => {
-    if (!showLevelComplete || !(clearedBefore.current || !victoryEligible)) return;
+    if (!showLevelComplete) return;
+    // a flow that never showed a score screen still pays its coins on the way out
+    payLevelReward(levelScore);
     if (getBaseType(levelId) === "warmup" && nextLevel) handleLevelCompleteNext();
     else handleLevelCompleteMap();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showLevelComplete, handleLevelCompleteMap, victoryEligible]);
+  }, [showLevelComplete, handleLevelCompleteMap]);
 
-  // First clear: pay the level's coins as the victory screen opens.
+  // Reading: pay as soon as the verdict shows on the score screen.
   useEffect(() => {
-    if (!showLevelComplete || clearedBefore.current || rewardPaidRef.current) return;
-    rewardPaidRef.current = true;
-    claimLevelReward(levelId, levelScore);
+    if (showReadingReview && currentAnalysis && !analyzing) payLevelReward(currentAnalysis.score.overall);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showLevelComplete]);
+  }, [showReadingReview, currentAnalysis, analyzing]);
 
   // Snapshot duration when modal opens
   useEffect(() => {
@@ -870,7 +872,10 @@ export default function LevelScreen() {
     const finalScore = 10;
     completeAllTasksForLevel(levelId, finalScore);
     setScores([finalScore, finalScore, finalScore]);
-    setTimeout(() => setShowLevelComplete(true), 250);
+    // its last screen is the score: let the coins rise there before leaving
+    const paying = !clearedBefore.current && !rewardPaidRef.current;
+    payLevelReward(finalScore);
+    setTimeout(() => setShowLevelComplete(true), paying ? 1600 : 250);
   };
 
   const handleReadingFinish = () => {
@@ -967,27 +972,12 @@ export default function LevelScreen() {
     const accent = level.color || colors.gold;
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <FirstTimeHint kind="warmup" />
         <WarmupLevelView
           moduleId={getModuleFromLevelId(levelId)}
           topPad={topPad}
           onTaskComplete={handleWarmupTaskComplete}
           onAllComplete={handleWarmupAllComplete}
-        />
-        <LevelCompleteModal
-          visible={showLevelComplete && !clearedBefore.current && victoryEligible}
-          levelTitle={level.title}
-          xpEarned={levelCoins}
-          avgScore={avgScore}
-          bestScore={avgScore}
-          durationSec={levelDurationSec}
-          hasNext={hasNext}
-          onNext={handleLevelCompleteNext}
-          onMap={handleLevelCompleteMap}
-          onClose={handleLevelCompleteMap}
-          lang={lang}
-          colors={colors}
-          isDark={isDark}
-          t={t}
         />
         <AppDialog
           visible={allDoneOpen}
@@ -1018,6 +1008,7 @@ export default function LevelScreen() {
     if (breathText && !breathDone) {
       return (
         <View style={[styles.container, { backgroundColor: readingBg }]}>
+          <FirstTimeHint kind="reading-breath" />
           <BreathReadingView
             text={breathText}
             moduleColor={readingModuleColor}
@@ -1032,6 +1023,7 @@ export default function LevelScreen() {
     if (isSlowReadingModule(level.module)) {
       return (
         <View style={[styles.container, { backgroundColor: readingBg }]}>
+          <FirstTimeHint kind="reading-slow" />
           <SlowReadingView
             fullText={fullText}
             moduleColor={readingModuleColor}
@@ -1051,27 +1043,12 @@ export default function LevelScreen() {
           >
             <Ionicons name="close" size={rsz(24)} color={colors.text} />
           </Pressable>
-          <LevelCompleteModal
-            visible={showLevelComplete && !clearedBefore.current && victoryEligible}
-            levelTitle={level.title}
-            xpEarned={levelCoins}
-            avgScore={avgScore}
-            bestScore={avgScore}
-            durationSec={levelDurationSec}
-            hasNext={hasNext}
-            onNext={handleLevelCompleteNext}
-            onMap={handleLevelCompleteMap}
-            onClose={handleLevelCompleteMap}
-            lang={lang}
-            colors={colors}
-            isDark={isDark}
-            t={t}
-          />
         </View>
       );
     }
     return (
       <View style={[styles.container, { backgroundColor: readingBg }]}>
+        <FirstTimeHint kind="reading" />
         <ReadingLevelView
           fullText={fullText}
           accentColor={accent}
@@ -1143,22 +1120,6 @@ export default function LevelScreen() {
           lang={lang}
         />
 
-        <LevelCompleteModal
-          visible={showLevelComplete && !clearedBefore.current && victoryEligible}
-          levelTitle={level.title}
-          xpEarned={levelCoins}
-          avgScore={avgScore}
-          bestScore={avgScore}
-          durationSec={levelDurationSec}
-          hasNext={hasNext}
-          onNext={handleLevelCompleteNext}
-          onMap={handleLevelCompleteMap}
-          onClose={handleLevelCompleteMap}
-          lang={lang}
-          colors={colors}
-          isDark={isDark}
-          t={t}
-        />
         <AppDialog
           visible={allDoneOpen}
           title={t("allLevelsDone")}
@@ -1230,6 +1191,7 @@ export default function LevelScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: flowBg }]}>
+      {isInterviewLevel ? <FirstTimeHint kind="interview" /> : isTongueLevel ? <FirstTimeHint kind="tonguetwister" /> : null}
       <LinearGradient
         colors={[flowBg, flowBg]}
         style={StyleSheet.absoluteFill}
@@ -1258,26 +1220,10 @@ export default function LevelScreen() {
         bottomPad={bottomPad}
         onTaskScored={handleFlowScored}
         onAllComplete={handleFlowFinished}
+        onResultsReady={(sc) => payLevelReward(sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : 0)}
         onExit={handleExitPress}
       />
 
-      {/* Level Complete Modal */}
-      <LevelCompleteModal
-        visible={showLevelComplete && !clearedBefore.current && victoryEligible}
-        levelTitle={level.title}
-        xpEarned={levelCoins}
-        avgScore={avgScore}
-        bestScore={avgScore}
-        durationSec={levelDurationSec}
-        hasNext={hasNext}
-        onNext={handleLevelCompleteNext}
-        onMap={handleLevelCompleteMap}
-        onClose={handleLevelCompleteMap}
-        lang={lang}
-        colors={colors}
-        isDark={colorScheme === "dark"}
-        t={t}
-      />
       <AppDialog
         visible={allDoneOpen}
         title={t("allLevelsDone")}

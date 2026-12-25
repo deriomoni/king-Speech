@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import type { Ionicons } from "@expo/vector-icons";
+import type Ionicons from "@expo/vector-icons/Ionicons";
 import { pickLang, type Lang } from "@/context/LangContext";
 
 export type RankPattern = "sketch" | "pop-art" | "tech-grid" | "art-deco" | "cosmos";

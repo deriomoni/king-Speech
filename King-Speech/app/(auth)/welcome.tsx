@@ -8,7 +8,7 @@ import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, Pressable, Platform, StatusBar, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedViewBase from "@react-native-masked-view/masked-view";
 import Animated, {

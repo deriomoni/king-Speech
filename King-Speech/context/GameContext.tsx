@@ -1,3 +1,4 @@
+import { emitCoinBurst } from "@/lib/coinBurst";
 import React, { createContext, useContext, useState, useMemo, useEffect, useRef, useCallback, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { onAuthStateChanged, type User as FirebaseUser } from "firebase/auth";
@@ -251,10 +252,6 @@ export const READING_COINS = 15;
 /** Coins for a level: the score calculator, except reading (flat 15). */
 export function coinsForLevel(levelId: string, score10: number): number {
   return levelId.startsWith("reading") ? READING_COINS : coinsForScore(score10);
-}
-/** Only these Path levels end on the «Уровень пройден» trophy screen. */
-export function hasVictoryScreen(levelId: string): boolean {
-  return /^(interview|tonguetwister|reading)/.test(levelId);
 }
 export type ActivityKind = "path" | "other";
 export type ActivityEntry = { t: number; k: ActivityKind };
@@ -752,7 +749,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const claimLevelReward = (levelId: string, score10: number): number => {
     if (!levelId) return 0;
     // Open testing: show the reward animation, but don't credit the wallet.
-    if (isOpenTestingEnabled) return coinsForLevel(levelId, score10);
+    if (isOpenTestingEnabled) {
+      const shown = coinsForLevel(levelId, score10);
+      emitCoinBurst(shown);
+      return shown;
+    }
     if (rewardedRef.current.has(levelId)) return 0;
     rewardedRef.current.add(levelId);
     AsyncStorage.setItem(LEVEL_REWARDS_KEY, JSON.stringify([...rewardedRef.current])).catch(() => {});
@@ -764,6 +765,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   // ── Coins (soft currency, e.g. vocabulary hints) ────────────────────────────
   const addCoins = (amount: number) => {
     if (!Number.isFinite(amount) || amount <= 0) return;
+    emitCoinBurst(amount);
     setCoins((prev) => {
       const n = Math.max(0, prev + Math.floor(amount));
       AsyncStorage.setItem(COINS_KEY, String(n)).catch(() => {});

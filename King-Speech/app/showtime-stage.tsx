@@ -32,7 +32,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { leaveTo } from "@/lib/nav";
@@ -61,6 +61,7 @@ const HALL_MURMUR_FADE_OUT_MS = 1100;
 import { maybeShowInterstitial, preloadInterstitial } from "@/lib/ads";
 import { AUTHOR_READ_RESULT_KEY, splitAuthorText } from "@/lib/authorStage";
 import DevSkipButton from "@/components/DevSkipButton";
+import { LevelHint } from "@/components/LevelHint";
 import StageGlassDialog from "@/components/showtime/StageGlassDialog";
 import { SHOW_TIME_COST, useShowTimeEntry } from "@/components/showtime/useShowTimeEntry";
 import CoinIcon from "@/components/CoinIcon";
@@ -5764,15 +5765,7 @@ export default function ShowtimeStageScreen() {
       )}
 
       {/* Stage hint (Figma 37:6850 "Сцена · вступление + подсказка") */}
-      <StageGlassDialog
-        visible={showTutorial && started && !finished}
-        title={t("hint")}
-        message={t("tutorialText")}
-        placement="lower"
-        overlay={0}
-        onRequestClose={dismissTutorial}
-        buttons={[{ label: pickLang(lang, { ru: "Понятно", en: "Got it", kk: "Түсінікті" }), variant: "primary", onPress: dismissTutorial }]}
-      />
+      <LevelHint kind="showtime" visible={showTutorial && started && !finished} onDone={dismissTutorial} lang={lang} />
 
       {/* Exit confirmation (Figma 37:3800 "Show Time · Вы уверены?") */}
       <StageGlassDialog

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, Pressable } from "react-native";
-import Animated, { Easing, FadeIn, LinearTransition } from "react-native-reanimated";
-import { Ionicons } from "@expo/vector-icons";
+import Animated, { Easing, FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTheme } from "@/context/ThemeContext";
 import { pickLang, type Lang } from "@/context/LangContext";
 import type { SpeechTip } from "@/constants/speechTips";
@@ -35,6 +35,8 @@ function BoldCheck({ size, color }: { size: number; color: string }) {
 export function InterviewHint({ tip, lang, question, locked = false }: { tip: SpeechTip; lang: Lang; question?: string; locked?: boolean }) {
   const { theme } = useTheme();
   const [open, setOpen] = useState(false);
+  // the hint is only for before the take: once recording starts it folds away
+  useEffect(() => { if (locked) setOpen(false); }, [locked]);
   const [ai, setAi] = useState<AnswerHint | null>(null);
   useEffect(() => {
     if (!question) return;
@@ -65,7 +67,7 @@ export function InterviewHint({ tip, lang, question, locked = false }: { tip: Sp
         <Ionicons name={locked && !open ? "lock-closed" : open ? "chevron-up" : "chevron-down"} size={rs(14)} color={theme.textMuted} />
       </Pressable>
       {open ? (
-        <Animated.View entering={FadeIn.delay(180).duration(420)}>
+        <Animated.View entering={FadeIn.delay(180).duration(420)} exiting={FadeOut.duration(320)}>
           <Animated.View key={ai ? "ai" : "tip"} entering={FadeIn.duration(320)}>
             <Text style={[st.hintSub, { color: theme.text }]}>{title}</Text>
             <Text style={[st.hintBody, { color: theme.textSecondary }]}>{body}</Text>

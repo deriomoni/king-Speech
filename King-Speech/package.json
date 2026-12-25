@@ -51,7 +51,6 @@
     "expo-dev-client": "~58.0.22",
     "expo-file-system": "~58.0.16",
     "expo-font": "~58.0.12",
-    "expo-gl": "~58.0.4",
     "expo-glass-effect": "~58.0.6",
     "expo-haptics": "~58.0.8",
     "expo-image": "~58.0.19",
@@ -98,7 +97,6 @@
     "react-native-webview": "14.0.1",
     "react-native-worklets": "0.13.0",
     "rive-react-native": "^9.8.3",
-    "three": "^0.170.0",
     "tsx": "^4.20.6",
     "ws": "^8.18.0",
     "zod": "^3.25.76"
@@ -109,7 +107,6 @@
     "@types/express": "^5.0.0",
     "@types/jest": "29.5.14",
     "@types/react": "~19.3.0",
-    "@types/three": "^0.170.0",
     "babel-plugin-react-compiler": "^19.0.0-beta-e993439-20250117",
     "eslint": "^9.31.0",
     "eslint-config-expo": "~57.0.2",

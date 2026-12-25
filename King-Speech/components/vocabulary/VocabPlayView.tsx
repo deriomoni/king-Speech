@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { Easing, FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import Svg, { Circle, Rect } from "react-native-svg";
 import { useTheme } from "@/context/ThemeContext";
 import { rs } from "@/lib/responsive";
@@ -412,7 +412,7 @@ export default function VocabPlayView({
                   key={h.id}
                   entering={FadeInDown.duration(180)}
                   exiting={FadeOut.duration(400)}
-                  style={[styles.heardWord, { color: h.ok ? "#2FBF71" : "#FF4D3D" }]}
+                  style={[styles.heardWord, { color: h.ok ? "#2FBF71" : ink(0.45) }]}
                 >
                   {h.word}
                 </Animated.Text>
@@ -507,7 +507,7 @@ export default function VocabPlayView({
             </>
           )}
 
-          {/* (wrong guesses now show up red in the ghost row above) */}
+          {/* (words that don't fit show up grey in the ghost row above) */}
 
           {/* ── Bottom actions ─────────────────────────────────────────── */}
           <View style={[styles.actions, { marginTop: hintRevealed ? rs(37) : rs(44) }]}>
@@ -706,7 +706,7 @@ const styles = StyleSheet.create({
   bannerText: { fontFamily: "Geologica_800ExtraBold", fontSize: 13 },
 
   heardRow: { marginTop: 14, height: 34, flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "center", gap: 10, overflow: "hidden" },
-  heardWord: { fontFamily: "Geologica_700Bold", fontSize: 19, opacity: 0.6 },
+  heardWord: { fontFamily: "Geologica_600SemiBold", fontSize: 15 },
   hintCard: { marginTop: 8, flex: 1, borderWidth: 2, borderRadius: 22, overflow: "hidden" },
   hintHead: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 17, marginLeft: 19 },
   hintTitle: { fontFamily: "Geologica_900Black", fontSize: 11, letterSpacing: 0.55 },
@@ -723,7 +723,6 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,77,61,0.16)",
     justifyContent: "center",
   },
-  wrongText: { fontFamily: "Geologica_700Bold", fontSize: 14, color: "#FF4D3D" },
 
   actions: { flexDirection: "row", gap: 12 },
   action: {

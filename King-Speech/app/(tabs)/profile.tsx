@@ -23,7 +23,7 @@ import { EdgeScale } from "@/components/EdgeScale";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { SvgXml } from "react-native-svg";
 import { PressScale } from "@/components/settings/SettingsParts";
 import { LinearGradient } from "expo-linear-gradient";

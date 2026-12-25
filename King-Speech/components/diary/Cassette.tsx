@@ -23,7 +23,8 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
-import { useFonts, Caveat_400Regular } from "@expo-google-fonts/caveat";
+import { useFonts } from "expo-font";
+import { Caveat_400Regular } from "@expo-google-fonts/caveat/400Regular";
 import { useTheme } from "@/context/ThemeContext";
 import type { DiaryEmotion } from "@/lib/diaryStorage";
 import { CASSETTE_LIDS, CASSETTE_MOUTH, HEART, HEART_COLOR } from "./emotions";

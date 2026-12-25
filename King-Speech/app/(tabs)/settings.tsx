@@ -13,7 +13,7 @@ import Animated, {
   useSharedValue,
   type SharedValue,
 } from "react-native-reanimated";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLang, LANGS, LANG_NAMES, pickLang } from "@/context/LangContext";
 import { useAuth } from "@/context/AuthContext";
 import { useDevTools } from "@/context/DevToolsContext";

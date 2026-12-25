@@ -1,9 +1,25 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
-import { withEntitlementsPlist, type ConfigPlugin } from "expo/config-plugins";
+import { withAppDelegate, withEntitlementsPlist, type ConfigPlugin } from "expo/config-plugins";
 
 // expo-notifications always adds the push entitlement (aps-environment), but the
 // app only schedules local reminders — no push server. The App Store profile has
 // no Push capability, so the entitlement broke build 7; drop it.
+// iOS keeps a snapshot of the launch screen in Library/SplashBoard and often
+// doesn't redraw it after an update, so testers who installed an early build
+// kept seeing the old mascot art. Dropping the snapshot on every launch makes
+// iOS draw the current (blank) launch screen next time.
+const withFreshLaunchSnapshot: ConfigPlugin = (config) =>
+  withAppDelegate(config, (c) => {
+    const line = 'try? FileManager.default.removeItem(atPath: NSHomeDirectory() + "/Library/SplashBoard")';
+    if (c.modResults.language === "swift" && !c.modResults.contents.includes("Library/SplashBoard")) {
+      c.modResults.contents = c.modResults.contents.replace(
+        /(didFinishLaunchingWithOptions[^{]*\{\n)/,
+        `$1    ${line}\n`,
+      );
+    }
+    return c;
+  });
+
 const withoutPushEntitlement: ConfigPlugin = (config) =>
   withEntitlementsPlist(config, (c) => {
     delete c.modResults["aps-environment"];
@@ -40,6 +56,7 @@ const plugins: ExpoConfig["plugins"] = [
   // listed before expo-notifications: mods run last-registered-first, so this one runs after it
   // ExpoConfig types accept only string plugins, but function plugins are supported.
   withoutPushEntitlement as unknown as string,
+  withFreshLaunchSnapshot as unknown as string,
   "expo-notifications",
   [
     "expo-splash-screen",
