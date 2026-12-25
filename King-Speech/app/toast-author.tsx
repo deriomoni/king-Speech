@@ -22,7 +22,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import Animated, { Easing, FadeIn, FadeInDown, FadeOut } from "react-native-reanimated";
+import Animated, { Easing, FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Svg, { Rect } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "@/lib/haptics";
 import { showRewarded } from "@/lib/ads";
@@ -93,6 +94,46 @@ function DurationSlider({ value, onChange, color, track }: { value: number; onCh
       </View>
       <View pointerEvents="none" style={[s.sliderThumb, { left: `${t * 100}%`, backgroundColor: color }]} />
     </View>
+  );
+}
+
+/** «Каталог»: four soft rounded tiles */
+function CatalogIcon({ color, size = 14 }: { color: string; size?: number }) {
+  const t = size * 0.42;
+  const g = size - t;
+  return (
+    <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      <Rect x={0} y={0} width={t} height={t} rx={t * 0.32} fill={color} />
+      <Rect x={g} y={0} width={t} height={t} rx={t * 0.32} fill={color} opacity={0.55} />
+      <Rect x={0} y={g} width={t} height={t} rx={t * 0.32} fill={color} opacity={0.55} />
+      <Rect x={g} y={g} width={t} height={t} rx={t * 0.32} fill={color} />
+    </Svg>
+  );
+}
+
+/**
+ * While Oscar writes: a full-screen layer over everything (taps and the
+ * Android back button can't break the request) with a progress bar that
+ * eases towards the end over a typical writing time.
+ */
+function WritingOverlay({ visible, title, note, bg, text, muted, track }: { visible: boolean; title: string; note: string; bg: string; text: string; muted: string; track: string }) {
+  const p = useSharedValue(0);
+  useEffect(() => {
+    if (!visible) return;
+    p.value = 0;
+    p.value = withTiming(0.92, { duration: 22000, easing: Easing.out(Easing.cubic) });
+  }, [visible, p]);
+  const fill = useAnimatedStyle(() => ({ width: `${p.value * 100}%` }));
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={() => {}} statusBarTranslucent>
+      <View style={[s.overlay, { backgroundColor: bg }]}>
+        <Text style={[s.overlayTitle, { color: text }]}>{title}</Text>
+        <View style={[s.progressTrack, { backgroundColor: track }]}>
+          <Animated.View style={[s.progressFill, { backgroundColor: text }, fill]} />
+        </View>
+        <Text style={[s.overlayNote, { color: muted }]}>{note}</Text>
+      </View>
+    </Modal>
   );
 }
 
@@ -389,6 +430,18 @@ export default function ToastAuthorScreen() {
     });
   };
 
+  const overlay = (
+    <WritingOverlay
+      visible={!!busy}
+      title={busy === "write" ? tr("Оскар пишет тост…", "Oscar is writing…", "Оскар тост жазып жатыр…") : tr("Оскар переписывает тост…", "Oscar is rewriting…", "Оскар тостты қайта жазып жатыр…")}
+      note={tr("Это займёт до полуминуты. Не закрывай приложение.", "This takes up to half a minute. Keep the app open.", "Бұл жарты минутқа дейін созылады. Қолданбаны жаппаңыз.")}
+      bg={c.bg}
+      text={c.text}
+      muted={c.textMuted}
+      track={soft}
+    />
+  );
+
   const quotaLine =
     quota.loaded && !quota.unlimited
       ? tr(
@@ -419,7 +472,9 @@ export default function ToastAuthorScreen() {
 
   // ═════════════════════════════ the order form ═════════════════════════════
   if (!toast) {
-    const canWrite = occasion.trim().length >= 2 && !busy;
+    const filled = names.filter((n) => n.trim()).length;
+    const namesOk = audience === "many" || (audience === "one" ? filled >= 1 : filled >= 2);
+    const canWrite = occasion.trim().length >= 2 && namesOk && !busy;
     return (
       <View style={[s.container, { backgroundColor: c.bg }]}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -464,7 +519,7 @@ export default function ToastAuthorScreen() {
                   style={({ pressed }) => [s.catalogBtn, { backgroundColor: soft, opacity: pressed ? 0.7 : 1 }]}
                   accessibilityRole="button"
                 >
-                  <Ionicons name="list" size={rs(15)} color={c.text} />
+                  <CatalogIcon color={c.text} size={rs(13)} />
                   <Text style={[s.catalogText, { color: c.text }]}>{tr("Каталог", "Catalogue", "Каталог")}</Text>
                 </Pressable>
               </View>
@@ -498,7 +553,7 @@ export default function ToastAuthorScreen() {
                         value={n}
                         onChangeText={(v) => setNames((prev) => prev.map((x, j) => (j === i ? v : x)))}
                         maxLength={40}
-                        placeholder={audience === "one" ? tr("Имя (необязательно)", "Name (optional)", "Есімі (міндетті емес)") : tr(`Имя ${i + 1}`, `Name ${i + 1}`, `${i + 1}-есім`)}
+                        placeholder={audience === "one" ? tr("Имя", "Name", "Есімі") : i < 2 ? tr(`Имя ${i + 1}`, `Name ${i + 1}`, `${i + 1}-есім`) : tr("Имя 3 (необязательно)", "Name 3 (optional)", "3-есім (міндетті емес)")}
                         placeholderTextColor={c.textMuted}
                         selectionColor={GOLD}
                         cursorColor={GOLD}
@@ -597,6 +652,7 @@ export default function ToastAuthorScreen() {
             </Pressable>
           </Pressable>
         </Modal>
+        {overlay}
       </View>
     );
   }
@@ -713,6 +769,7 @@ export default function ToastAuthorScreen() {
           </View>
         </Animated.View>
       </KeyboardAvoidingView>
+      {overlay}
     </View>
   );
 }
@@ -746,8 +803,8 @@ const s = StyleSheet.create({
   sheetTitle: { fontSize: 22, fontFamily: "Geologica_800ExtraBold", marginBottom: 6 },
   sheetRow: { flexDirection: "row", alignItems: "center", paddingVertical: 15 },
   sheetRowText: { flex: 1, fontSize: 16, fontFamily: "Geologica_700Bold" },
-  chip: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 2 },
-  chipText: { fontSize: 14, fontFamily: "Geologica_700Bold" },
+  chip: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1.5 },
+  chipText: { fontSize: 13, fontFamily: "Geologica_700Bold" },
 
   segment: { flexDirection: "row", borderRadius: 22, borderWidth: 2, padding: 4 },
   segItem: { flex: 1, height: 40, borderRadius: 18, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
@@ -757,10 +814,15 @@ const s = StyleSheet.create({
   sliderHit: { height: 40, justifyContent: "center" },
   sliderTrack: { height: 8, borderRadius: 4, overflow: "hidden" },
   sliderFill: { height: 8, borderRadius: 4 },
-  sliderThumb: { position: "absolute", width: 24, height: 24, borderRadius: 12, marginLeft: -12, top: 8 },
+  sliderThumb: { position: "absolute", width: 16, height: 16, borderRadius: 8, marginLeft: -8, top: 12 },
   sliderLabels: { flexDirection: "row", justifyContent: "space-between" },
   sliderLabel: { fontSize: 12, fontFamily: "Geologica_600SemiBold" },
 
+  overlay: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 40 },
+  overlayTitle: { fontSize: 22, fontFamily: "Geologica_800ExtraBold", textAlign: "center" },
+  overlayNote: { fontSize: 13, fontFamily: "Geologica_500Medium", textAlign: "center", marginTop: 14 },
+  progressTrack: { alignSelf: "stretch", height: 6, borderRadius: 3, overflow: "hidden", marginTop: 22 },
+  progressFill: { height: 6, borderRadius: 3 },
   moodGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8 },
   moodCell: { width: "48.8%" },
 
