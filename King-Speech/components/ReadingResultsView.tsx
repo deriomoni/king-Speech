@@ -1,3 +1,4 @@
+import type { ComponentRef } from "react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -713,7 +714,7 @@ function ListenStage({
   const activeSrc = activeK >= 0 ? seq[activeK].line : -1;
 
   // Autoscroll the sounding line into the upper third.
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const lineY = useRef<Record<number, number>>({});
   const viewportH = useRef(0);
   useEffect(() => {

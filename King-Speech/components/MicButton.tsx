@@ -265,7 +265,7 @@ export default function MicButton({
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={[
-              StyleSheet.absoluteFillObject,
+              StyleSheet.absoluteFill,
               { borderRadius: size / 2 },
               idleLayerStyle,
             ]}
@@ -275,7 +275,7 @@ export default function MicButton({
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={[
-              StyleSheet.absoluteFillObject,
+              StyleSheet.absoluteFill,
               { borderRadius: size / 2 },
               recLayerStyle,
             ]}
@@ -285,7 +285,7 @@ export default function MicButton({
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={[
-              StyleSheet.absoluteFillObject,
+              StyleSheet.absoluteFill,
               { borderRadius: size / 2 },
               doneLayerStyle,
             ]}

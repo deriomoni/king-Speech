@@ -166,7 +166,7 @@ export function scoreVolume(
   if (typeof audioRms === "number" && Number.isFinite(audioRms) && audioRms >= 0) {
     if (audioRms <= 0) return 0;
     const db = 20 * Math.log10(audioRms);
-    const anchors: Array<[number, number]> = [
+    const anchors: [number, number][] = [
       [-60, 0],
       [-40, 2],
       [-28, 6],

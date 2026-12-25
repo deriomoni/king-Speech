@@ -23,7 +23,7 @@ import { judgeAnswer, type AnswerJudge } from "@/services/answerJudge";
 import { checkTextAccuracy, type TextAccuracy } from "@/services/textAccuracy";
 import type { SpeechAnalysis } from "@/services/speechAnalysis";
 import type { Task } from "@/context/GameContext";
-import { useGame } from "@/context/GameContext";
+import { useGame , getRankForSection } from "@/context/GameContext";
 import CoinIcon from "@/components/CoinIcon";
 import { brand } from "@/constants/colors";
 import { readableText } from "@/constants/pathPalette";
@@ -49,7 +49,6 @@ import {
 import { loadSeen, markSeen, pickLeastSeen } from "@/lib/seenRotation";
 import { matchChallengeWords, CHALLENGE_SHARE, type ChallengeResult } from "@/services/challengeWords";
 import { getModuleFromLevelId } from "@/constants/contentLoader";
-import { getRankForSection } from "@/context/GameContext";
 
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -331,9 +330,9 @@ export default function TaskFlowView({
   const scoresRef = useRef<number[]>([]);
   const startRef = useRef(Date.now());
   // Background analysis promises, one slot per question (interview flow).
-  const pendingRef = useRef<Array<Promise<TaskAnalysisResult> | null>>([]);
+  const pendingRef = useRef<(Promise<TaskAnalysisResult> | null)[]>([]);
   // In-memory recorded answers (never persisted) + active playback handle.
-  const audioRef = useRef<Array<AnswerAudio | null>>([]);
+  const audioRef = useRef<(AnswerAudio | null)[]>([]);
   // (after audioRef: the memo reads it while rendering)
   const oscarClips = useMemo<OscarClip[]>(() => {
     if (!devRows || !hasRoyal) return [];
@@ -351,7 +350,7 @@ export default function TaskFlowView({
     });
     return out;
   }, [devRows, hasRoyal]);
-  const waveRef = useRef<Array<Waveform | null>>([]);
+  const waveRef = useRef<(Waveform | null)[]>([]);
   const playbackRef = useRef<{ sound?: any; url?: string; el?: any; files: string[] }>({ files: [] });
 
   // On unmount: drop every in-memory answer, revoke URLs, unload the player and
@@ -1056,7 +1055,7 @@ function DevReport({
   onContinue,
 }: {
   rows: DevRow[];
-  waves: Array<Waveform | null>;
+  waves: (Waveform | null)[];
   lang: Lang;
   isTongue: boolean;
   topPad: number;
@@ -1162,7 +1161,7 @@ function DevReport({
             const core = isTongue
               ? { label: pickLang(lang, { ru: "Точность текста", en: "Text accuracy", kk: "Мәтін дәлдігі" }), value: r.accuracy?.available ? r.accuracy.score10 : null }
               : { label: pickLang(lang, { ru: "Грамотность", en: "Literacy", kk: "Сауаттылық" }), value: r.literacy?.available ? r.literacy.overall10 : null };
-            const metrics: Array<{ label: string; value: number | null }> = isTongue
+            const metrics: { label: string; value: number | null }[] = isTongue
               ? [
                   // voice first for twisters; text accuracy last
                   { label: pickLang(lang, { ru: "Чёткость", en: "Clarity", kk: "Анықтық" }), value: Number(a.score.clarity ?? 0) },

@@ -226,7 +226,7 @@ export function pcmFromWavBytes(bytes: Uint8Array): Pcm {
  */
 export async function loadPcmFromWavUri(uri: string): Promise<Pcm> {
   // Lazy require so Jest/unit tests never pull in the native module.
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+
   const FileSystem = require('expo-file-system/legacy') as {
     readAsStringAsync: (u: string, o: { encoding: string }) => Promise<string>;
   };

@@ -37,7 +37,7 @@ export function getNativeSttModule(): NativeSttModule | null {
 
   try {
     // Expo Go ships no native STT module; bail out cleanly (→ LITE mode, §9).
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
+
     const Constants = require('expo-constants').default as {
       executionEnvironment?: string;
     };
@@ -50,7 +50,7 @@ export function getNativeSttModule(): NativeSttModule | null {
   }
 
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
+
     const mod = require('expo-speech-recognition') as {
       ExpoSpeechRecognitionModule: NativeSttModule;
     };

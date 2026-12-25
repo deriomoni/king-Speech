@@ -16,8 +16,8 @@
  */
 
 import { AlignOp } from '../text/align';
-import { SttMode } from '../stt/types';
-import { WordToken } from '../stt/types';
+import { SttMode , WordToken } from '../stt/types';
+
 
 export interface ClarityWord {
   refIdx: number;

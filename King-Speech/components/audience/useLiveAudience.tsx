@@ -29,9 +29,9 @@ export const HALL_BRIGHTNESS = 1.5; // lighter hall (design edits, Dec 2026; bri
 
 export const HALL_RATIO = HALL.H / HALL.W;
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+
 const RAW = require("@/assets/showtime/audience/live/cast.json");
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+
 export const SPRITE_META: { file: string; cat: string; w: number; h: number; tone: number[] }[] = require("@/assets/showtime/audience/live/sprites.json");
 export const SPRITES: Record<string, number> = {
   "clap_1.png": require("@/assets/showtime/audience/live/clap_1.png"),

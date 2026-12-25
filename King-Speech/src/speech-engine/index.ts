@@ -37,8 +37,8 @@ import {
   saveSoundmap,
   updateSoundmap,
   weeklyProgress,
-} from './profile/baseline';
-import { extractClusters } from './profile/baseline';
+ extractClusters } from './profile/baseline';
+
 import { getJson, setJson, STORAGE_KEYS } from './core/storage';
 import { analyzeTongueTwister } from './analyzers/tongueTwister';
 import { analyzeReading } from './analyzers/reading';

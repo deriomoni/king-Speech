@@ -140,7 +140,7 @@ export default function ThemeCatalogScreen() {
   };
 
   // A tapped cover flies into the theme preview; the preview's X flies it back.
-  const coverRefs = useRef<Record<string, View | null>>({});
+  const coverRefs = useRef<Record<string, React.ComponentRef<typeof View> | null>>({});
   const lastTap = useRef<{ ref: string; radius: number } | null>(null);
   const [flight, setFlight] = useState<
     { levelId: string; cover: CoverRect; radius: number; dir: "out" | "back" } | null
@@ -259,7 +259,7 @@ export default function ThemeCatalogScreen() {
           <Animated.View entering={FadeInDown.delay(80).duration(400)}>
             <Pressable
               ref={(n) => {
-                coverRefs.current["featured"] = n as unknown as View | null;
+                coverRefs.current["featured"] = n as unknown as React.ComponentRef<typeof View> | null;
               }}
               onPress={() => pick(featuredKey, "featured", rs(24))}
               style={s.featured}

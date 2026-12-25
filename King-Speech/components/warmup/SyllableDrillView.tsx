@@ -68,7 +68,7 @@ export default function SyllableDrillView({ task, topPad, onComplete, onBack }: 
     }
     const id = setTimeout(() => setLeft(left - 1), 1000);
     return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [ticking, left]);
 
   const mm = Math.floor(left / 60);

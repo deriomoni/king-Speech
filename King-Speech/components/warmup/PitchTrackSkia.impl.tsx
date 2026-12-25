@@ -55,7 +55,7 @@ interface Props {
 }
 
 function buildPath(segs: TrackSegment[]) {
-  const p = Skia.Path.Make();
+  const p = Skia.PathBuilder.Make();
   segs.forEach((seg) => {
     const cmds = toothPathCmds(
       segX(seg),
@@ -70,7 +70,7 @@ function buildPath(segs: TrackSegment[]) {
     });
     p.close();
   });
-  return p;
+  return p.build();
 }
 
 export default function PitchTrackSkiaImpl({

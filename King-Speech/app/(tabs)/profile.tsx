@@ -1,3 +1,4 @@
+import type { ComponentRef } from "react";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { appAlert } from "@/lib/appAlert";
 import NameEditDialog from "@/components/account/NameEditDialog";
@@ -48,6 +49,14 @@ import { type TilePalette } from "@/components/profile/GlossTile";
 import SoftTile from "@/components/profile/SoftTile";
 import CoinScatter, { SPARK_COLOR } from "@/components/profile/CoinScatter";
 import { isDailyClaimedToday } from "@/components/DailyRewards";
+import DiaryTile from "@/components/profile/DiaryTile";
+import LibraryStack from "@/components/profile/LibraryStack";
+import ProfileMenuPopover, { type MenuAnchor, type MenuOption } from "@/components/profile/ProfileMenuPopover";
+import {
+  QUILL,
+  COINS,
+  themedSvg,
+} from "@/assets/figma/profile/tiles";
 
 // Flat bright tiles (same in light and dark), Google Labs-style palette:
 // saturated-but-soft fills with dark ink.
@@ -63,14 +72,6 @@ const TILE_PALETTES: Record<"diary" | "studio" | "library" | "coins", TilePalett
   library: { color: "#1C1B22", ink: "#FFFFFF" }, // dark card, a stack of brick-coloured books
   coins: { color: "#5C5BEE", ink: "#FFFFFF" }, // Röntgen — white ink reads better
 };
-import DiaryTile from "@/components/profile/DiaryTile";
-import LibraryStack from "@/components/profile/LibraryStack";
-import ProfileMenuPopover, { type MenuAnchor, type MenuOption } from "@/components/profile/ProfileMenuPopover";
-import {
-  QUILL,
-  COINS,
-  themedSvg,
-} from "@/assets/figma/profile/tiles";
 
 // Persisted background color the player picks for their profile screen only.
 const PROFILE_COVER_KEY = "@kingspeech_profile_cover_v1";
@@ -131,7 +132,7 @@ export default function ProfileScreen() {
   // overlay hides meanwhile, the overlay draws the rotating glyph itself.
   const [menuShown, setMenuShown] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<MenuAnchor | null>(null);
-  const plusRef = useRef<View>(null);
+  const plusRef = useRef<ComponentRef<typeof View>>(null);
   const [nameEditOpen, setNameEditOpen] = useState(false);
   const [draftName, setDraftName] = useState("");
   const [coverMenuOpen, setCoverMenuOpen] = useState(false);

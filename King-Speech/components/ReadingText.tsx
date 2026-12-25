@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Text, type TextLayoutLine } from "react-native";
+import { Text, type TextLayoutEvent } from "react-native";
 import type { ReadingToken } from "@/src/speech-engine/core/text/reading";
+
+type TextLayoutLine = TextLayoutEvent["nativeEvent"]["lines"][number];
 
 export type { ReadingToken };
 export { tokenizeReading } from "@/src/speech-engine/core/text/reading";

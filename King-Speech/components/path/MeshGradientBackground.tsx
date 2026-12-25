@@ -325,7 +325,7 @@ export function MeshGradientBackground({
           WebkitFilter: "blur(90px) saturate(115%)",
           willChange: "transform, filter",
         }
-      : StyleSheet.absoluteFillObject;
+      : StyleSheet.absoluteFill;
 
   // Paused when the screen is not focused (Путь tab inactive, or world
   // detail screen pushed away). Saves battery and stops the GPU work.

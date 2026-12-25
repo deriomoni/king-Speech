@@ -1,3 +1,4 @@
+import type { ComponentRef } from "react";
 import { resetShowtimeRetakes } from "@/constants/retakes";
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
@@ -5079,7 +5080,7 @@ export default function ShowtimeStageScreen() {
 
   // Scrollable teleprompter: full speech is readable from the top and
   // auto-follows the active line as the speaker advances.
-  const linesScrollRef = useRef<ScrollView>(null);
+  const linesScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const lineYRef = useRef<Record<number, number>>({});
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;

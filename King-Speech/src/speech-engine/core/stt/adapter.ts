@@ -16,7 +16,7 @@ export function createSttAdapter(): SttAdapter {
   if (cached) return cached;
   let os = 'ios';
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
+
     os = (require('react-native') as { Platform: { OS: string } }).Platform.OS;
   } catch {
     // Non-RN context (e.g. tests): default to the iOS implementation, which

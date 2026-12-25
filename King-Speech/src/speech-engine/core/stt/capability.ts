@@ -30,7 +30,7 @@ interface CapabilityCache {
  * detection time we conservatively assume confidence may be absent there.
  */
 function platformWordConfidence(): boolean {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+
   const { Platform } = require('react-native') as { Platform: { OS: string } };
   return Platform.OS === 'ios';
 }

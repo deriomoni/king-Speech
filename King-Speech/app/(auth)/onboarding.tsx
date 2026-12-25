@@ -1,3 +1,4 @@
+import type { ComponentRef } from "react";
 import React, { useRef, useState } from "react";
 import {
   View,
@@ -90,7 +91,7 @@ export default function OnboardingScreen() {
   const { user, completeOnboarding } = useAuth();
 
   const [step, setStep] = useState(0);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const topPad = Platform.OS === "web" ? 54 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;

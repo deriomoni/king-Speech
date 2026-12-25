@@ -2,13 +2,13 @@ import React, { createContext, useContext, useState, useMemo, useEffect, useRef,
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { onAuthStateChanged, type User as FirebaseUser } from "firebase/auth";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
-import { getLevelsData, getTasksData } from "@/constants/gameContent";
+import { getLevelsData, getTasksData , MODULE_QUOTES } from "@/constants/gameContent";
 import {
   getModuleFromLevelId,
   getWarmupTasksForLevel,
   getInterviewTasksForLevel,
 } from "@/constants/contentLoader";
-import { MODULE_QUOTES } from "@/constants/gameContent";
+
 import { useLang, type Lang } from "@/context/LangContext";
 import { useDevTools } from "@/context/DevToolsContext";
 import { auth as fbAuth, db as fbDb, firebaseConfigured } from "@/lib/firebase";

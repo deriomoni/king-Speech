@@ -10,7 +10,7 @@ import {
   type NativeScrollEvent,
   type LayoutChangeEvent,
 } from "react-native";
-import { useFocusEffect, useIsFocused } from "expo-router";
+import { useFocusEffect, useIsFocused , router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
   useAnimatedProps,
@@ -32,7 +32,6 @@ import Svg, { Path } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "@/lib/haptics";
 import { playUi } from "@/lib/uiSound";
-import { router } from "expo-router";
 import Colors from "@/constants/colors";
 import {
   useGame,
@@ -867,7 +866,7 @@ export default function PathScreen() {
 
   const stepsTopToBottom = [...stepsBottomToTop].reverse();
 
-  const renderItems: Array<{
+  const renderItems: {
     type: string;
     moduleNum?: number;
     step?: StepItem;
@@ -880,7 +879,7 @@ export default function PathScreen() {
     /** True when the row right below is a completed level. */
     lowerDone?: boolean;
     key: string;
-  }> = [];
+  }[] = [];
 
   // The Final Portal is the rank-terminal "7th level" — it lives at the end
   // of the last module of the rank. Because the path renders top-to-bottom

@@ -1,3 +1,4 @@
+import type { ComponentRef } from "react";
 import { MAX_RETAKES } from "@/constants/retakes";
 import React, { useState, useEffect, useRef } from "react";
 import { appAlert } from "@/lib/appAlert";
@@ -10,7 +11,7 @@ import {
   Platform,
   Modal,
   Dimensions,
-} from "react-native";
+ ActivityIndicator } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, router } from "expo-router";
 import { leaveTo } from "@/lib/nav";
@@ -75,7 +76,6 @@ import {
 import { analyzeSpeech, analyzeSpeechPro, generateTips, FILLERS, isInterviewLevel as isInterviewLevelId, readInterviewExtras, type SpeechAnalysis } from "@/services/speechAnalysis";
 import { getApiUrl } from "@/lib/query-client";
 import { fetch as expoFetch } from "expo/fetch";
-import { ActivityIndicator } from "react-native";
 // `rs` is already this file's results stylesheet — import the scaler as `rsz`.
 import { rs as rsz } from "@/lib/responsive";
 
@@ -113,14 +113,14 @@ const DEMO_ANALYSIS: SpeechAnalysis = {
 function highlightFillers(
   text: string,
   lang: Lang,
-): Array<{ text: string; isFiller: boolean }> {
+): { text: string; isFiller: boolean }[] {
   if (!text) return [];
   const lower = text.toLowerCase();
   const fillers = FILLERS[lang] ?? [];
   // Longest first so multi-word fillers win over their single-word prefixes.
   const sorted = [...fillers].sort((a, b) => b.length - a.length);
   const isWordChar = (c: string) => /[\p{L}\p{N}]/u.test(c);
-  const ranges: Array<[number, number]> = [];
+  const ranges: [number, number][] = [];
 
   for (const filler of sorted) {
     const len = filler.length;
@@ -137,7 +137,7 @@ function highlightFillers(
   }
 
   ranges.sort((a, b) => a[0] - b[0]);
-  const segs: Array<{ text: string; isFiller: boolean }> = [];
+  const segs: { text: string; isFiller: boolean }[] = [];
   let pos = 0;
   for (const [start, end] of ranges) {
     if (start > pos) segs.push({ text: text.slice(pos, start), isFiller: false });
@@ -494,8 +494,8 @@ export default function LevelScreen() {
   // the results sheet), we can smoothly bring the freshly-expanded task
   // into view. Without this, the new task expands BELOW the viewport and
   // the player thinks the level is stuck on the old task.
-  const scrollRef = useRef<ScrollView | null>(null);
-  const taskRefs = useRef<Record<number, View | null>>({});
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const taskRefs = useRef<Record<number, ComponentRef<typeof View> | null>>({});
   const lastScrolledIndexRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -527,14 +527,6 @@ export default function LevelScreen() {
   }, [activeTaskIndex]);
 
   const tips = generateTips(levelId, lang);
-
-  if (!level) {
-    return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-        <Text>{t("levelNotFound")}</Text>
-      </View>
-    );
-  }
 
   const isReadingLevel = levelId.startsWith("reading");
   const isWarmupLevel = getBaseType(levelId) === "warmup";
@@ -568,7 +560,7 @@ export default function LevelScreen() {
     return { fullText, author, workTitle, category, year, about };
   })();
 
-  const activeTask = activeTaskIndex !== null ? level.tasks[activeTaskIndex] : null;
+  const activeTask = activeTaskIndex !== null ? level?.tasks[activeTaskIndex] ?? null : null;
 
   const handleRecordingComplete = async (
     durationSeconds: number,
@@ -588,7 +580,7 @@ export default function LevelScreen() {
       if (audioUri) {
         saveFirstReadingTake({
           uri: audioUri,
-          title: readingMeta?.workTitle || level.title,
+          title: readingMeta?.workTitle || (level?.title ?? ""),
           author: readingMeta?.author,
           date: Date.now(),
           durationSec: durationSeconds,
@@ -611,12 +603,12 @@ export default function LevelScreen() {
         const pro = await analyzeSpeechPro({
           audioBase64,
           title: readingMeta?.workTitle,
-          moduleNumber: level.module,
+          moduleNumber: level?.module ?? 0,
           lang,
           durationSeconds,
           mode: "reading",
           scriptText:
-            readingMeta?.fullText || level.tasks.map((tk) => tk.content).filter(Boolean).join("\n\n"),
+            readingMeta?.fullText || (level?.tasks ?? []).map((tk) => tk.content).filter(Boolean).join("\n\n"),
           // a kk reading level without a Kazakh work shows Russian text
           sttLang: lang === "kk" && !hasKazakhLiterature(getModuleFromReadingId(levelId)) ? "ru" : lang,
         });
@@ -699,7 +691,7 @@ export default function LevelScreen() {
       //    the analyzer uses it for textMatch scoring.
       const originalText = isReadingLevel
         ? (readingMeta?.fullText ||
-            level.tasks.map((tk) => tk.content).filter(Boolean).join("\n\n"))
+            (level?.tasks ?? []).map((tk) => tk.content).filter(Boolean).join("\n\n"))
         : activeTask?.content || activeTask?.instruction || "";
 
       try {
@@ -709,7 +701,7 @@ export default function LevelScreen() {
           audioDurationSeconds: serverDuration,
           levelType: levelId,
           lang,
-          levelNumber: level.levelNumber,
+          levelNumber: level?.levelNumber ?? 0,
           audioRms,
           interviewExtras,
         });
@@ -769,7 +761,7 @@ export default function LevelScreen() {
       setTimeout(() => setShowLevelComplete(true), 400);
     } else {
       const nextIndex = (activeTaskIndex ?? 0) + 1;
-      if (nextIndex < level.tasks.length) {
+      if (nextIndex < (level?.tasks.length ?? 0)) {
         setActiveTaskIndex(nextIndex);
       } else {
         setActiveTaskIndex(null);
@@ -836,7 +828,7 @@ export default function LevelScreen() {
         if (durableUri) {
           addReadingRecording({
             uri: durableUri,
-            title: readingMeta?.workTitle || level.title,
+            title: readingMeta?.workTitle || (level?.title ?? ""),
             author: readingMeta?.author,
             category: readingMeta?.category,
             date: Date.now(),
@@ -891,7 +883,7 @@ export default function LevelScreen() {
     } else {
       setShowLevelComplete(true);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [isReadingLevel]);
 
   const avgScore = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
@@ -948,6 +940,14 @@ export default function LevelScreen() {
     },
     [completeTask, levelId],
   );
+
+  if (!level) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+        <Text>{t("levelNotFound")}</Text>
+      </View>
+    );
+  }
 
   // Warm-up: Pitch Game + mouth exercise (2 tasks from JSON).
   if (isWarmupLevel) {

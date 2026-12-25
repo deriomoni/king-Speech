@@ -12,8 +12,8 @@
 
 import { computeClarity, ClarityWord } from '../core/metrics/clarity';
 import { computeTempo } from '../core/metrics/tempo';
-import { SttResult } from '../core/stt/types';
-import { SttMode } from '../core/stt/types';
+import { SttResult , SttMode } from '../core/stt/types';
+
 import {
   detectCleanSprint,
   detectMissedWords,

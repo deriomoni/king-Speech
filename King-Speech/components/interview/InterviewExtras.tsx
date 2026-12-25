@@ -1,9 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, Pressable } from "react-native";
 import Animated, { Easing, FadeIn, LinearTransition } from "react-native-reanimated";
-
-/** Shared by the hint and the question card so both glide together. */
-export const HINT_LAYOUT = LinearTransition.duration(460).easing(Easing.out(Easing.cubic));
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/context/ThemeContext";
 import { pickLang, type Lang } from "@/context/LangContext";
@@ -11,6 +8,9 @@ import type { SpeechTip } from "@/constants/speechTips";
 import { rs } from "@/lib/responsive";
 import { fetchAnswerHint, type AnswerHint } from "@/services/answerHint";
 import Svg, { Path } from "react-native-svg";
+
+/** Shared by the hint and the question card so both glide together. */
+export const HINT_LAYOUT = LinearTransition.duration(460).easing(Easing.out(Easing.cubic));
 
 /** A check mark with a heavy stroke (Ionicons' one is too thin on a chip). */
 function BoldCheck({ size, color }: { size: number; color: string }) {

@@ -1,3 +1,4 @@
+import type { ComponentRef } from "react";
 import React, { useCallback, useMemo, useEffect, useRef, useState } from "react";
 import { appAlert } from "@/lib/appAlert";
 import StageGlassDialog, { DialogInput } from "@/components/showtime/StageGlassDialog";
@@ -17,7 +18,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "@/lib/haptics";
 import * as Sharing from "expo-sharing";
-import { Audio } from "@/lib/av";
+import { Audio, type Sound } from "@/lib/av";
 import { router, useLocalSearchParams } from "expo-router";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import {
@@ -674,10 +675,10 @@ function RecordingItem({
   const [muted, setMuted] = useState(false);
   const [position, setPosition] = useState(0); // seconds
   const [duration, setDuration] = useState(0); // seconds
-  const soundRef = useRef<Audio.Sound | null>(null);
+  const soundRef = useRef<Sound | null>(null);
   const webAudioRef = useRef<HTMLAudioElement | null>(null);
   const barWidthRef = useRef(0);
-  const barRef = useRef<View>(null);
+  const barRef = useRef<ComponentRef<typeof View>>(null);
 
   useEffect(() => {
     return () => {

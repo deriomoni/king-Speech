@@ -11,6 +11,18 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { useLang } from "@/context/LangContext";
+import { useAuth } from "@/context/AuthContext";
+import AppTour from "@/components/tour/AppTour";
+import { useTheme } from "@/context/ThemeContext";
+import { rs } from "@/lib/responsive";
+import {
+  IconHome,
+  IconCheatSheet,
+  IconClapperboard,
+  IconAvatar,
+  IconGear,
+} from "@/components/tabs/TabBarIcons";
 // Minimal shape of what expo-router's <Tabs> passes to a custom `tabBar`.
 // SDK 58 replaced the `navigation` prop with `emitter` + `navigateToTab`
 // (see expo-router/build/react-navigation/bottom-tabs/types.d.ts).
@@ -27,18 +39,6 @@ type BottomTabBarProps = {
   navigateToTab: (routeKey: string) => void;
   descriptors: Record<string, { options: { tabBarStyle?: unknown } }>;
 };
-import { useLang } from "@/context/LangContext";
-import { useAuth } from "@/context/AuthContext";
-import AppTour from "@/components/tour/AppTour";
-import { useTheme } from "@/context/ThemeContext";
-import { rs } from "@/lib/responsive";
-import {
-  IconHome,
-  IconCheatSheet,
-  IconClapperboard,
-  IconAvatar,
-  IconGear,
-} from "@/components/tabs/TabBarIcons";
 
 type IconComponent = React.ComponentType<{ size?: number; color?: string }>;
 
@@ -232,7 +232,8 @@ export default function TabLayout() {
     <View style={{ flex: 1 }}>
     <Tabs
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: theme.bg } }}
-      tabBar={(props) => <SonicTabBar {...props} />}
+      // The router passes a richer object; SonicTabBar reads only the fields it declares.
+      tabBar={(props) => <SonicTabBar {...(props as unknown as BottomTabBarProps)} />}
     >
       <Tabs.Screen name="index" options={{ title: t("tabPath") }} />
       <Tabs.Screen name="interview" options={{ title: t("tabInterview") }} />

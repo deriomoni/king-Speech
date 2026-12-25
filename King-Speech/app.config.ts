@@ -38,9 +38,17 @@ const plugins: ExpoConfig["plugins"] = [
   "expo-sharing",
   // Local reminders (lib/notifications) — scheduled on the device, no push server.
   // listed before expo-notifications: mods run last-registered-first, so this one runs after it
-  withoutPushEntitlement,
+  // ExpoConfig types accept only string plugins, but function plugins are supported.
+  withoutPushEntitlement as unknown as string,
   "expo-notifications",
-  "expo-splash-screen",
+  [
+    "expo-splash-screen",
+    {
+      image: "./assets/images/splash-icon.png",
+      resizeMode: "contain",
+      backgroundColor: "#0B1426",
+    },
+  ],
   "expo-status-bar",
   "expo-video",
   [
@@ -113,12 +121,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   icon: "./assets/images/icon.png",
   scheme: "kingspeech",
   userInterfaceStyle: "automatic",
-  newArchEnabled: true,
-  splash: {
-    image: "./assets/images/splash-icon.png",
-    resizeMode: "contain",
-    backgroundColor: "#0B1426",
-  },
   ios: {
     supportsTablet: false,
     // Portrait-only on iPad needs full-screen (no Split View) for App Store review.

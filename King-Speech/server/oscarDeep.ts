@@ -20,7 +20,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { spawn } from "node:child_process";
 import { toFile } from "openai";
-import { getOpenAI } from "./replit_integrations/audio/client";
+import { getOpenAI } from "./audio";
 import { chatComplete } from "./llm";
 
 type Lang = "ru" | "en" | "kk";

@@ -20,7 +20,7 @@ import Anthropic from "@anthropic-ai/sdk";
 export const CLAUDE_MODEL = "claude-opus-4-8";
 
 // Lazy init so a missing ANTHROPIC_API_KEY doesn't crash server startup at
-// import time (matches the pattern in replit_integrations/audio/client.ts).
+// import time (matches the pattern in audio.ts).
 // The client is built on first use; Claude-backed features fail explicitly
 // only when actually invoked without a key.
 let _anthropic: Anthropic | null = null;

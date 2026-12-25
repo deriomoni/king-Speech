@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:http";
 import * as fs from "node:fs";
 import { spawnSync } from "node:child_process";
 import * as path from "node:path";
-import { speechToTextFast, computeLoudness, detectAudioFormat, STT_MODEL, type AudioLoudness } from "./replit_integrations/audio/client";
+import { speechToTextFast, computeLoudness, detectAudioFormat, STT_MODEL, type AudioLoudness } from "./audio";
 import { chatComplete, CLAUDE_MODEL } from "./llm";
 import { analyzeOscarDeep, levelKindOf } from "./oscarDeep";
 

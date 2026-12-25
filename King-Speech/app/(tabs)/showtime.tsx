@@ -1,3 +1,4 @@
+import type { ComponentRef } from "react";
 // Show Time tab — Figma "Screen / 03b · Show Time — full" (17:660 dark, 17:759 light).
 import { rs } from "@/lib/responsive";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -26,9 +27,6 @@ import { ThemeCoverGallery, COVER_CARD, COVER_CY } from "@/components/showtime/T
 import { CoverFlight, previewRect, type CoverRect } from "@/components/showtime/CoverFlight";
 import { markFlightLaunch, subscribeFlightReturn } from "@/components/showtime/coverFlightStore";
 import { showtimeCover, showtimeCoverFocusY } from "@/constants/showtimeCovers";
-
-// Cover corner radius as a share of the side — matches the theme catalog shape.
-const COVER_ROUND = 0.3;
 import { ShowTimeLogo } from "@/components/showtime/ShowTimeLogo";
 import { OpenCatalogIcon, SearchIcon } from "@/components/showtime/ShowTimeIcons";
 import { ShowTimeModeTiles } from "@/components/showtime/ModeTiles";
@@ -41,6 +39,9 @@ import { openShowTimeStage, ShowTimeStartButton } from "@/components/showtime/us
 import { useGame } from "@/context/GameContext";
 import { useRoyalAccess } from "@/lib/subscription";
 import { subscribeShowTimeTheme, takePendingShowTimeTheme } from "@/components/showtime/themeSelection";
+
+// Cover corner radius as a share of the side — matches the theme catalog shape.
+const COVER_ROUND = 0.3;
 
 const CAROUSEL_COUNT = 10;
 const COLLAPSED_TILES = 6;
@@ -76,7 +77,7 @@ export default function ShowTimeScreen() {
   const [query, setQuery] = useState("");
   const [activeCat, setActiveCat] = useState<ThemeCategoryId>("popular");
   const [expanded, setExpanded] = useState(false);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const catalogY = useRef(0);
 
   const topPad = Platform.OS === "web" ? 54 : insets.top;
@@ -130,7 +131,7 @@ export default function ShowTimeScreen() {
 
   // «Начать выступление»: the centre cover flies into the theme preview; the
   // preview's X flies it back.
-  const galleryRef = useRef<View>(null);
+  const galleryRef = useRef<ComponentRef<typeof View>>(null);
   const [flight, setFlight] = useState<{ levelId: string; cover: CoverRect; dir: "out" | "back" } | null>(null);
   const stagePad = Platform.OS === "web" ? 67 : insets.top; // the stage screen's top inset
   useFocusEffect(
@@ -151,7 +152,7 @@ export default function ShowTimeScreen() {
         if (origin !== "showtime") return;
         measureCover((cover) => setFlight({ levelId, cover, dir: "back" }));
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
     [],
   );
   const startShow = () => {

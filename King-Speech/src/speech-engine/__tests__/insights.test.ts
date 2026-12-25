@@ -6,9 +6,9 @@ import {
   canNameWord,
   detectFillerWord,
   detectVolumeFade,
-} from '../feedback/insights';
+ Insight } from '../feedback/insights';
 import { MetricValue, selectFeedback } from '../feedback/selector';
-import { Insight } from '../feedback/insights';
+
 
 function fillersWith(word: string, count: number, conf: number | null): FillersResult {
   const confs = Array.from({ length: count }, () => conf);

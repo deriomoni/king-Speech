@@ -1,3 +1,4 @@
+import type { ComponentRef } from "react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { dialogColors } from "@/components/showtime/StageGlassDialog";
 import {
@@ -8,7 +9,7 @@ import {
   ScrollView,
   Modal,
   type LayoutChangeEvent,
-  type TextLayoutLine,
+  type TextLayoutEvent,
 } from "react-native";
 import Animated, {
   useSharedValue,
@@ -229,7 +230,7 @@ export default function ReadingLevelView({
   const countdownTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const generationRef = useRef<number>(0);
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const lineOffsetsRef = useRef<number[]>([]);
   const lineYRef = useRef<number[]>([]);
   const viewportHRef = useRef<number>(0);
@@ -379,7 +380,7 @@ export default function ReadingLevelView({
   };
 
   // ── Autoscroll (map active line's first word → a visual line) ────────────────
-  const onCanvasTextLayout = (visLines: TextLayoutLine[]) => {
+  const onCanvasTextLayout = (visLines: TextLayoutEvent["nativeEvent"]["lines"]) => {
     const cum: number[] = [];
     const ys: number[] = [];
     let acc = 0;

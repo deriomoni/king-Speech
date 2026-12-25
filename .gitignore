@@ -42,3 +42,24 @@ King-Speech/app/(tabs)/index.tsx:100-600
 server_dist/
 .vercel
 *.tsbuildinfo
+
+# Design sources, drafts and old exports live outside the repo
+# (OneDrive: King Speech/_архив из репозитория).
+/attached_assets/
+/Audio drafts/
+/CONTENT/
+/Technical Specification/
+/.agents/
+/.replit
+/.replit_integration_files/
+/*.riv
+*.zip
+*.psd
+*.PSD
+King-Speech/attached_assets/
+King-Speech/design/
+King-Speech/.agents/
+King-Speech/.cursor/
+King-Speech/.replit
+King-Speech/.replit_integration_files/
+King-Speech/patches.sdk54.bak/

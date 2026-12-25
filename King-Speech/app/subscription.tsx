@@ -13,11 +13,6 @@ import {
   Keyboard,
 } from "react-native";
 import type { PurchasesStoreProduct } from "react-native-purchases";
-// Emperor is off for launch (Dec 2026): its perks (Oscar Prime, exclusive frames)
-// aren't built yet. The card, products and plan logic stay — flip to bring it back.
-const EMPEROR_ON = false;
-/** App Store Connect app id (eas.json → submit.production.ios.ascAppId). */
-const ASC_APP_ID = "6842921137";
 
 import { SUB_PRODUCTS, buy, loadProducts, redeemCode, restore, type BuyResult } from "@/lib/purchases";
 import { usePlan, setPlan, type Plan } from "@/lib/subscription";
@@ -32,30 +27,6 @@ import { useScreenMusic } from "@/lib/music";
 import { DARK } from "@/context/ThemeContext";
 import AuroraBackground from "@/components/subscription/AuroraBackground";
 import { LOGO_CROWN, LOGO_H, LOGO_KING_XML, LOGO_SPEECH_XML } from "@/assets/figma/settings/logoParts";
-
-// «King Speech» on ONE line, built from the stacked logo: «Speech» is moved up
-// onto «King»'s baseline and to its right. Logo units: «K» cap 1.095 → 22.855
-// (baseline), «Speech» baseline 47.73; «King» ends at x 122.33.
-const BRAND_INK = "rgba(240,238,233,0.92)";
-const inner = (xml: string) => xml.slice(xml.indexOf(">") + 1, xml.lastIndexOf("</svg>")).split("__FG__").join(BRAND_INK);
-const BRAND_DY = 47.73 - 22.855;
-const BRAND_DX = 122.33 + 6.5 - 67.6;
-// generous box: the «g» tail reaches y≈29.1 — keep a margin so nothing is clipped
-const BRAND_VB = { x: 66.6, y: -1, w: 158.98 + BRAND_DX - 66.6 + 1.5, h: 32.5 };
-const BRAND_INLINE_XML =
-  `<svg viewBox="${BRAND_VB.x} ${BRAND_VB.y} ${BRAND_VB.w} ${BRAND_VB.h}" xmlns="http://www.w3.org/2000/svg">` +
-  inner(LOGO_KING_XML) +
-  `<g transform="translate(${BRAND_DX} ${-BRAND_DY})">${inner(LOGO_SPEECH_XML)}</g></svg>`;
-// subtitle is 15pt: Geologica caps ≈ 0.72em → scale the logo's 21.76-unit caps to that
-// +30%: the wordmark reads at the same size as the 15pt text next to it
-const BRAND_K = ((15 * 0.72) / 21.76) * 1.3;
-const BRAND = {
-  w: rs(BRAND_VB.w * BRAND_K),
-  h: rs(BRAND_VB.h * BRAND_K),
-  // part of the wordmark below its baseline (the g / p tails)
-  descent: rs((BRAND_VB.y + BRAND_VB.h - 22.855) * BRAND_K),
-  crownH: rs(15 * 0.95 * 1.3),
-};
 import { APRICOT, FreePlanRow, GlassPlanCard } from "@/components/subscription/GlassPlan";
 import { useLang, pickLang } from "@/context/LangContext";
 import AppDialog from "@/components/AppDialog";
@@ -86,6 +57,35 @@ import {
   GOLD,
   CREAM,
 } from "@/components/subscription/parts";
+// Emperor is off for launch (Dec 2026): its perks (Oscar Prime, exclusive frames)
+// aren't built yet. The card, products and plan logic stay — flip to bring it back.
+const EMPEROR_ON = false;
+/** App Store Connect app id (eas.json → submit.production.ios.ascAppId). */
+const ASC_APP_ID = "6842921137";
+
+// «King Speech» on ONE line, built from the stacked logo: «Speech» is moved up
+// onto «King»'s baseline and to its right. Logo units: «K» cap 1.095 → 22.855
+// (baseline), «Speech» baseline 47.73; «King» ends at x 122.33.
+const BRAND_INK = "rgba(240,238,233,0.92)";
+const inner = (xml: string) => xml.slice(xml.indexOf(">") + 1, xml.lastIndexOf("</svg>")).split("__FG__").join(BRAND_INK);
+const BRAND_DY = 47.73 - 22.855;
+const BRAND_DX = 122.33 + 6.5 - 67.6;
+// generous box: the «g» tail reaches y≈29.1 — keep a margin so nothing is clipped
+const BRAND_VB = { x: 66.6, y: -1, w: 158.98 + BRAND_DX - 66.6 + 1.5, h: 32.5 };
+const BRAND_INLINE_XML =
+  `<svg viewBox="${BRAND_VB.x} ${BRAND_VB.y} ${BRAND_VB.w} ${BRAND_VB.h}" xmlns="http://www.w3.org/2000/svg">` +
+  inner(LOGO_KING_XML) +
+  `<g transform="translate(${BRAND_DX} ${-BRAND_DY})">${inner(LOGO_SPEECH_XML)}</g></svg>`;
+// subtitle is 15pt: Geologica caps ≈ 0.72em → scale the logo's 21.76-unit caps to that
+// +30%: the wordmark reads at the same size as the 15pt text next to it
+const BRAND_K = ((15 * 0.72) / 21.76) * 1.3;
+const BRAND = {
+  w: rs(BRAND_VB.w * BRAND_K),
+  h: rs(BRAND_VB.h * BRAND_K),
+  // part of the wordmark below its baseline (the g / p tails)
+  descent: rs((BRAND_VB.y + BRAND_VB.h - 22.855) * BRAND_K),
+  crownH: rs(15 * 0.95 * 1.3),
+};
 
 type Period = "month" | "year";
 

@@ -259,7 +259,7 @@ function mapPlaybackStatus(p: any): any {
   };
 }
 
-class Sound {
+export class Sound {
   private _player: any = null;
   private _sub: any = null;
 
@@ -343,6 +343,12 @@ class Sound {
   async setVolumeAsync(v: number) {
     try {
       if (this._player) this._player.volume = v;
+    } catch {}
+  }
+
+  async setIsMutedAsync(muted: boolean) {
+    try {
+      if (this._player) this._player.muted = muted;
     } catch {}
   }
 

@@ -30,7 +30,7 @@ let store: AsyncStorageLike | null | undefined;
 function getStore(): AsyncStorageLike | null {
   if (store !== undefined) return store;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
+
     store = require('@react-native-async-storage/async-storage')
       .default as AsyncStorageLike;
   } catch {

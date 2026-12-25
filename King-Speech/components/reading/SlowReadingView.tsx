@@ -1,7 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, StyleSheet, Pressable, ScrollView } from "react-native";
-
-type LaidLine = { text: string; y: number };
 import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withTiming, Easing } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "@/lib/haptics";
@@ -13,6 +11,8 @@ import { readingInk, readingTint } from "@/components/reading/readingTheme";
 import { rs } from "@/lib/responsive";
 import { SpecialTaskCard, RuleFlash } from "@/components/reading/SpecialTask";
 import { BODY_LINE, BODY_SIZE, heroSizeFor } from "@/components/ReadingLevelView";
+
+type LaidLine = { text: string; y: number };
 
 /**
  * «Медленное чтение» (Reading level, every other module): the same text, but
@@ -91,7 +91,7 @@ export default function SlowReadingView({ fullText, moduleColor, bgColor, topPad
   }, [phase, word, lit, words, wordCount]);
 
   // Autoscroll: keep the lit word around 40% of the viewport.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
   const scrollRef = useRef<any>(null);
   const linesRef = useRef<LaidLine[]>([]);
   const canvasTop = useRef(0);
