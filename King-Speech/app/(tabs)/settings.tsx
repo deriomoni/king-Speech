@@ -360,7 +360,7 @@ export default function SettingsScreen() {
               {/* how speech is analysed, with the off switch inside */}
               <ListRow
                 theme={theme}
-                icon={icon("pulse-outline")}
+                icon={icon("sparkles-outline")}
                 label={pickLang(appLang, { ru: "Анализ речи", en: "Speech analysis", kk: "Сөзді талдау" })}
                 onPress={() => router.push("/speech-analysis" as any)}
               />
