@@ -52,6 +52,7 @@ import { useTheme } from "@/context/ThemeContext";
 
 import TaskFlowView from "@/components/TaskFlowView";
 import OscarDeepReport from "@/components/oscar/OscarDeepReport";
+import { hasAiConsent } from "@/lib/aiConsent";
 import { useRoyalAccess, FREE_PATH_MODULES } from "@/lib/subscription";
 import { maybeShowInterstitial, preloadInterstitial } from "@/lib/ads";
 import WarmupLevelView from "@/components/warmup/WarmupLevelView";
@@ -610,7 +611,8 @@ export default function LevelScreen() {
       }
       setCurrentAnalysis(null);
       setShowReadingReview(true);
-      if (hasRoyal && (audioBase64 || audioUri)) setOscarReading({ base64: audioBase64, uri: audioUri });
+      // speech analysis turned off → no deep review (nothing may be sent)
+      if (hasRoyal && hasAiConsent() && (audioBase64 || audioUri)) setOscarReading({ base64: audioBase64, uri: audioUri });
       setAnalyzing(true);
     } else {
       setAnalyzing(true);

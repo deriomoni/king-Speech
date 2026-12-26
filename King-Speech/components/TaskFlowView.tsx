@@ -34,6 +34,7 @@ import RoundStar from "@/components/RoundStar";
 import OscarMascot from "@/components/OscarMascot";
 import LevelCorridor, { useCorridor } from "@/components/LevelCorridor";
 import OscarDeepReport from "@/components/oscar/OscarDeepReport";
+import { hasAiConsent } from "@/lib/aiConsent";
 import { useRoyalAccess } from "@/lib/subscription";
 import type { OscarClip } from "@/services/oscarDeep";
 import { rs } from "@/lib/responsive";
@@ -339,7 +340,7 @@ export default function TaskFlowView({
   const audioRef = useRef<(AnswerAudio | null)[]>([]);
   // (after audioRef: the memo reads it while rendering)
   const oscarClips = useMemo<OscarClip[]>(() => {
-    if (!devRows || !hasRoyal) return [];
+    if (!devRows || !hasRoyal || !hasAiConsent()) return [];
     const out: OscarClip[] = [];
     audioRef.current.forEach((a, i) => {
       if (!a?.base64) return;

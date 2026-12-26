@@ -43,6 +43,7 @@ import CoinIcon from "@/components/CoinIcon";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRoyalAccess, FREE_PATH_MODULES } from "@/lib/subscription";
 import OscarDeepReport from "@/components/oscar/OscarDeepReport";
+import { hasAiConsent } from "@/lib/aiConsent";
 import { useStudioTrials } from "@/lib/studioTrials";
 import { showtimeHeadline } from "@/constants/showtimeHeadlines";
 import { aspectsFromMetrics5 } from "@/components/ScoreFlower";
@@ -680,7 +681,8 @@ export default function ShowtimePlaybackScreen() {
   // (its own loader with the checks), and «Продолжить» completes the level
   // without the standard review underneath. Only a silent take falls back to
   // the standard screen, which blocks progression.
-  const royalFlow = hasRoyal && !demoParam && !!recordingUri;
+  // speech analysis turned off → the standard review (nothing may be sent)
+  const royalFlow = hasRoyal && hasAiConsent() && !demoParam && !!recordingUri;
   const [royalDone, setRoyalDone] = useState(false);
   const finishRoyal = () => {
     // Oscar already played the take back — release the leave-guard first so
