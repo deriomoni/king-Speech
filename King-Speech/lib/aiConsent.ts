@@ -1,12 +1,14 @@
 /**
- * The player's permission to send their speech to the AI services that score
- * it (App Review 5.1.1 / 5.1.2: say clearly what goes to third parties and ask
- * first). Nothing reaches our server — and through it OpenAI and Anthropic —
- * until the player taps «Разрешить»: getApiUrl() refuses while it's not given.
+ * Speech analysis: the player's choice to have their speech analysed by
+ * outside services (OpenAI, Anthropic, Apple) — App Review 5.1.2. After
+ * signing in a calm card says Oscar is an AI helper and offers «Узнать
+ * подробнее»; the «Анализ речи» screen has «Принять» / «Не принимать», and
+ * the same switch lives in Settings. Until it's accepted, getApiUrl()
+ * refuses and nothing is sent.
  *
- *   null  — not asked yet (the consent card opens after sign-in)
- *   true  — allowed
- *   false — declined (AI scoring is off; it can be turned on in Settings)
+ *   null  — not decided yet
+ *   true  — accepted
+ *   false — declined / turned off
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 

@@ -9,6 +9,7 @@ import {
   Platform,
   StatusBar,
   ActivityIndicator,
+  Linking,
   } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -29,6 +30,7 @@ import AuroraBackground, { AURORA_DUSK } from "@/components/subscription/AuroraB
 import { rs } from "@/lib/responsive";
 import { takeLogoHandoff } from "@/lib/splashState";
 import { playUi } from "@/lib/uiSound";
+import { TERMS_URL } from "@/lib/legal";
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
@@ -227,6 +229,19 @@ export default function LoginScreen() {
         <Pressable onPress={handleOffline} disabled={busy !== null} hitSlop={10} style={s.guest} accessibilityRole="button">
           <Text style={s.guestTxt}>{pickLang(lang, { ru: "Продолжить как гость", en: "Continue as guest", kk: "Қонақ ретінде жалғастыру" })}</Text>
         </Pressable>
+        {/* Any way in — an account or the guest — accepts the Terms and the
+            Privacy Policy (which covers speech analysis). */}
+        <Text style={s.legal}>
+          {pickLang(lang, { ru: "Продолжая, вы принимаете ", en: "By continuing, you accept the ", kk: "Жалғастыра отырып, сіз " })}
+          <Text style={s.legalLink} onPress={() => Linking.openURL(TERMS_URL).catch(() => {})}>
+            {pickLang(lang, { ru: "Условия использования", en: "Terms of Use", kk: "Пайдалану шарттарын" })}
+          </Text>
+          {pickLang(lang, { ru: " и ", en: " and the ", kk: " және " })}
+          <Text style={s.legalLink} onPress={() => router.push("/privacy" as any)}>
+            {pickLang(lang, { ru: "Политику конфиденциальности", en: "Privacy Policy", kk: "Құпиялылық саясатын" })}
+          </Text>
+          {pickLang(lang, { ru: ".", en: ".", kk: " қабылдайсыз." })}
+        </Text>
       </Animated.View>
     </View>
   );
@@ -304,6 +319,8 @@ function QuoteRotator({ lang }: { lang: "ru" | "en" | "kk" }) {
 
 const s = StyleSheet.create({
   guest: { alignSelf: "center", marginTop: rs(14), paddingVertical: rs(6), paddingHorizontal: rs(12) },
+  legal: { marginTop: rs(10), marginHorizontal: rs(36), textAlign: "center", fontSize: rs(12), lineHeight: rs(17), color: "rgba(255,247,240,0.6)", fontFamily: "Geologica_500Medium" },
+  legalLink: { color: "rgba(255,247,240,0.85)", textDecorationLine: "underline", fontFamily: "Geologica_600SemiBold" },
   guestTxt: { fontSize: rs(15), color: "rgba(255,247,240,0.8)", fontFamily: "Geologica_600SemiBold", textDecorationLine: "underline" },
   quote: { marginTop: 22, maxWidth: 300, alignItems: "center", minHeight: 86 },
   quoteTxt: {

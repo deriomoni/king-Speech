@@ -1,4 +1,4 @@
-import { AiConsentError, getAiConsent, hasAiConsent, requestAiConsent } from "@/lib/aiConsent";
+import { AiConsentError, hasAiConsent } from "@/lib/aiConsent";
 import { fetch } from "expo/fetch";
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
 import { Platform } from "react-native";
@@ -21,13 +21,9 @@ function devApiUrl(): string | null {
  * Prefer EXPO_PUBLIC_API_URL (full URL). Legacy: EXPO_PUBLIC_DOMAIN (host only).
  */
 export function getApiUrl(): string {
-  // Everything the server gets goes on to the AI services: nothing is sent
-  // until the player allows it. Not asked yet → the consent card opens; a
-  // «no» stands until the player changes it in Settings.
-  if (!hasAiConsent()) {
-    if (getAiConsent() === null) requestAiConsent().catch(() => {});
-    throw new AiConsentError();
-  }
+  // Everything the server gets goes on to the analysis services: with speech
+  // analysis turned off in Settings, nothing is sent.
+  if (!hasAiConsent()) throw new AiConsentError();
   const explicit = process.env.EXPO_PUBLIC_API_URL?.trim();
   if (explicit) {
     const normalized = explicit.replace(/\/$/, "");

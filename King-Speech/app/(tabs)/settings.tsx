@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, Platform, Linking, Image } from "react-native";
 import OverscrollFill from "@/components/OverscrollFill";
 import { EdgeScale, EdgeScaleProvider, useEdgeScroll } from "@/components/EdgeScale";
@@ -35,7 +35,6 @@ import { bekWaveLogoXml } from "@/assets/figma/settings/bekwave";
 import { allkeyLogoXml } from "@/assets/figma/settings/allkey";
 import RoundStar from "@/components/RoundStar";
 import { rs } from "@/lib/responsive";
-import { getAiConsent, onAiConsent, requestAiConsent, setAiConsent } from "@/lib/aiConsent";
 import { usePlan, setPlan } from "@/lib/subscription";
 import * as Haptics from "@/lib/haptics";
 import { MEMES } from "@/lib/memes";
@@ -112,8 +111,6 @@ export default function SettingsScreen() {
   const plan = usePlan();
   const hasRoyal = plan === "royal" || plan === "emperor";
   const [showLangs, setShowLangs] = useState(false);
-  const [aiOk, setAiOk] = useState(getAiConsent());
-  useEffect(() => onAiConsent(setAiOk), []);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
@@ -255,14 +252,6 @@ export default function SettingsScreen() {
                 divider
                 right={sw(settings.vibration, (v) => setSetting("vibration", v))}
               />
-              {/* permission to send speech to the AI services (App Review 5.1.2) */}
-              <ListRow
-                theme={theme}
-                icon={icon("sparkles-outline")}
-                label={pickLang(appLang, { ru: "Оценка речи ИИ", en: "AI speech scoring", kk: "Сөзді ЖИ бағалауы" })}
-                divider
-                right={sw(aiOk === true, (v) => (v ? requestAiConsent() : setAiConsent(false)))}
-              />
               <ListRow
                 theme={theme}
                 icon={icon("notifications-outline")}
@@ -365,7 +354,15 @@ export default function SettingsScreen() {
                 theme={theme}
                 icon={icon("lock-closed-outline")}
                 label={pickLang(appLang, { ru: "Политика конфиденциальности", en: "Privacy policy", kk: "Құпиялылық саясаты" })}
+                divider
                 onPress={() => router.push("/privacy")}
+              />
+              {/* how speech is analysed, with the off switch inside */}
+              <ListRow
+                theme={theme}
+                icon={icon("pulse-outline")}
+                label={pickLang(appLang, { ru: "Анализ речи", en: "Speech analysis", kk: "Сөзді талдау" })}
+                onPress={() => router.push("/speech-analysis" as any)}
               />
             </Card>
           </EdgeScale>

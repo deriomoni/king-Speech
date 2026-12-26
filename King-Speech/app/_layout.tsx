@@ -1,5 +1,5 @@
 import AppAlertHost from "@/components/AppAlertHost";
-import AiConsentHost from "@/components/AiConsentHost";
+import SpeechAnalysisCard from "@/components/SpeechAnalysisCard";
 // Type families (per the Figma design system):
 //  · Geologica = every UI string (titles, body, labels, buttons)
 //  · Literata  = reading / in-level literary content
@@ -167,7 +167,7 @@ function RootLayoutNav() {
       </Stack>
       <AppAlertHost />
       <CoinRiseHost />
-      <AiConsentHost />
+      <SpeechAnalysisCard />
     </NavThemeProvider>
   );
 }

@@ -58,7 +58,7 @@ const POLICY: Record<Lang, { intro: string; sections: Section[] }> = {
         h: "4. Голосовые записи",
         p: [
           "Для оценки выступления запись голоса передаётся на сервер Приложения по защищённому соединению. Запись автоматически преобразуется в текст и анализируется, после чего результат возвращается в Приложение.",
-          "Для этого используются сторонние сервисы, в том числе сервисы искусственного интеллекта: OpenAI преобразует запись в текст, Anthropic (Claude) оценивает речь по этому тексту и готовит советы, Apple распознаёт слова на экране в отдельных заданиях. Запись передаётся только после вашего явного разрешения, которое запрашивается заранее; изменить решение можно в Настройках → «Оценка речи ИИ».",
+          "Для этого используются сторонние сервисы, в том числе сервисы искусственного интеллекта: OpenAI преобразует запись в текст, Anthropic оценивает речь по этому тексту и готовит советы, Apple распознаёт слова на экране в отдельных заданиях. После входа Приложение рассказывает об этом и спрашивает ваше согласие; записи передаются на анализ, только если вы его приняли. Анализ речи можно в любой момент отключить в Настройках → «Анализ речи»; тогда записи никуда не передаются, а оценки становятся менее точными.",
           "Записи не хранятся на сервере после завершения анализа, не прослушиваются сотрудниками и не используются в рекламных целях.",
           "Записи, которые вы сохраняете самостоятельно (дневник, библиотека, выступления), хранятся только в памяти вашего устройства.",
         ],
@@ -164,7 +164,7 @@ const POLICY: Record<Lang, { intro: string; sections: Section[] }> = {
         h: "4. Voice recordings",
         p: [
           "To grade a performance, the voice recording is sent to the App's server over a secure connection. It is automatically converted to text and analysed, and the result is returned to the App.",
-          "This uses third-party services, including artificial intelligence services: OpenAI converts the recording to text, Anthropic (Claude) scores the speech from that text and writes the tips, and Apple recognises the words shown on screen in some tasks. A recording is sent only after you have given explicit permission, which is asked for in advance; you can change your choice in Settings → «AI speech scoring».",
+          "This uses third-party services, including artificial intelligence services: OpenAI converts the recording to text, Anthropic scores the speech from that text and writes the tips, and Apple recognises the words shown on screen in some tasks. After you sign in, the App explains this and asks for your consent; recordings are sent for analysis only if you accept. You can turn speech analysis off at any time in Settings → «Speech analysis»; recordings are then not sent anywhere, and scores become less accurate.",
           "Recordings are not kept on the server after the analysis, are not listened to by staff and are never used for advertising.",
           "Recordings you choose to save (diary, library, performances) are stored only on your device.",
         ],
@@ -270,7 +270,7 @@ const POLICY: Record<Lang, { intro: string; sections: Section[] }> = {
         h: "4. Дауыс жазбалары",
         p: [
           "Сөзді бағалау үшін дауыс жазбасы қорғалған байланыс арқылы Қосымша серверіне жіберіледі. Жазба автоматты түрде мәтінге айналып, талданады, содан кейін нәтиже Қосымшаға қайтарылады.",
-          "Бұл үшін үшінші тарап қызметтері, соның ішінде жасанды интеллект қызметтері қолданылады: OpenAI жазбаны мәтінге айналдырады, Anthropic (Claude) осы мәтін бойынша сөзді бағалап, кеңестер дайындайды, Apple кейбір тапсырмаларда экрандағы сөздерді таниды. Жазба тек алдын ала сұралатын анық рұқсатыңыздан кейін жіберіледі; шешімді Баптаулар → «Сөзді ЖИ бағалауы» бөлімінде өзгертуге болады.",
+          "Бұл үшін үшінші тарап қызметтері, соның ішінде жасанды интеллект қызметтері қолданылады: OpenAI жазбаны мәтінге айналдырады, Anthropic осы мәтін бойынша сөзді бағалап, кеңестер дайындайды, Apple кейбір тапсырмаларда экрандағы сөздерді таниды. Кіргеннен кейін Қосымша бұл туралы айтып, келісіміңізді сұрайды; жазбалар талдауға тек сіз келіскен жағдайда жіберіледі. Сөзді талдауды кез келген уақытта Баптаулар → «Сөзді талдау» бөлімінде өшіруге болады; сонда жазбалар ешқайда жіберілмейді, ал бағалар дәлдігі төмендейді.",
           "Талдау аяқталғаннан кейін жазбалар серверде сақталмайды, қызметкерлер оларды тыңдамайды және жарнамаға пайдаланылмайды.",
           "Өзіңіз сақтаған жазбалар (күнделік, кітапхана, сөз сөйлеулер) тек құрылғыңыздың жадында сақталады.",
         ],
