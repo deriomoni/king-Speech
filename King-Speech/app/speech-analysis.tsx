@@ -12,20 +12,9 @@ import { GoldSwitch } from "@/components/settings/SettingsParts";
 import { getAiConsent, onAiConsent, setAiConsent } from "@/lib/aiConsent";
 import { useTheme } from "@/context/ThemeContext";
 import { useLang, pickLang } from "@/context/LangContext";
+import SpeechAnalysisInfo, { ANALYSIS_LEAD, ANALYSIS_OFF_NOTE } from "@/components/SpeechAnalysisInfo";
 
 type L = { ru: string; en: string; kk: string };
-
-const HOW: L[] = [
-  { ru: "На анализ уходит только то, что вы записываете в уровнях.", en: "Only what you record in levels is analysed.", kk: "Талдауға тек деңгейлерде жазғаныңыз ғана жіберіледі." },
-  { ru: "После анализа запись удаляется с сервера — ваши записи хранятся только на телефоне.", en: "After the analysis the recording is deleted from the server — your recordings stay only on your phone.", kk: "Талдаудан кейін жазба серверден жойылады — жазбаларыңыз тек телефонда сақталады." },
-  { ru: "Записи не прослушивают люди и не используют для рекламы.", en: "Recordings aren't listened to by people and are never used for ads.", kk: "Жазбаларды адамдар тыңдамайды және жарнамаға пайдаланылмайды." },
-];
-
-const HELPERS: { name: string; what: L }[] = [
-  { name: "OpenAI", what: { ru: "переводит речь в текст", en: "turns speech into text", kk: "сөзді мәтінге айналдырады" } },
-  { name: "Anthropic", what: { ru: "разбирает текст и готовит советы Оскара", en: "reviews the text and prepares Oscar's tips", kk: "мәтінді талдап, Оскардың кеңестерін дайындайды" } },
-  { name: "Apple", what: { ru: "узнаёт слова на экране в словарном запасе и чтении", en: "recognises the words on screen in Vocabulary and Reading", kk: "Сөздік қор мен оқуда экрандағы сөздерді таниды" } },
-];
 
 export default function SpeechAnalysisScreen() {
   const { theme, themeMode } = useTheme();
@@ -58,11 +47,7 @@ export default function SpeechAnalysisScreen() {
         </View>
 
         <Animated.Text entering={FadeInDown.duration(380)} style={[st.lead, { color: ink(0.8) }]}>
-          {t({
-            ru: "Оскар слушает, как вы говорите, и подсказывает, что можно улучшить. Для этого запись ответа ненадолго отправляется на анализ — так же, как это делают голосовые помощники в телефоне.",
-            en: "Oscar listens to how you speak and suggests what to improve. To do that, your answer is briefly sent for analysis — the same way voice assistants on your phone work.",
-            kk: "Оскар сіздің қалай сөйлейтініңізді тыңдап, нені жақсартуға болатынын айтады. Ол үшін жауап жазбасы талдауға қысқа уақытқа жіберіледі — телефондағы дауыстық көмекшілер сияқты.",
-          })}
+          {t(ANALYSIS_LEAD)}
         </Animated.Text>
 
         {undecided ? null : (
@@ -84,28 +69,8 @@ export default function SpeechAnalysisScreen() {
         )}
 
         <Animated.View entering={FadeInDown.delay(140).duration(380)}>
-          <Text style={[st.section, { color: ink(0.5) }]}>{t({ ru: "КАК ЭТО УСТРОЕНО", en: "HOW IT WORKS", kk: "ҚАЛАЙ ЖҰМЫС ІСТЕЙДІ" })}</Text>
-          <View style={st.list}>
-            {HOW.map((h, i) => (
-              <View key={i} style={st.item}>
-                <View style={[st.dot, { backgroundColor: ink(0.45) }]} />
-                <Text style={[st.itemText, { color: ink(0.8) }]}>{t(h)}</Text>
-              </View>
-            ))}
-          </View>
-
-          <Text style={[st.section, { color: ink(0.5) }]}>{t({ ru: "КТО ПОМОГАЕТ ОСКАРУ", en: "WHO HELPS OSCAR", kk: "ОСКАРҒА КІМ КӨМЕКТЕСЕДІ" })}</Text>
-          <View style={st.list}>
-            {HELPERS.map((h) => (
-              <View key={h.name} style={st.item}>
-                <View style={[st.dot, { backgroundColor: ink(0.45) }]} />
-                <Text style={[st.itemText, { color: ink(0.8) }]}>
-                  <Text style={[st.bold, { color: theme.text }]}>{h.name}</Text>
-                  {" — "}
-                  {t(h.what)}
-                </Text>
-              </View>
-            ))}
+          <View style={{ marginHorizontal: 24 }}>
+            <SpeechAnalysisInfo lang={lang} ink={ink} strong={theme.text} />
           </View>
 
           <Pressable onPress={() => router.push("/privacy" as any)} hitSlop={8} style={st.link} accessibilityRole="link">
@@ -114,7 +79,7 @@ export default function SpeechAnalysisScreen() {
         </Animated.View>
         {undecided ? (
           <Text style={[st.note, { color: ink(0.55) }]}>
-            {t({ ru: "Без анализа оценки будут менее точными — без разбора слов и личных советов Оскара. Решение можно изменить в Настройках.", en: "Without analysis, scores are less accurate — no word-by-word review or Oscar's personal tips. You can change this in Settings.", kk: "Талдаусыз бағалар дәлдігі төмен болады — сөздерді талдаусыз және Оскардың жеке кеңестерінсіз. Шешімді Баптауларда өзгертуге болады." })}
+            {t(ANALYSIS_OFF_NOTE)}
           </Text>
         ) : null}
       </ScrollView>

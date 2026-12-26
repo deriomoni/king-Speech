@@ -1,13 +1,18 @@
 // Sign-up, step 2 — a short questionnaire on black, one question per screen.
 // Only to learn who the player is (motivation, where they speak, how they feel
 // about it now, how much time they have); the answers live in the profile.
-// Finishing completes the profile and the root gate moves on to onboarding.
+// After the last answer: «Знакомьтесь, Оскар» — Oscar is an AI helper — with
+// «Узнать подробнее», which opens how speech analysis works and «Принять» /
+// «Не принимать» (App Review 5.1.2). That choice completes the profile and the
+// root gate moves on to onboarding.
 import React, { useCallback, useRef, useState } from "react";
-import { BackHandler, Platform, Pressable, StatusBar, StyleSheet, Text, View } from "react-native";
+import { BackHandler, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import Animated, { FadeInLeft, FadeInRight, FadeOutLeft, FadeOutRight } from "react-native-reanimated";
+import Animated, { FadeIn, FadeInDown, FadeInLeft, FadeInRight, FadeOutLeft, FadeOutRight } from "react-native-reanimated";
+import { setAiConsent } from "@/lib/aiConsent";
+import SpeechAnalysisInfo, { ANALYSIS_LEAD, ANALYSIS_OFF_NOTE } from "@/components/SpeechAnalysisInfo";
 import { useLang, pickLang } from "@/context/LangContext";
 import { useAuth } from "@/context/AuthContext";
 import { rs } from "@/lib/responsive";
@@ -83,6 +88,9 @@ export default function SurveyScreen() {
   const [answers, setAnswers] = useState<Record<string, string[]>>({});
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
+  // after the questions: the Oscar card, then the speech analysis details
+  const [phase, setPhase] = useState<"questions" | "oscar" | "details">("questions");
+  const answersRef = useRef(answers);
 
   const q = QUESTIONS[i];
   const picked = answers[q.id] ?? [];
@@ -96,10 +104,18 @@ export default function SurveyScreen() {
       setI(i + 1);
       return;
     }
-    if (savingRef.current) return; // a quick double tap on the last answer
+    answersRef.current = a;
+    setPhase("oscar");
+  };
+
+  // «Принять» / «Не принимать» — the last step of sign-up
+  const finish = async (accept: boolean) => {
+    if (savingRef.current) return; // a quick double tap
     savingRef.current = true;
     setSaving(true);
-    await saveSurvey(a); // completes the profile → the root gate opens onboarding
+    playUi("tapPrimary");
+    await setAiConsent(accept);
+    await saveSurvey(answersRef.current); // completes the profile → the root gate opens onboarding
   };
 
   const toggle = (id: string) => {
@@ -122,6 +138,11 @@ export default function SurveyScreen() {
   const back = useCallback(() => {
     if (saving) return true;
     if (pending.current) clearTimeout(pending.current);
+    if (phase !== "questions") {
+      playUi("back");
+      setPhase(phase === "details" ? "oscar" : "questions");
+      return true;
+    }
     if (i > 0) {
       playUi("back");
       setDir(-1);
@@ -130,7 +151,7 @@ export default function SurveyScreen() {
       router.back();
     }
     return true;
-  }, [i, saving, router]);
+  }, [i, saving, router, phase]);
 
   // Android hardware back does the same
   useFocusEffect(
@@ -139,6 +160,72 @@ export default function SurveyScreen() {
       return () => sub.remove();
     }, [back]),
   );
+
+  const ink = (a: number) => `rgba(255,255,255,${a})`;
+  const backBtn = (
+    <Pressable onPress={back} hitSlop={12} style={s.back} accessibilityLabel={tr({ ru: "Назад", en: "Back", kk: "Артқа" })}>
+      <Ionicons name="chevron-back" size={rs(26)} color="#FFFFFF" />
+    </Pressable>
+  );
+
+  if (phase === "oscar") {
+    return (
+      <View style={[s.root, { paddingTop: topPad + rs(16), paddingBottom: bottomPad + rs(20) }]}>
+        <StatusBar barStyle="light-content" />
+        {backBtn}
+        <Animated.View entering={FadeInDown.duration(480)} style={s.block}>
+          <Text style={s.title}>{tr({ ru: "Знакомьтесь, Оскар", en: "Meet Oscar", kk: "Танысыңыз, Оскар" })}</Text>
+          <Text style={s.lead}>
+            {tr({
+              ru: "Оскар — ИИ-помощник. Он оценивает вашу речь и даёт обратную связь, чтобы вы говорили увереннее.",
+              en: "Oscar is an AI helper. He scores your speech and gives feedback so you speak with more confidence.",
+              kk: "Оскар — ЖИ-көмекші. Ол сөзіңізді бағалап, сенімдірек сөйлеуіңіз үшін кері байланыс береді.",
+            })}
+          </Text>
+        </Animated.View>
+        <Animated.View entering={FadeIn.delay(300).duration(500)}>
+          <Pressable
+            onPress={() => {
+              playUi("tapSoft");
+              setPhase("details");
+            }}
+            style={({ pressed }) => [s.quietBtn, { opacity: pressed ? 0.8 : 1 }]}
+            accessibilityRole="button"
+          >
+            <Text style={s.quietTxt}>{tr({ ru: "Узнать подробнее", en: "Learn more", kk: "Толығырақ білу" })}</Text>
+          </Pressable>
+        </Animated.View>
+      </View>
+    );
+  }
+
+  if (phase === "details") {
+    return (
+      <View style={[s.root, { paddingTop: topPad + rs(16), paddingBottom: bottomPad + rs(20) }]}>
+        <StatusBar barStyle="light-content" />
+        {backBtn}
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: rs(16) }}>
+          <Animated.View entering={FadeInRight.duration(380)}>
+            <Text style={s.title}>{tr({ ru: "Анализ речи", en: "Speech analysis", kk: "Сөзді талдау" })}</Text>
+            <Text style={s.lead}>{tr(ANALYSIS_LEAD)}</Text>
+            <SpeechAnalysisInfo lang={lang} ink={ink} strong="#FFFFFF" />
+            <Text style={s.note}>{tr(ANALYSIS_OFF_NOTE)}</Text>
+          </Animated.View>
+        </ScrollView>
+        <Pressable
+          onPress={() => finish(true)}
+          disabled={saving}
+          style={({ pressed }) => [s.btn, { opacity: saving ? 0.6 : pressed ? 0.85 : 1 }]}
+          accessibilityRole="button"
+        >
+          <Text style={s.btnTxt}>{tr({ ru: "Принять", en: "Accept", kk: "Қабылдау" })}</Text>
+        </Pressable>
+        <Pressable onPress={() => finish(false)} disabled={saving} style={s.decline} accessibilityRole="button">
+          <Text style={s.declineTxt}>{tr({ ru: "Не принимать", en: "Don't accept", kk: "Қабылдамау" })}</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   return (
     <View style={[s.root, { paddingTop: topPad + rs(16), paddingBottom: bottomPad + rs(20) }]}>
@@ -217,5 +304,11 @@ const s = StyleSheet.create({
   optionTxt: { fontSize: 16, color: "#FFFFFF", fontFamily: "Geologica_700Bold" },
   optionTxtOn: { color: "#000000" },
   btn: { height: 58, borderRadius: 32, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  lead: { marginTop: 14, fontSize: 17, lineHeight: 25, color: "rgba(255,255,255,0.8)", fontFamily: "Geologica_500Medium" },
+  note: { marginTop: 22, fontSize: 13, lineHeight: 19, color: "rgba(255,255,255,0.55)", fontFamily: "Geologica_500Medium" },
+  quietBtn: { height: 56, borderRadius: 32, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.22)", backgroundColor: "#151517", alignItems: "center", justifyContent: "center" },
+  quietTxt: { fontSize: 16, color: "#FFFFFF", fontFamily: "Geologica_700Bold" },
+  decline: { height: 48, alignItems: "center", justifyContent: "center", marginTop: 4 },
+  declineTxt: { fontSize: 15, color: "rgba(255,255,255,0.7)", fontFamily: "Geologica_600SemiBold" },
   btnTxt: { fontSize: 17, color: "#000000", fontFamily: "Geologica_800ExtraBold" },
 });
